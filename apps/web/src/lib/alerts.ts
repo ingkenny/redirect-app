@@ -37,3 +37,11 @@ export function cleanAudience(a: AlertAudience): AlertAudience {
   if (a.zone_ids?.length) out.zone_ids = a.zone_ids;
   return out;
 }
+
+/** Singular role names, e.g. on a person or an invite code. */
+export const ROLE_NAME: Record<Role, string> = {
+  organizer: 'Organizer',
+  lead: 'Team lead',
+  staff: 'Staff',
+  volunteer: 'Volunteer',
+};

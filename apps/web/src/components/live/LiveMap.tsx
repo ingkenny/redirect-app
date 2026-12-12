@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Map as MapIcon } from 'lucide-react';
@@ -15,6 +15,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Toggle } from '@/components/ui/Field';
 import { Loading } from '@/components/ui/States';
 import { MAP_H, MAP_W, VenueCanvas } from '@/components/map/VenueCanvas';
+import { CrowdHeat, crowdField, densityLabel, HeatLegend, heatColor, zoneAverage } from './CrowdHeat';
 
 // Crowd uses the same Free / Busy / Packed wording as queues elsewhere.
 const CROWD_LABEL: Record<QueueLevel, string> = { low: 'Quiet', medium: 'Busy', high: 'Packed' };
@@ -48,6 +49,13 @@ export function LiveMap() {
   const selected = zonesQ.data?.find((z) => z.id === zoneId) ?? null;
   const selectedCrowd = selected ? crowd.get(selected.id) : undefined;
 
+  // Estimated density, rebuilt only when the map or a crowd level changes.
+  const field = useMemo(
+    () => crowdField(zonesQ.data ?? [], poisQ.data ?? [], new Map((crowdQ.data ?? []).map((c) => [c.zone_id, c]))),
+    [zonesQ.data, poisQ.data, crowdQ.data],
+  );
+  const selectedAvg = selected && selectedCrowd ? zoneAverage(selected, field) : null;
+
   const counts = { covered: 0, partial: 0, uncovered: 0, idle: 0 } as Record<PostCoverage, number>;
   for (const p of poisQ.data ?? []) if (p.kind === 'post') counts[coverage.get(p.id) ?? 'idle']++;
 
@@ -55,9 +63,9 @@ export function LiveMap() {
     <Card>
       <CardHeader
         title="Venue"
-        subtitle="Posts by coverage · zones by crowd · click a zone to update its crowd"
+        subtitle="Posts by coverage · crowd heatmap · click a zone to set its level"
         icon={<MapIcon className="size-4" />}
-        action={<Toggle checked={showAll} onChange={setShowAll} label={<span className="text-xs text-muted">All points</span>} />}
+        action={<Toggle checked={showAll} onChange={setShowAll} label={<span className="text-xs whitespace-nowrap text-muted">All points</span>} />}
       />
       <div className="px-5 pb-5">
         {poisQ.isLoading || zonesQ.isLoading ? (
@@ -69,11 +77,13 @@ export function LiveMap() {
             selectedZoneId={zoneId}
             onZoneClick={(z) => setZoneId(z.id === zoneId ? null : z.id)}
             onMapClick={() => setZoneId(null)}
+            underlay={<CrowdHeat field={field} />}
             zoneStyle={(z) => {
               const c = crowd.get(z.id);
+              // The heatmap shows where people are; the zone itself is only a thin outline.
               return c
-                ? { fill: QUEUE_META[c.level].color, opacity: c.level === 'high' ? 0.38 : 0.24, label: null }
-                : { fill: z.color, opacity: 0.1, dashed: true, label: null };
+                ? { fill: QUEUE_META[c.level].color, opacity: 0.02, label: null }
+                : { fill: z.color, opacity: 0.06, dashed: true, label: null };
             }}
             poiStyle={(p) => {
               if (p.kind !== 'post') return { size: 18, label: null };
@@ -107,6 +117,7 @@ export function LiveMap() {
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3 rounded-full border-2 border-white bg-bad" /> Open incident
           </span>
+          <HeatLegend />
         </div>
 
         {selected && (
@@ -117,6 +128,14 @@ export function LiveMap() {
                 {selectedCrowd ? `${CROWD_LABEL[selectedCrowd.level]} · updated ${timeAgo(selectedCrowd.updated_at)}` : 'No crowd level yet'}
               </p>
             </div>
+            {selectedAvg !== null && (
+              <div className="text-right">
+                <p className="font-display text-3xl leading-none tabular-nums" style={{ color: heatColor(selectedAvg) }}>
+                  {Math.round(selectedAvg * 100)}%
+                </p>
+                <p className="mt-1 text-[11px] tracking-wider text-dim uppercase">avg density · {densityLabel(selectedAvg)}</p>
+              </div>
+            )}
             <Segmented
               label="Crowd level"
               value={selectedCrowd?.level ?? null}

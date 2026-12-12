@@ -31,6 +31,8 @@ type Props = {
   showLabels?: boolean;
   cursor?: string;
   className?: string;
+  /** SVG drawn over the venue image but under zones and pins (e.g. a heatmap). */
+  underlay?: ReactNode;
   children?: ReactNode;
 };
 
@@ -53,6 +55,7 @@ export function VenueCanvas({
   showLabels = false,
   cursor,
   className = '',
+  underlay,
   children,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -108,6 +111,8 @@ export function VenueCanvas({
         }}
       >
         {url && <image href={url} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="xMidYMid slice" />}
+
+        {underlay}
 
         {zones.map((z) => {
           const s = zoneStyle?.(z) ?? {};
