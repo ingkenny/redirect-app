@@ -20,23 +20,23 @@ export function buildMockMoments(now: number): Moment[] {
   });
   return [
     m(1, null, 'Gates open, first people on the beach', 330, true),
-    m(2, 1, 'Neon Tides opening the Main Stage', 170, true),
-    m(3, 4, 'Kairo at sunset', 100, true),
+    m(2, 1, 'Albert NBN opening the Main Stage', 170, true),
+    m(3, 4, 'Alex Velea at sunset', 100, true),
     m(4, null, 'Queue at the Surf Simulator', 95, false),
-    m(5, 6, 'DJ Ferro under the palms', 60, true),
-    m(6, 2, 'Phone lights up for Mara Vey', 20, true),
+    m(5, 6, 'Ian under the palms', 60, true),
+    m(6, 2, 'Phone lights up for Don Toliver', 20, true),
     m(7, null, 'Food Court at peak time', 40, false),
-    m(8, 7, 'Velvet Echo, last song', 5, true),
+    m(8, 7, 'Mosh pit for Ski Mask the Slump God', 5, true),
   ];
 }
 
 const SLIDE_CAPTIONS: Record<number, string> = {
   1: 'The gates open and the beach fills up in minutes.',
-  2: 'Neon Tides kick off Main Stage with pure glitter.',
-  3: 'Kairo turns the sunset into a dancefloor.',
-  5: 'DJ Ferro warms up the Palm Garden.',
-  6: 'Thousands of lights for Mara Vey.',
-  8: 'Velvet Echo closes the night, nobody wants to leave.',
+  2: 'Albert NBN opens the Main Stage and the whole field raps along.',
+  3: 'Alex Velea turns the sunset into one big singalong.',
+  5: 'Ian warms up the Palm Garden.',
+  6: 'Thousands of phone lights for Don Toliver.',
+  8: 'Ski Mask the Slump God turns the Palm Garden into a mosh pit.',
 };
 
 export function buildMockRecaps(now: number): Recap[] {

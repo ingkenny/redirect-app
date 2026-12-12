@@ -1,8 +1,8 @@
 // Black Sea beach festival in Costinesti (same layout as Maria's assets/fan/venue-map.svg).
 // Map is landscape 1600x1000, coords 0..1: road, car parks and drop-off along the LEFT (west) edge
 // with 2 entrances; festival grounds in the middle; beach and the sea along the RIGHT (east) edge.
-import type { Poi, Zone } from '../types/domain';
-import type { PoiKind, ZoneKind } from '../types/enums';
+import type { Poi, Zone, ZoneCrowd } from '../types/domain';
+import type { PoiKind, QueueLevel, ZoneKind } from '../types/enums';
 import { EVENT_ID, POI_IDS, ZONE_IDS } from './ids';
 
 const event_id = EVENT_ID;
@@ -75,3 +75,21 @@ export const mockPois: Poi[] = [
   p(POI_IDS.postLifeguard, 'post', 'Post: Lifeguard Tower', 0.86, 0.62, null, false),
   p(POI_IDS.postInfo, 'post', 'Post: Info Crew', 0.24, 0.33, null, false),
 ];
+
+/** Starting crowd per zone: busy at Main Field and the Food Court, quiet at the camping. */
+export function buildMockZoneCrowd(now: number): ZoneCrowd[] {
+  const levels: [string, QueueLevel, number][] = [
+    [ZONE_IDS.main, 'high', 4],
+    [ZONE_IDS.palm, 'medium', 9],
+    [ZONE_IDS.sunrise, 'medium', 6],
+    [ZONE_IDS.dome, 'low', 15],
+    [ZONE_IDS.food, 'high', 2],
+    [ZONE_IDS.brands, 'medium', 11],
+    [ZONE_IDS.camping, 'low', 20],
+  ];
+  return levels.map(([zone_id, level, minAgo]) => ({
+    zone_id,
+    level,
+    updated_at: new Date(now - minAgo * 60 * 1000).toISOString(),
+  }));
+}

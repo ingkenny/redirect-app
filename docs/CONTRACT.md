@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` needs the `join-event` Edge Function, not deployed yet) |
-| `map`, `crew`, `incidents`, `alerts`, `lineup` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
+| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
 | everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -45,6 +45,7 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 - Invite codes: `ECHO-LEAD`, `ECHO-STAFF`, `ECHO-VOL`.
 - `setMockPhase('live' | 'exit' | 'cleanup' | 'ended')` switches the phase (same as `admin.setEventPhase`).
 - Live behaviour: a fake alert every 60 s while someone is subscribed; exit queues drift every ~45 s;
+  one zone's crowd level moves up or down every ~30 s; one upcoming shuttle gets a new delay every ~60 s;
   the AI triage fills a reported incident ~2.5 s later; the AI functions take ~1 s.
 - Mutations persist in memory until the app reloads. Each app has its own memory: the dashboard and a phone
   do not see each other's changes in mock mode.
@@ -79,6 +80,9 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | `listZones(eventId)` | `Zone[]` |
 | `upsertPoi(PoiInput)` / `deletePoi(id)` | `Poi` / `void` (organizer) |
 | `upsertZone(ZoneInput)` / `deleteZone(id)` | `Zone` / `void` (organizer) |
+| `listZoneCrowd(eventId)` | `ZoneCrowd[]` (`{ zone_id, level: QueueLevel, updated_at }`, one per zone, anyone) |
+| `updateZoneCrowd(zoneId, { level })` | `ZoneCrowd` (organizer / lead) |
+| `subscribeToZoneCrowd(eventId, cb: (ZoneCrowd) => void)` | `Unsubscribe` |
 
 ### `api.crew`
 | Function | Returns |
@@ -154,6 +158,14 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | `updateRecap(recapId, { title?, slides? })` | `Recap` (organizer) |
 | `publishRecap(recapId)` | `Recap` (organizer, pushes to fans) |
 
+### `api.transport`
+| Function | Returns |
+| --- | --- |
+| `listLines(eventId)` | `ShuttleLine[]` (`stops` in driving order, festival first) |
+| `listDepartures(eventId)` | `ShuttleDeparture[]` by `scheduled_at` (both directions; real time = `scheduled_at` + `delay_min`) |
+| `updateDeparture(id, { delay_min?, status? })` | `ShuttleDeparture` (organizer). `delay_min` alone sets `delayed`/`on_time`; `on_time` alone clears the delay; `delayed`/`cancelled` alone keep it |
+| `subscribeToDepartures(eventId, cb)` | `Unsubscribe` |
+
 ### `api.info`
 | Function | Returns |
 | --- | --- |
@@ -196,3 +208,6 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | `incidents` live on Supabase (no signature changes). Photos go to `incident-photos/<event_id>/...`; `photo_url` is a signed URL valid for 1 hour (reload the list to refresh). Leads also see incidents reported by their team members. `listIncidents` returns `[]` for non-crew instead of throwing. |
 | 2026-12-12 | `alerts` live on Supabase with Realtime (no signature changes). The database decides who receives what (same rules as `matchesAudience`). There is no 60 s fake feed on the real backend. |
 | 2026-12-12 | `lineup` live on Supabase (no signature changes). `status` follows the clock like in mock mode: 'done' set by hand always wins, 'live' set by hand lasts until the (delayed) end, otherwise the clock decides. Favorites work for anonymous fans too. |
+| 2026-12-12 | Line-up data (mock + seed): the real Beach, Please! 2026 artists (6 headliners, 5 international, 8 Romanian), 19 artists and 19 sets on 4 stages over 2 nights, bios written by us, `image_url: null` (show initials or a placeholder). Night one: 3 sets done, Don Toliver and Ski Mask the Slump God live, Tyla delayed 15 min. Performance ids are the same as before. No signature changes. |
+| 2026-12-12 | Added zone crowd (for Maria): type `ZoneCrowd`, schema `zoneCrowdInputSchema`, `map.listZoneCrowd`, `map.updateZoneCrowd` (organizer / lead, so the dashboard can set it), `map.subscribeToZoneCrowd`. Mock + Supabase (table `zone_crowd`, migration 0009). |
+| 2026-12-12 | Added `api.transport` (for Maria and Luca): types `ShuttleLine`, `ShuttleDeparture`, enum `DepartureStatus` (`on_time`, `delayed`, `cancelled`), schema `departureUpdateSchema`, ids `SHUTTLE_LINE_IDS`. Functions `listLines` (extra, so the app can show line names and colors), `listDepartures`, `updateDeparture`, `subscribeToDepartures`. Lines Gara Costinești (every 15 min), Constanța (20), Olimp (18), from 20 min ago to 2.5 h ahead, both ways; the next Constanța bus from the festival is 10 min late. Mock + Supabase (tables `shuttle_lines`, `shuttle_departures`, migration 0010). |

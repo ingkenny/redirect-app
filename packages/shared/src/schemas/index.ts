@@ -7,4 +7,5 @@ export * from './moment';
 export * from './poi';
 export * from './shift';
 export * from './task';
+export * from './transport';
 export * from './zone';
