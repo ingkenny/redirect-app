@@ -6,7 +6,6 @@ import { formatTime, overlaps, withDelay, type Performance } from '@redirect/sha
 import { ParticleField } from '../../src/components/ParticleField';
 import { StaggerItem } from '../../src/components/StaggerItem';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
-import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
 import { ShareSlideButton } from '../../src/components/stories/ShareSlideButton';
 import { ScheduleStoryCard } from '../../src/features/fan/components/ScheduleStoryCard';
@@ -114,7 +113,6 @@ export default function MyScheduleScreen() {
         />
       ) : (
         <Animated.ScrollView onScroll={header.scrollHandler} scrollEventThrottle={16} contentContainerStyle={styles.content}>
-          <Button title="✨ Plan my night with AI" onPress={() => router.push({ pathname: '/fan/assistant', params: { plan: '1' } })} />
           {days.map(({ day, sets }) => (
             <View key={day.key} style={styles.day}>
               <Overline>{`${day.label} · ${day.sublabel ?? ''}`}</Overline>
