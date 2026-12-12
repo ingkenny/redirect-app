@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
 
+import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
 import { useSession } from '@/lib/session';
 import { colors, typography } from '@/theme';
@@ -63,7 +64,11 @@ export default function CrewLayout() {
         }}
       />
       {HIDDEN_SCREENS.map(({ name, title }) => (
-        <Tabs.Screen key={name} name={name} options={{ title, href: null }} />
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{ title, href: null, headerLeft: () => <HeaderBackButton /> }}
+        />
       ))}
     </Tabs>
   );
