@@ -1,56 +1,62 @@
 'use client';
-import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, type Overview } from '@/lib/api';
-import { useRealtime } from '@/lib/use-realtime';
+import { BellRing, DoorOpen, Siren, Users } from 'lucide-react';
+import { api } from '@/lib/api';
+import { useEvent } from '@/lib/event-context';
+import { keys } from '@/lib/keys';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { ErrorState } from '@/components/ui/States';
 import { CoverageCard } from '@/components/live/CoverageCard';
 import { ExitsPanel } from '@/components/live/ExitsPanel';
-import { PhaseSwitcher } from '@/components/layout/PhaseSwitcher';
+import { StatTile } from '@/components/live/StatTile';
 
-export default function LiveOps({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
-  const { data: event, error } = useQuery({
-    queryKey: ['admin', 'event', slug],
-    queryFn: () => api.events.getEvent(slug),
-    retry: false,
+// Live ops. Step 1: headline numbers + exits. Check-in table, incident feed and the
+// coverage mini map come in step 3.
+export default function LiveOpsPage() {
+  const { event } = useEvent();
+  const overviewQ = useQuery({
+    queryKey: keys.overview(event.id),
+    queryFn: () => api.admin.getLiveOverview(event.id),
+    refetchInterval: 15_000,
   });
-  useRealtime(event?.id);
-  const { data: overview } = useQuery({
-    queryKey: ['admin', 'overview', event?.id],
-    queryFn: async (): Promise<Overview> => (api.admin ? api.admin.getLiveOverview(event!.id) : {}),
-    enabled: !!event,
-    refetchInterval: 10_000,
-  });
+  const o = overviewQ.data;
 
-  if (error) {
-    return (
-      <p className="p-8 text-red-400">
-        Could not load event “{slug}”: {(error as Error).message}
-      </p>
-    );
-  }
-  if (!event) return <p className="p-8 text-zinc-400">Loading event “{slug}”…</p>;
-  const o: Overview = overview ?? {};
+  if (overviewQ.error) return <ErrorState error={overviewQ.error} onRetry={() => overviewQ.refetch()} />;
 
   return (
-    <main className="space-y-6 p-8">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{event.name}</h1>
-        <PhaseSwitcher eventId={event.id} phase={event.phase} />
-      </header>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <CoverageCard covered={o.postsCovered ?? 0} required={o.postsRequired ?? 0} />
-        <section className="rounded-xl border border-zinc-800 p-6">
-          <h2 className="text-sm text-zinc-400">Open incidents</h2>
-          <p className="mt-2 text-7xl font-semibold tabular-nums">{o.openIncidents ?? 0}</p>
-        </section>
-        {event.phase === 'exit' && (
-          <section>
-            <h2 className="mb-3 text-sm text-zinc-400">Exit gates</h2>
-            <ExitsPanel eventId={event.id} />
-          </section>
-        )}
+    <div className="space-y-6">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <CoverageCard overview={o} />
+        <StatTile
+          label="Crew checked in"
+          icon={<Users className="size-4" />}
+          value={
+            <>
+              {o?.crew_checked_in ?? 0}
+              <span className="text-2xl text-dim"> / {o?.crew_on_shift ?? 0}</span>
+            </>
+          }
+          sub="of the people on shift right now"
+          color="#1EC8FF"
+        />
+        <StatTile
+          label="Open incidents"
+          icon={<Siren className="size-4" />}
+          value={o?.open_incidents ?? 0}
+          sub={o?.critical_incidents ? `${o.critical_incidents} critical` : 'None critical'}
+          color={o?.critical_incidents ? '#FF5A6E' : o?.open_incidents ? '#FFC53D' : '#2EF59A'}
+        />
+        <StatTile label="Alerts last hour" icon={<BellRing className="size-4" />} value={o?.alerts_last_hour ?? 0} sub="sent to crew and fans" color="#FF2BD6" />
       </div>
-    </main>
+
+      {event.phase === 'exit' && (
+        <Card>
+          <CardHeader title="Exit gates" subtitle="Live queues reported by the staff at each gate" icon={<DoorOpen className="size-4" />} />
+          <div className="p-5">
+            <ExitsPanel />
+          </div>
+        </Card>
+      )}
+    </div>
   );
 }

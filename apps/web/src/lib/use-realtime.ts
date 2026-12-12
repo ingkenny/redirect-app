@@ -1,20 +1,39 @@
 'use client';
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
+import type { Event } from '@redirect/shared';
 import { api } from './api';
+import { keys } from './keys';
 
-/** Subscribes through api.* and invalidates the matching 'admin' queries. Skips what isn't shipped yet. */
-export function useRealtime(eventId: string | undefined) {
+/**
+ * One place that listens to every live channel through api.subscribe* and refreshes
+ * the matching 'admin' queries. Mounted once in the event shell.
+ */
+export function useRealtime(event: Event | undefined) {
   const qc = useQueryClient();
+  const eventId = event?.id;
+  const slug = event?.slug;
+
   useEffect(() => {
-    if (!eventId) return;
-    const refresh = (key: string) => () =>
-      qc.invalidateQueries({ queryKey: ['admin', key, eventId] });
+    if (!eventId || !slug) return;
+    const refresh =
+      (...ks: QueryKey[]) =>
+      () => {
+        for (const queryKey of ks) qc.invalidateQueries({ queryKey });
+      };
+
     const unsubs = [
-      api.alerts?.subscribeToAlerts(eventId, refresh('alerts')),
-      api.exits?.subscribeToExits(eventId, refresh('exits')),
-      api.cleanup?.subscribeToCleanup(eventId, refresh('cleanup')),
+      api.alerts.subscribeToAlerts(eventId, refresh(keys.alerts(eventId), keys.overview(eventId))),
+      api.incidents.subscribeToIncidents(eventId, refresh(keys.incidents(eventId), keys.overview(eventId))),
+      api.crew.subscribeToCheckIns(eventId, refresh(keys.assignments(eventId), keys.overview(eventId))),
+      api.exits.subscribeToExits(eventId, refresh(keys.exits(eventId))),
+      api.cleanup.subscribeToCleanup(eventId, refresh(keys.cleanup(eventId), keys.cleanupZones(eventId))),
+      api.lineup.subscribeToPerformances(eventId, refresh(keys.performances(eventId))),
+      api.activations.subscribeToActivations(eventId, refresh(keys.activations(eventId))),
+      api.events.subscribeToPhase(eventId, (phase) => {
+        qc.setQueryData<Event>(keys.event(slug), (old) => (old ? { ...old, phase } : old));
+      }),
     ];
-    return () => unsubs.forEach((u) => u?.());
-  }, [eventId, qc]);
+    return () => unsubs.forEach((u) => u());
+  }, [eventId, slug, qc]);
 }

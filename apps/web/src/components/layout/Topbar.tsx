@@ -1,2 +1,66 @@
-// TODO (Luca)
-export {};
+'use client';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { LogOut, Radio } from 'lucide-react';
+import type { Event } from '@redirect/shared';
+import { USE_MOCKS } from '@/lib/api';
+import { useSession } from '@/lib/session';
+import { PhaseSwitcher } from './PhaseSwitcher';
+
+function useClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+export function Topbar({ event }: { event: Event }) {
+  const now = useClock();
+  const router = useRouter();
+  const { user, signOut } = useSession();
+
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-line/60 bg-night/85 px-6 backdrop-blur">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="relative flex size-2.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-neon opacity-60" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-neon" />
+        </span>
+        <h1 className="truncate text-lg font-semibold">{event.name}</h1>
+        {USE_MOCKS && (
+          <span className="rounded border border-warn/40 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-warn uppercase" title="NEXT_PUBLIC_USE_MOCKS=true">
+            Mock data
+          </span>
+        )}
+      </div>
+
+      <div className="ml-auto flex items-center gap-5">
+        <PhaseSwitcher event={event} />
+        <div className="hidden items-center gap-2 text-dim lg:flex">
+          <Radio className="size-4" aria-hidden />
+          <span className="font-mono text-xl font-semibold text-ink tabular-nums">
+            {now ? now.toLocaleTimeString('en-GB') : '--:--:--'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 border-l border-line/60 pl-5">
+          <span className="grid size-8 place-items-center rounded-full bg-raised text-sm font-bold uppercase">{user?.email?.[0] ?? '?'}</span>
+          <span className="hidden max-w-44 truncate text-sm text-muted xl:block">{user?.email}</span>
+          <button
+            onClick={async () => {
+              await signOut();
+              router.replace('/login');
+            }}
+            className="rounded-md p-1.5 text-dim hover:bg-raised hover:text-ink"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="size-4" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

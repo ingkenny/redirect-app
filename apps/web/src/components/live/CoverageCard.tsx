@@ -1,22 +1,33 @@
-export function CoverageCard({ covered, required }: { covered: number; required: number }) {
-  const pct = required ? Math.round((covered / required) * 100) : 0;
-  const tone = pct >= 90 ? 'text-emerald-400' : pct >= 60 ? 'text-amber-400' : 'text-red-400';
+import type { LiveOverview } from '@redirect/shared';
+import { Card } from '@/components/ui/Card';
+
+/** Big "posts covered right now" number, the headline of Live ops. */
+export function CoverageCard({ overview }: { overview: LiveOverview | undefined }) {
+  const covered = overview?.posts_covered ?? 0;
+  const total = overview?.posts_total ?? 0;
+  const pct = total ? Math.round((covered / total) * 100) : 0;
+  const color = !total ? '#9583C4' : pct >= 90 ? '#2EF59A' : pct >= 60 ? '#FFC53D' : '#FF5A6E';
   return (
-    <section className="rounded-xl border border-zinc-800 p-6">
-      <h2 className="text-sm text-zinc-400">Posts covered right now</h2>
-      <p className={`mt-2 text-7xl font-semibold tabular-nums ${tone}`}>
+    <Card className="relative overflow-hidden p-6">
+      <div aria-hidden className="absolute -top-16 -right-16 size-48 rounded-full opacity-20 blur-3xl" style={{ background: color }} />
+      <p className="text-xs font-semibold tracking-[0.18em] text-dim uppercase">Posts covered now</p>
+      <p className="mt-3 text-7xl leading-none font-black tabular-nums" style={{ color }}>
         {covered}
-        <span className="text-3xl text-zinc-500"> / {required}</span>
+        <span className="text-3xl font-bold text-dim"> / {total}</span>
       </p>
       <div
-        className="mt-4 h-2 rounded bg-zinc-800"
+        className="mt-5 h-2.5 overflow-hidden rounded-full bg-night"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
+        aria-label="Post coverage"
       >
-        <div className="h-2 rounded bg-current" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
       </div>
-    </section>
+      <p className="mt-2 text-sm text-muted">
+        {total ? `${pct}% of active posts have someone checked in` : 'No shifts running right now'}
+      </p>
+    </Card>
   );
 }
