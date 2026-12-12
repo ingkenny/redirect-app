@@ -22,7 +22,14 @@ export function LocationPicker({ value, onChange }: Props) {
         ) : isError ? (
           <Button title="Map unavailable · retry" variant="ghost" onPress={refetch} />
         ) : (
-          <VenueMap pois={pois} zones={zones} onMapPress={onChange} style={styles.map} />
+          <VenueMap
+            pois={pois}
+            zones={zones}
+            onMapPress={onChange}
+            marker={value ?? undefined}
+            markerLabel={value ? 'Incident' : undefined}
+            style={styles.map}
+          />
         )}
       </View>
       <View style={styles.statusRow}>
