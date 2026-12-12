@@ -6,7 +6,7 @@ import { Download, FileUp, KeyRound, Upload, UserPlus, Users } from 'lucide-reac
 import { accountInputSchema, ROLES, type AccountInput, type AccountResult, type Role } from '@redirect/shared';
 import { api } from '@/lib/api';
 import { ROLE_NAME } from '@/lib/alerts';
-import { downloadText, parseAccounts, resultsToCsv, TEMPLATE_CSV } from '@/lib/accounts-csv';
+import { downloadText, membersToCsv, parseAccounts, resultsToCsv, TEMPLATE_CSV } from '@/lib/accounts-csv';
 import { fieldErrors } from '@/lib/crud';
 import { useEvent } from '@/lib/event-context';
 import { errorMessage, type Tone } from '@/lib/format';
@@ -63,6 +63,11 @@ export default function AccountsPage() {
         eyebrow="Set up"
         title="Accounts"
         subtitle="Create sign-in accounts for every role. People log in with email and password on the dashboard or the crew app, no invite code needed."
+        actions={
+          <Button disabled={!members.length} onClick={() => downloadText(`crew-${event.slug}.csv`, membersToCsv(members, teams))}>
+            <Download className="size-4" /> Download all ({members.length})
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
