@@ -3,15 +3,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useEventPhase } from '@/lib/phase';
 import { colors, radius, spacing, typography } from '@/theme';
+import { crewPhase } from '../utils/crewTabs';
 
 /** Mock mode only: switch the festival phase for demos without the dashboard. */
 export function MockPhaseSwitcher() {
-  const phase = useEventPhase();
+  const phase = crewPhase(useEventPhase());
   return (
     <View style={styles.wrap}>
       <Text style={[typography.caption, styles.label]}>Demo phase (mock)</Text>
       <View style={styles.row}>
-        {EVENT_PHASES.map((p) => (
+        {EVENT_PHASES.filter((p) => p !== 'exit').map((p) => (
           <Pressable
             key={p}
             onPress={() => setMockPhase(p)}
