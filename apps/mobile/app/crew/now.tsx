@@ -12,12 +12,14 @@ import { BriefingCard } from '@/features/crew/components/BriefingCard';
 import { ErrorView } from '@/features/crew/components/ErrorView';
 import { LeadContactCard } from '@/features/crew/components/LeadContactCard';
 import { LoadingView } from '@/features/crew/components/LoadingView';
+import { MockPhaseSwitcher } from '@/features/crew/components/MockPhaseSwitcher';
 import { PostMap } from '@/features/crew/components/PostMap';
 import { ShiftCard } from '@/features/crew/components/ShiftCard';
 import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
 import { useMyTasks } from '@/features/crew/hooks/useMyTasks';
 import { useNow } from '@/features/crew/hooks/useNow';
 import { compareTasks } from '@/features/crew/utils/format';
+import { isMockMode } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { colors, spacing, typography } from '@/theme';
 
@@ -96,6 +98,7 @@ export default function NowScreen() {
         )}
 
         <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
+        {isMockMode ? <MockPhaseSwitcher /> : null}
       </ScrollView>
     </SafeAreaView>
   );

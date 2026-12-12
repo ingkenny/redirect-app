@@ -1,32 +1,43 @@
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
+import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
+import { CREW_SCREENS, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
 import { registerPushToken } from '@/lib/notifications';
+import { useEventPhase } from '@/lib/phase';
 import { useSession } from '@/lib/session';
 import { colors, typography } from '@/theme';
 
-/** Screens reachable by navigation only, never shown in the tab bar. */
-const HIDDEN_SCREENS: { name: string; title: string }[] = [
-  { name: 'report', title: 'Report incident' },
-  { name: 'assistant', title: 'Assistant' },
-  { name: 'exit-gate', title: 'Exit gate' },
-  { name: 'cleanup', title: 'Cleanup' },
-  { name: 'cleanup-team', title: 'Cleanup team' },
-  { name: 'recap', title: 'Shift recap' },
-];
+const ALL_SCREENS = Object.keys(CREW_SCREENS) as CrewScreen[];
 
 export default function CrewLayout() {
   const { membership } = useSession();
+  const phase = useEventPhase();
+  const atExitPost = useCurrentShift().data?.post?.kind === 'exit';
   const isLead = membership?.role === 'lead';
   const userId = membership?.user_id;
+
+  // Phase-aware tab bar: visible tabs first (in order), the rest hidden but still routable.
+  const tabs = crewTabsFor({ phase, isLead, atExitPost });
+  const screens = [...tabs, ...ALL_SCREENS.filter((s) => !tabs.includes(s))];
+  const firstTab = tabs[0]!;
 
   // Crew get alert pushes: save this device's push token once per signed-in crew member.
   useEffect(() => {
     if (userId) void registerPushToken();
   }, [userId]);
+
+  // When the phase (or the first tab) changes while the app is open, jump to the new first tab.
+  const lastFirstTab = useRef(firstTab);
+  useEffect(() => {
+    if (lastFirstTab.current === firstTab) return;
+    lastFirstTab.current = firstTab;
+    router.navigate(`/crew/${firstTab}`);
+  }, [firstTab]);
 
   return (
     <CrewAlertsProvider>
@@ -44,59 +55,24 @@ export default function CrewLayout() {
           tabBarLabelStyle: typography.caption,
         }}
       >
-        <Tabs.Screen
-          name="now"
-          options={{
-            title: 'Now',
-            headerShown: false,
-            tabBarIcon: ({ focused }) => <TabIcon emoji="⚡" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="tasks"
-          options={{
-            title: 'Tasks',
-            headerShown: false,
-            tabBarIcon: ({ focused }) => <TabIcon emoji="✅" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="map"
-          options={{
-            title: 'Map',
-            tabBarIcon: ({ focused }) => <TabIcon emoji="🗺️" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="alerts"
-          options={{
-            title: 'Alerts',
-            tabBarIcon: ({ focused }) => <TabIcon emoji="📣" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="info"
-          options={{
-            title: 'Info',
-            tabBarIcon: ({ focused }) => <TabIcon emoji="ℹ️" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="team"
-          options={{
-            title: 'Team',
-            // Leads only; `href: null` removes the tab without removing the route.
-            href: isLead ? undefined : null,
-            tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} />,
-          }}
-        />
-        {HIDDEN_SCREENS.map(({ name, title }) => (
-          <Tabs.Screen
-            key={name}
-            name={name}
-            options={{ title, href: null, headerLeft: () => <HeaderBackButton /> }}
-          />
-        ))}
+        {screens.map((name) => {
+          const { title, emoji, ownHeader } = CREW_SCREENS[name];
+          const visible = tabs.includes(name);
+          return (
+            <Tabs.Screen
+              key={name}
+              name={name}
+              options={{
+                title,
+                headerShown: !ownHeader,
+                // `href: null` removes the tab without removing the route.
+                href: visible ? undefined : null,
+                headerLeft: visible ? undefined : () => <HeaderBackButton />,
+                tabBarIcon: ({ focused }) => <TabIcon emoji={emoji} focused={focused} />,
+              }}
+            />
+          );
+        })}
       </Tabs>
     </CrewAlertsProvider>
   );
