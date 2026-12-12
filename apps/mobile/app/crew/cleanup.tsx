@@ -11,18 +11,32 @@ import { ErrorView } from '@/features/crew/components/ErrorView';
 import { LoadingView } from '@/features/crew/components/LoadingView';
 import { useCleanupAssignment } from '@/features/crew/hooks/useCleanupAssignment';
 import { useVenueData } from '@/features/crew/hooks/useVenueData';
+import { MockPhaseSwitcher } from '@/features/crew/components/MockPhaseSwitcher';
 import { cleanupStatusLabel, cleanupStatusTone } from '@/features/crew/utils/cleanup';
+import { ZONE_TEXT, zoneKindFor } from '@/features/crew/utils/zoneWork';
+import { isMockMode } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import { useEventPhase } from '@/lib/phase';
 import { colors, radius, spacing, typography, withAlpha } from '@/theme';
 
+/** My zone during setup (before the festival) or cleanup (after it): same flow, the phase picks the kind. */
 export default function CleanupScreen() {
-  const { query, checklist, photo, done } = useCleanupAssignment();
+  const kind = zoneKindFor(useEventPhase());
+  const text = ZONE_TEXT[kind];
+  const { query, checklist, photo, done } = useCleanupAssignment(kind);
   const { zones } = useVenueData();
+  // Setup has no Now tab, so the mock phase picker lives here too.
+  const mockSwitcher = isMockMode && kind === 'setup' ? <MockPhaseSwitcher /> : null;
 
-  if (query.isPending) return <LoadingView label="Loading your cleanup zone…" />;
-  if (query.isError) return <ErrorView error={query.error} onRetry={() => void query.refetch()} title="Could not load cleanup" />;
+  if (query.isPending) return <LoadingView label={`Loading your ${text.noun} zone…`} />;
+  if (query.isError) return <ErrorView error={query.error} onRetry={() => void query.refetch()} title={`Could not load ${text.noun}`} />;
   if (!query.data) {
-    return <EmptyState emoji="🧹" title="No cleanup zone" message="You are not assigned to a cleanup zone. Ask your lead." />;
+    return (
+      <View style={styles.root}>
+        <EmptyState emoji={text.emoji} title={`No ${text.noun} zone`} message={`You are not assigned to a ${text.noun} zone. Ask your lead.`} />
+        <View style={styles.content}>{mockSwitcher}</View>
+      </View>
+    );
   }
 
   const { assignment, cleanup_zone, zone } = query.data;
@@ -49,6 +63,7 @@ export default function CleanupScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
     >
+      <Text style={[typography.label, styles.muted]}>{text.title}</Text>
       <View style={styles.header}>
         <Text style={[typography.title, styles.text]}>{zone.name}</Text>
         <Badge label={cleanupStatusLabel[assignment.status]} tone={cleanupStatusTone[assignment.status]} dot />
@@ -80,12 +95,12 @@ export default function CleanupScreen() {
 
       {finished ? (
         <Text style={[typography.bodyStrong, styles.success]}>
-          {assignment.status === 'verified' ? '✅ Verified by your lead. Thank you!' : '✅ Zone clean. Waiting for your lead to verify.'}
+          {assignment.status === 'verified' ? '✅ Verified by your lead. Thank you!' : `✅ ${text.doneWaiting}`}
         </Text>
       ) : (
         <>
           <Button
-            title="✨ Zone clean"
+            title={`✨ ${text.done}`}
             size="lg"
             fullWidth
             disabled={!allChecked || !hasAfter}
@@ -101,6 +116,7 @@ export default function CleanupScreen() {
           ) : null}
         </>
       )}
+      {mockSwitcher}
     </ScrollView>
   );
 }

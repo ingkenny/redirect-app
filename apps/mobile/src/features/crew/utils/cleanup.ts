@@ -5,7 +5,7 @@ import type { Tone } from '@/theme';
 export const cleanupStatusLabel: Record<CleanupStatus, string> = {
   todo: 'To do',
   in_progress: 'In progress',
-  done: 'Clean',
+  done: 'Done',
   verified: 'Verified',
 };
 
