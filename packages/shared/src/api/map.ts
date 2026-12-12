@@ -1,9 +1,11 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Poi, Zone } from '../types/domain';
 import { newMockId } from '../mocks/ids';
 import { currentMembership, delay, mockStore, type MockStore } from '../mocks/store';
 import { poiInputSchema, type PoiInput } from '../schemas/poi';
 import { zoneInputSchema, type ZoneInput } from '../schemas/zone';
-import { parseInput, requireMockRole } from './helpers';
+import { toApiError } from './errors';
+import { parseInput, requireMockRole, requireWritten } from './helpers';
 
 export interface MapApi {
   /** Crew see every poi (posts too); festival-goers and `publicOnly` get public ones only. */
@@ -15,6 +17,70 @@ export interface MapApi {
   /** Organizer. Without `id` creates a zone, with `id` updates it. */
   upsertZone(input: ZoneInput): Promise<Zone>;
   deleteZone(zoneId: string): Promise<void>;
+}
+
+const POI_COLUMNS = 'id, event_id, name, kind, description, x, y, zone_id, is_public';
+const ZONE_COLUMNS = 'id, event_id, name, kind, polygon, color, area_weight';
+
+// numeric columns can come back as strings; the contract promises numbers.
+function toPoi(row: Record<string, unknown>): Poi {
+  return { ...(row as unknown as Poi), x: Number(row.x), y: Number(row.y) };
+}
+function toZone(row: Record<string, unknown>): Zone {
+  return { ...(row as unknown as Zone), area_weight: Number(row.area_weight) };
+}
+
+export function realMap(client: SupabaseClient): MapApi {
+  return {
+    // RLS already hides posts from non-crew; publicOnly narrows it further for crew.
+    async listPois(eventId, options) {
+      let query = client.from('pois').select(POI_COLUMNS).eq('event_id', eventId);
+      if (options?.publicOnly) query = query.eq('is_public', true);
+      const { data, error } = await query.order('name');
+      if (error) throw toApiError(error, 'Could not load the map points');
+      return (data ?? []).map(toPoi);
+    },
+
+    async listZones(eventId) {
+      const { data, error } = await client.from('zones').select(ZONE_COLUMNS).eq('event_id', eventId).order('name');
+      if (error) throw toApiError(error, 'Could not load the zones');
+      return (data ?? []).map(toZone);
+    },
+
+    async upsertPoi(input) {
+      const { id, ...fields } = parseInput(poiInputSchema, input);
+      const row = { ...fields, description: fields.description ?? null, zone_id: fields.zone_id ?? null };
+      const query = id
+        ? client.from('pois').update(row).eq('id', id)
+        : client.from('pois').insert(row);
+      const { data, error } = await query.select(POI_COLUMNS);
+      if (error) throw toApiError(error, 'Could not save the point');
+      return toPoi(requireWritten(data, 'Point'));
+    },
+
+    async deletePoi(poiId) {
+      const { data, error } = await client.from('pois').delete().eq('id', poiId).select('id');
+      if (error) throw toApiError(error, 'Could not delete the point');
+      requireWritten(data, 'Point');
+    },
+
+    async upsertZone(input) {
+      const { id, ...row } = parseInput(zoneInputSchema, input);
+      const query = id
+        ? client.from('zones').update(row).eq('id', id)
+        : client.from('zones').insert(row);
+      const { data, error } = await query.select(ZONE_COLUMNS);
+      if (error) throw toApiError(error, 'Could not save the zone');
+      return toZone(requireWritten(data, 'Zone'));
+    },
+
+    // Points in the zone keep existing; the foreign key sets their zone_id to null.
+    async deleteZone(zoneId) {
+      const { data, error } = await client.from('zones').delete().eq('id', zoneId).select('id');
+      if (error) throw toApiError(error, 'Could not delete the zone');
+      requireWritten(data, 'Zone');
+    },
+  };
 }
 
 export function mockMap(store: MockStore = mockStore): MapApi {
