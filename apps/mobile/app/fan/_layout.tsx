@@ -61,6 +61,7 @@ export default function FanLayout() {
 
         <Tabs.Screen name="lineup/[artistId]" options={hidden} />
         <Tabs.Screen name="activations/[id]" options={hidden} />
+        <Tabs.Screen name="activations/coupon/[claimId]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="recap/[day]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
       </Tabs>
 
