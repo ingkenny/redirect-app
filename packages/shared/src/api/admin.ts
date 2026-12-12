@@ -134,7 +134,8 @@ function generateCode(): string {
 // ---------- Supabase ----------
 
 const CLEANUP_PHOTOS_BUCKET = 'cleanup-photos';
-const CLEANUP_ASSIGNMENT_COLUMNS =
+export const CLEANUP_ZONE_COLUMNS = 'id, event_id, zone_id, required_volunteers, checklist, status, verified_by, ai_plan';
+export const CLEANUP_ASSIGNMENT_COLUMNS =
   'id, cleanup_zone_id, user_id, checklist_state, before_photo_path, after_photo_path, status, done_at';
 
 /** Adds the signed photo URLs to cleanup assignment rows. Also used by the cleanup namespace. */
@@ -294,7 +295,7 @@ export function realAdmin(client: SupabaseClient): AdminApi {
       table: 'contacts', columns: 'id, event_id, name, role_label, phone, audience', schema: contactInputSchema, what: 'Contact',
     }),
     cleanupZones: crud<CleanupZone, typeof cleanupZoneInputSchema>({
-      table: 'cleanup_zones', columns: 'id, event_id, zone_id, required_volunteers, checklist, status, verified_by, ai_plan',
+      table: 'cleanup_zones', columns: CLEANUP_ZONE_COLUMNS,
       schema: cleanupZoneInputSchema, what: 'Cleanup zone',
     }),
 

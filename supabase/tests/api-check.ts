@@ -555,7 +555,76 @@ async function exits() {
   stop();
   check('fan', 'live gate updates', received.includes(`${gate.poi.id}:42`) && received.includes(`${gate.poi.id}:${gate.gate.wait_min}`), received);
 }
+async function cleanup() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const vol = await as('volunteer@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('lead@redirect.demo');
+  const raw = async (email: string) => {
+    const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    await c.auth.signInWithPassword({ email, password: 'echofields2026' });
+    return c;
+  };
+  const progress = await lead.cleanup.listCleanupProgress(EVENT);
+  const expected = await mock.cleanup.listCleanupProgress(EVENT);
+  const shape = (p: typeof progress) => p.zones.map((z) => `${z.cleanup_zone.id}:${z.cleanup_zone.status}:${z.zone.name}:${z.assignments.map((a) => a.id).join('+')}`).sort().join();
+  check('lead', 'cleanup progress like the mock', shape(progress) === shape(expected) && progress.percent_done === expected.percent_done, progress.percent_done);
+  check('lead', 'placeholder photos kept as URLs', progress.zones.flatMap((z) => z.assignments).some((a) => a.after_photo_url?.startsWith('https://placehold.co')));
+  check('volunteer', 'sees only own assignments', (await vol.cleanup.listCleanupProgress(EVENT)).zones.flatMap((z) => z.assignments).length === 1);
+  check('fan', 'no cleanup progress', (await errorCode(fan.cleanup.listCleanupProgress(EVENT))) === 'forbidden');
+  check('fan', 'no cleanup assignment', (await fan.cleanup.getMyCleanupAssignment(EVENT)) === null);
+  const mine = await vol.cleanup.getMyCleanupAssignment(EVENT);
+  const mockMine = await (await mockAs('volunteer@redirect.demo')).cleanup.getMyCleanupAssignment(EVENT);
+  check('volunteer', 'my assignment like the mock', !!mine && mine.assignment.id === mockMine?.assignment.id && mine.zone.name === mockMine.zone.name && mine.cleanup_zone.checklist.length === mockMine.cleanup_zone.checklist.length, mine?.zone.name);
+  if (!mine) return;
+  const a = mine.assignment;
+  const items = mine.cleanup_zone.checklist;
+  const received: string[] = [];
+  const stop = org.cleanup.subscribeToCleanup(EVENT, (c) => received.push(`${c.table}:${c.id}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('lead', "cannot edit someone's checklist", (await errorCode(lead.cleanup.updateCleanupChecklist(a.id, {}))) === 'forbidden');
+  const half = await vol.cleanup.updateCleanupChecklist(a.id, { [items[0]!.id]: true });
+  check('volunteer', 'checks an item (starts the zone)', half.status === 'in_progress' && half.checklist_state[items[0]!.id] === true);
+  check('volunteer', 'zone in progress (trigger)', (await lead.cleanup.listCleanupProgress(EVENT)).zones.find((z) => z.cleanup_zone.id === a.cleanup_zone_id)?.cleanup_zone.status === 'in_progress');
+  check('volunteer', 'not done: checklist', (await errorCode(vol.cleanup.markAssignmentDone(a.id))) === 'invalid_input');
+  await vol.cleanup.updateCleanupChecklist(a.id, Object.fromEntries(items.map((i) => [i.id, true])));
+  check('volunteer', 'not done: no after photo', (await errorCode(vol.cleanup.markAssignmentDone(a.id))) === 'invalid_input');
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const withPhoto = await vol.cleanup.uploadCleanupPhoto(a.id, 'after', new Blob([png], { type: 'image/png' }));
+  const photoRes = withPhoto.after_photo_url ? await fetch(withPhoto.after_photo_url) : null;
+  check('volunteer', 'after photo uploaded (signed URL works)', !!withPhoto.after_photo_path?.startsWith(EVENT) && photoRes?.status === 200, photoRes?.status);
+  // The database guards (0014), straight through the table.
+  const volRaw = await raw('volunteer@redirect.demo');
+  const r1 = await volRaw.from('cleanup_assignments').update({ status: 'verified' }).eq('id', a.id);
+  check('volunteer', 'cannot self-verify', r1.error?.code === '42501', r1.error?.code);
+  const r2 = await volRaw.from('cleanup_assignments').update({ cleanup_zone_id: progress.zones[0]!.cleanup_zone.id }).eq('id', a.id);
+  check('volunteer', 'cannot move to another zone', r2.error?.code === '42501', r2.error?.code);
+  const r3 = await volRaw.from('cleanup_assignments').update({ status: 'done', checklist_state: {} }).eq('id', a.id);
+  check('volunteer', 'cannot skip the checklist', r3.error?.code === '23514', r3.error?.code);
+  const done = await vol.cleanup.markAssignmentDone(a.id);
+  check('volunteer', 'marks it done', done.status === 'done' && !!done.done_at);
+  const zoneAfter = (await lead.cleanup.listCleanupProgress(EVENT)).zones.find((z) => z.cleanup_zone.id === a.cleanup_zone_id)!;
+  check('lead', 'zone done (only assignment there)', zoneAfter.cleanup_zone.status === 'done');
+  check('volunteer', 'cannot verify', (await errorCode(vol.cleanup.verifyCleanupZone(a.cleanup_zone_id))) === 'forbidden');
+  const leadRaw = await raw('lead@redirect.demo');
+  const r4 = await leadRaw.from('cleanup_zones').update({ required_volunteers: 99 }).eq('id', a.cleanup_zone_id);
+  check('lead', 'cannot edit the zone', r4.error?.code === '42501', r4.error?.code);
+  const verified = await lead.cleanup.verifyCleanupZone(a.cleanup_zone_id);
+  const leadId = (await lead.auth.getCurrentUser())!.id;
+  check('lead', 'verifies the zone', verified.status === 'verified' && verified.verified_by === leadId);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('organizer', 'live cleanup changes', received.includes(`cleanup_assignments:${a.id}`) && received.includes(`cleanup_zones:${a.cleanup_zone_id}`), received.length);
+  // Put everything back as in the seed.
+  const orgRaw = await raw('organizer@redirect.demo');
+  const resetA = await orgRaw.from('cleanup_assignments').update({ checklist_state: a.checklist_state, before_photo_path: a.before_photo_path, after_photo_path: a.after_photo_path, status: a.status, done_at: a.done_at }).eq('id', a.id).select('id');
+  const resetZ = await orgRaw.from('cleanup_zones').update({ status: mine.cleanup_zone.status, verified_by: mine.cleanup_zone.verified_by }).eq('id', a.cleanup_zone_id).select('status');
+  const delPhoto = await orgRaw.storage.from('cleanup-photos').remove([withPhoto.after_photo_path!]);
+  check('organizer', 'cleanup restored', resetA.data?.length === 1 && resetZ.data?.[0]?.status === mine.cleanup_zone.status && delPhoto.data?.length === 1, resetA.error?.message ?? resetZ.error?.message ?? delPhoto.error?.message);
+}
 async function main() {
+  await cleanup();
   await exits();
   await admin();
   await info();
