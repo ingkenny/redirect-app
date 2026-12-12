@@ -4,6 +4,7 @@ export * from './cleanup';
 export * from './gate';
 export * from './incident';
 export * from './moment';
+export * from './offer';
 export * from './poi';
 export * from './shift';
 export * from './task';

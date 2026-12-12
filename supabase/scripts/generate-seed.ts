@@ -13,7 +13,7 @@ import {
   buildMockAssignments,
   buildMockShifts,
   buildMockTasks,
-  mockAccounts,
+  allMockAccounts,
   mockInviteCodes,
   mockMemberships,
   mockProfiles,
@@ -26,6 +26,7 @@ import { buildMockIncidents } from '../../packages/shared/src/mocks/incidents';
 import { mockContacts, mockInfoPages } from '../../packages/shared/src/mocks/info';
 import { buildMockPerformances, mockArtists } from '../../packages/shared/src/mocks/lineup';
 import { buildMockZoneCrowd, mockPois, mockZones } from '../../packages/shared/src/mocks/map';
+import { buildMockOfferClaims, buildMockOffers } from '../../packages/shared/src/mocks/offers';
 import { buildMockMoments, buildMockRecaps } from '../../packages/shared/src/mocks/recap';
 import { buildMockDepartures, mockShuttleLines } from '../../packages/shared/src/mocks/transport';
 import type { Performance } from '../../packages/shared/src/types/domain';
@@ -69,7 +70,7 @@ function clockStatus(p: Performance): Performance['status'] {
 }
 
 const emailFor = (userId: string, name: string) =>
-  mockAccounts.find((a) => a.profile.id === userId)?.email ??
+  allMockAccounts.find((a) => a.profile.id === userId)?.email ??
   `${name.toLowerCase().replace(/^dr\.\s*/, '').split(' ')[0]}.crew@redirect.demo`;
 
 const users = mockProfiles.map((p) => ({
@@ -135,12 +136,17 @@ const sql = [
     ['id', 'event_id', 'artist_id', 'stage_poi_id', 'starts_at', 'ends_at', 'status', 'delay_min'],
   ),
   insert('public.activations', buildMockActivations(BASE) as unknown as Row[], [
-    'id', 'event_id', 'brand', 'title', 'description', 'poi_id', 'starts_at', 'ends_at', 'queue_level', 'image_url',
+    'id', 'event_id', 'brand', 'title', 'description', 'poi_id', 'starts_at', 'ends_at', 'queue_level', 'image_url', 'seller_id',
   ]),
+  insert('public.offers', buildMockOffers(BASE) as unknown as Row[], [
+    'id', 'event_id', 'activation_id', 'title', 'description', 'value_label', 'image_path', 'starts_at', 'ends_at', 'max_claims', 'is_active',
+  ]),
+  // event_id is filled by a trigger from the offer.
+  insert('public.offer_claims', buildMockOfferClaims(BASE) as unknown as Row[], ['id', 'offer_id', 'user_id', 'code', 'activated_at', 'redeemed_at']),
   insert('public.info_pages', mockInfoPages as unknown as Row[], ['id', 'event_id', 'audience', 'title', 'body_md', 'sort']),
   insert('public.contacts', mockContacts as unknown as Row[], ['id', 'event_id', 'name', 'role_label', 'phone', 'audience']),
   insert('public.cleanup_zones', buildMockCleanupZones() as unknown as Row[], [
-    'id', 'event_id', 'zone_id', 'required_volunteers', 'checklist', 'status', 'verified_by', 'ai_plan',
+    'id', 'event_id', 'zone_id', 'kind', 'required_volunteers', 'checklist', 'status', 'verified_by', 'ai_plan',
   ]),
   insert(
     'public.cleanup_assignments',

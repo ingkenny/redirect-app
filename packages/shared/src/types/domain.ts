@@ -5,6 +5,7 @@
 
 import type {
   AlertPriority,
+  CleanupKind,
   CleanupStatus,
   DepartureStatus,
   EventPhase,
@@ -301,6 +302,73 @@ export interface Activation {
   ends_at: string;
   queue_level: QueueLevel;
   image_url: string | null;
+  /** The seller who runs this stand (role 'seller'), or null. */
+  seller_id: string | null;
+}
+
+// ---------- Offers (merchant coupons) ----------
+
+export interface Offer {
+  id: string;
+  event_id: string;
+  activation_id: string;
+  title: string;
+  description: string | null;
+  /** The big text on the coupon, e.g. "-20%", "2 for 1", "FREE". */
+  value_label: string;
+  /** A full URL (demo placeholders) or null. */
+  image_path: string | null;
+  starts_at: string;
+  ends_at: string;
+  /** null = unlimited */
+  max_claims: number | null;
+  /** Fans only see active offers. */
+  is_active: boolean;
+}
+
+/** A fan's activated coupon. `code` is 6 characters (A-Z, 2-9), unique in the event. */
+export interface OfferClaim {
+  id: string;
+  offer_id: string;
+  user_id: string;
+  code: string;
+  activated_at: string;
+  /** null = activated, not used yet */
+  redeemed_at: string | null;
+}
+
+/** The stand an offer belongs to, for the coupon card. */
+export type OfferStand = Pick<Activation, 'id' | 'brand' | 'title' | 'poi_id'>;
+
+/** offers.listOffers: an active offer, its stand and the signed-in user's claim (if any). */
+export interface OfferWithClaim extends Offer {
+  activation: OfferStand;
+  my_claim: OfferClaim | null;
+}
+
+/** offers.listMyClaims: "My coupons". */
+export interface MyOfferClaim extends OfferClaim {
+  offer: Offer;
+  activation: OfferStand;
+}
+
+/** offers.listOfferStats: one row per offer of the seller's stands (all offers for organizers). */
+export interface OfferStats {
+  offer: Offer;
+  claimed: number;
+  redeemed: number;
+}
+
+/** offers.redeemByCode: the redeemed coupon and its offer. */
+export interface RedeemedOffer {
+  claim: OfferClaim;
+  offer: Offer;
+}
+
+/** Emitted by offers.subscribeToOffers; refetch what you show. */
+export interface OfferChange {
+  table: 'offers' | 'offer_claims';
+  id: string;
 }
 
 export interface Favorite {
@@ -344,6 +412,8 @@ export interface CleanupZone {
   id: string;
   event_id: string;
   zone_id: string;
+  /** 'setup' zones are prepared before the festival, 'cleanup' zones cleaned after it. */
+  kind: CleanupKind;
   required_volunteers: number;
   checklist: ChecklistItem[];
   status: CleanupStatus;

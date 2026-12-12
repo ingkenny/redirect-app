@@ -64,6 +64,8 @@ export const activationInputSchema = z.object({
   ends_at: iso,
   queue_level: z.enum(QUEUE_LEVELS).default('low'),
   image_url: z.string().nullable().optional(),
+  /** A member with the 'seller' role who runs the stand. */
+  seller_id: z.string().nullable().optional(),
 });
 export type ActivationInput = z.input<typeof activationInputSchema>;
 

@@ -11,6 +11,6 @@ export {
   USER_IDS,
   ZONE_IDS,
 } from './ids';
-export { mockAccounts, mockTeams, type MockAccount } from './crew';
+export { allMockAccounts, mockAccounts, mockSellerAccount, mockTeams, type MockAccount } from './crew';
 export { mockPois, mockZones } from './map';
 export { MOCK_VENUE_MAP_URL } from './event';

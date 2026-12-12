@@ -73,7 +73,7 @@ async function main() {
   check('volunteer', 'only own team tasks', (await count(vol, 'tasks')) === 7, await count(vol, 'tasks'));
   check('volunteer', 'only incidents they reported', (await count(vol, 'incidents')) === 1);
   check('volunteer', 'crew info', (await count(vol, 'info_pages')) === 6);
-  check('volunteer', 'only own cleanup assignment', (await count(vol, 'cleanup_assignments')) === 1);
+  check('volunteer', 'only own cleanup + setup assignments', (await count(vol, 'cleanup_assignments')) === 2);
   check('volunteer', 'cannot read invite codes', (await count(vol, 'invite_codes')) === 0);
   const volId = (await vol.auth.getUser()).data.user!.id;
   const checkIn = await vol
@@ -109,12 +109,44 @@ async function main() {
   check('lead', 'no alert to another team', !!otherAlert.error);
   const publicAlert = await lead.from('alerts').insert({ event_id: EVENT, title: 'All', body: 'Hi', audience: { is_public: true } });
   check('lead', 'no public alert', !!publicAlert.error);
-  check('lead', 'sees all cleanup assignments', (await count(lead, 'cleanup_assignments')) === 4);
+  check('lead', 'sees all cleanup + setup assignments', (await count(lead, 'cleanup_assignments')) === 7);
+
+  // Seller of the two Fizzwave stands (activations 3 and 6).
+  const ACT = (n: number) => `00000000-0000-4000-8012-${String(n).padStart(12, '0')}`;
+  const seller = await as('seller@redirect.demo');
+  const sellerId = (await seller.auth.getUser()).data.user!.id;
+  check('fan', 'active offers only', (await count(fan, 'offers')) === 5 && (await count(fan, 'offers', (q) => q.eq('is_active', false))) === 0);
+  check('fan', 'no claims of others', (await count(fan, 'offer_claims')) === 0);
+  check('seller', 'all active offers + own inactive one', (await count(seller, 'offers')) === 6);
+  check('seller', 'claims of own stands only', (await count(seller, 'offer_claims')) === 2);
+  check('lead', 'no claims of others', (await count(lead, 'offer_claims')) === 0);
+  const now = Date.now();
+  const offerRow = (activation: number) => ({ event_id: EVENT, activation_id: ACT(activation), title: 'RLS check', value_label: 'X', starts_at: new Date(now).toISOString(), ends_at: new Date(now + 3600000).toISOString() });
+  const otherStand = await seller.from('offers').insert(offerRow(1));
+  check('seller', "cannot add offers to another stand", !!otherStand.error);
+  const ownStand = await seller.from('offers').insert(offerRow(3)).select('id, event_id').single();
+  check('seller', 'adds offers to own stand', !ownStand.error && ownStand.data?.event_id === EVENT, ownStand.error?.message);
+  const fakeClaim = await seller.from('offer_claims').insert({ offer_id: ownStand.data?.id, event_id: EVENT, user_id: sellerId, code: 'AAAAAA' });
+  check('seller', 'cannot insert claims directly', !!fakeClaim.error);
+  const fanEdit = await fan.from('offers').update({ title: 'hacked' }).eq('activation_id', ACT(3)).select();
+  check('fan', 'cannot edit offers', !fanEdit.error && fanEdit.data?.length === 0);
+  const leadEdit = await lead.from('offers').update({ title: 'hacked' }).eq('activation_id', ACT(3)).select();
+  check('lead', 'cannot edit offers', !leadEdit.error && leadEdit.data?.length === 0);
+  const queueOther = await seller.from('activations').update({ queue_level: 'high' }).eq('id', ACT(1)).select();
+  check('seller', "cannot set another stand's queue", !queueOther.error && queueOther.data?.length === 0);
+  const titleOwn = await seller.from('activations').update({ title: 'hacked' }).eq('id', ACT(3));
+  check('seller', 'cannot rename own stand (guard)', titleOwn.error?.code === '42501', titleOwn.error?.code);
+  const phaseSetup = await seller.from('events').update({ phase: 'setup' }).eq('id', EVENT).select();
+  check('seller', 'cannot change the phase', phaseSetup.data?.length === 0);
+  if (ownStand.data) await seller.from('offers').delete().eq('id', ownStand.data.id);
 
   // Organizer.
   const org = await as('organizer@redirect.demo');
   check('organizer', 'all incidents', (await count(org, 'incidents')) === 4);
-  check('organizer', 'invite codes', (await count(org, 'invite_codes')) === 3);
+  check('organizer', 'invite codes', (await count(org, 'invite_codes')) === 4);
+  check('organizer', 'all offers and claims', (await count(org, 'offers')) === 6 && (await count(org, 'offer_claims')) === 3);
+  const setupPhase = await org.from('events').update({ phase: 'setup' }).eq('id', EVENT).select('phase');
+  check('organizer', "phase 'setup' allowed", setupPhase.data?.[0]?.phase === 'setup', setupPhase.error?.message);
   check('organizer', 'draft and published recaps + all moments', (await count(org, 'moments')) === 8);
   const phase = await org.from('events').update({ phase: 'live' }).eq('id', EVENT).select();
   check('organizer', 'can change the phase', phase.data?.length === 1, phase.error?.message);
