@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mockStore } from '../mocks/store';
-import { mockActivations, type ActivationsApi } from './activations';
+import { mockActivations, realActivations, type ActivationsApi } from './activations';
 import { mockAdmin, type AdminApi } from './admin';
 import { mockAi, type AiApi } from './ai';
 import { mockAlerts, realAlerts, type AlertsApi } from './alerts';
@@ -71,7 +71,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
     exits: notImplemented<ExitsApi>('exits'),
     cleanup: notImplemented<CleanupApi>('cleanup'),
     lineup: realLineup(client),
-    activations: notImplemented<ActivationsApi>('activations'),
+    activations: realActivations(client),
     recap: notImplemented<RecapApi>('recap'),
     info: notImplemented<InfoApi>('info'),
     admin: notImplemented<AdminApi>('admin'),
