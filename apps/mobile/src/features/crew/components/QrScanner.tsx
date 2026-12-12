@@ -38,10 +38,17 @@ export function QrScanner({ title, onScanned, onClose, error, busy, onRetry, onS
   const paused = busy || Boolean(error);
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.header}>
-        <Text style={[typography.heading, styles.text]}>{title}</Text>
-        <Button title="✕ Close" variant="ghost" onPress={onClose} accessibilityLabel="Close the scanner" />
+        <Button
+          title="✕ Close"
+          variant="secondary"
+          onPress={onClose}
+          accessibilityLabel="Close the scanner"
+        />
+        <Text style={[typography.heading, styles.title]} numberOfLines={2}>
+          {title}
+        </Text>
       </View>
 
       <View style={styles.viewfinder}>
@@ -54,11 +61,15 @@ export function QrScanner({ title, onScanned, onClose, error, busy, onRetry, onS
           />
         ) : (
           <View style={styles.permission}>
-            <Text style={[typography.body, styles.text]}>Camera access is needed to scan the QR code at your post.</Text>
+            <Text style={[typography.body, styles.text]}>
+              Camera access is needed to scan the QR code at your post.
+            </Text>
             {permission.canAskAgain ? (
               <Button title="Allow camera" onPress={() => void requestPermission()} />
             ) : (
-              <Text style={[typography.caption, styles.muted]}>Enable the camera for Expo Go in Settings.</Text>
+              <Text style={[typography.caption, styles.muted]}>
+                Enable the camera for Expo Go in Settings.
+              </Text>
             )}
           </View>
         )}
@@ -85,7 +96,8 @@ export function QrScanner({ title, onScanned, onClose, error, busy, onRetry, onS
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  title: { color: colors.text, flex: 1 },
   viewfinder: {
     flex: 1,
     borderRadius: radius.lg,
