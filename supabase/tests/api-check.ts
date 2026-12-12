@@ -253,11 +253,63 @@ async function alerts() {
   check('organizer', 'cleanup', del.data?.length === 3, del.data?.length ?? del.error?.message);
 }
 
+async function lineup() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+
+  const artists = await fan.lineup.listArtists(EVENT);
+  check('fan', 'artists like the mock', ids(artists) === ids(await mock.lineup.listArtists(EVENT)), artists.length);
+  const perfs = await fan.lineup.listPerformances(EVENT);
+  const mockPerfs = await mock.lineup.listPerformances(EVENT);
+  check('fan', 'performances like the mock', ids(perfs) === ids(mockPerfs), perfs.length);
+  check('fan', 'sorted by start', perfs.every((p, i) => i === 0 || perfs[i - 1]!.starts_at <= p.starts_at));
+  // Mock times are relative to when the mocks load, seed times to when the seed ran, so compare with the clock.
+  const t = Date.now();
+  const wrong = perfs.filter((x) => {
+    const end = new Date(x.ends_at).getTime() + x.delay_min * 60000;
+    const start = new Date(x.starts_at).getTime() + x.delay_min * 60000;
+    const expected = end <= t ? 'done' : start <= t ? 'live' : x.delay_min > 0 ? 'delayed' : 'scheduled';
+    return x.status !== expected;
+  });
+  check('fan', 'statuses follow the clock', wrong.length === 0, wrong.map((x) => `${x.id}:${x.status}`));
+  check('fan', 'something is live or done', perfs.some((x) => x.status !== 'scheduled'));
+  const day = perfs[0] ? new Date(perfs[0].starts_at) : new Date();
+  const dayKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = await fan.lineup.listPerformances(EVENT, { day: dayKeyOf(day) });
+  check('fan', 'day filter', today.length > 0 && today.length <= perfs.length && ids(today) === ids(await mock.lineup.listPerformances(EVENT, { day: dayKeyOf(day) })));
+
+  const p = perfs.find((x) => x.status === 'scheduled') ?? perfs[0]!;
+  check('fan', 'no favorites yet', (await fan.lineup.listFavorites(EVENT)).length === 0);
+  check('fan', 'adds a favorite', (await fan.lineup.toggleFavorite(p.id)) === true);
+  check('fan', 'lists it', (await fan.lineup.listFavorites(EVENT)).map((f) => f.performance_id).join() === p.id);
+  check('fan', 'removes it', (await fan.lineup.toggleFavorite(p.id)) === false && (await fan.lineup.listFavorites(EVENT)).length === 0);
+  check('fan', 'unknown performance', (await errorCode(fan.lineup.toggleFavorite('00000000-0000-4000-800a-000000000999'))) === 'not_found');
+
+  const received: string[] = [];
+  const stop = fan.lineup.subscribeToPerformances(EVENT, (x) => received.push(`${x.id}:${x.status}:${x.delay_min}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('lead', 'cannot change status', (await errorCode(lead.lineup.updatePerformanceStatus(p.id, { status: 'live' }))) === 'forbidden');
+  const delayed = await org.lineup.updatePerformanceStatus(p.id, { status: 'delayed', delay_min: 15 });
+  check('organizer', 'delays a set', delayed.delay_min === 15 && ['delayed', 'live'].includes(delayed.status), delayed.status);
+  const keep = await org.lineup.updatePerformanceStatus(p.id, { status: 'delayed' });
+  check('organizer', 'delayed keeps the delay', keep.delay_min === 15);
+  check('organizer', 'invalid input', (await errorCode(org.lineup.updatePerformanceStatus(p.id, { status: 'delayed', delay_min: -1 }))) === 'invalid_input');
+  // Put it back as it was in the seed.
+  const back = await org.lineup.updatePerformanceStatus(p.id, { status: p.status === 'delayed' ? 'scheduled' : p.status, delay_min: p.delay_min });
+  check('organizer', 'restored', back.delay_min === p.delay_min && back.status === p.status, back);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live updates', received.some((r) => r.endsWith(':15')), received);
+}
+
 async function main() {
   await map();
   await crew();
   await incidents();
   await alerts();
+  await lineup();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);
 }
