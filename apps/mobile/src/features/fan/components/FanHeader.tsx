@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
   inner: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, paddingTop: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   text: { flex: 1 },
-  overline: { height: 18, overflow: 'hidden' },
+  overline: { overflow: 'hidden' },
   title: { transformOrigin: 'left center' },
 });

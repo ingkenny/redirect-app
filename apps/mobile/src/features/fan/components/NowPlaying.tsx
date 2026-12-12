@@ -48,11 +48,11 @@ function LiveLabel() {
   const p = useSharedValue(1);
   useEffect(() => {
     if (reduced) return;
-    p.value = withRepeat(withSequence(withTiming(0.45, { duration: 800, easing: Easing.inOut(Easing.sin) }), withTiming(1, { duration: 800, easing: Easing.inOut(Easing.sin) })), -1);
+    p.value = withRepeat(withSequence(withTiming(0.45, { duration: 900, easing: Easing.inOut(Easing.sin) }), withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) })), -1);
   }, [reduced, p]);
-  const style = useAnimatedStyle(() => ({ opacity: p.value, textShadowRadius: 4 + 8 * p.value }));
+  const style = useAnimatedStyle(() => ({ opacity: p.value, textShadowRadius: 4 + 10 * p.value, transform: [{ scale: 1 + (p.value - 0.45) * (0.06 / 0.55) }] }));
   return (
-    <Animated.Text style={[typography.overline, { color: colors.primary, textShadowColor: colors.primary }, style]}>Live now</Animated.Text>
+    <Animated.Text style={[typography.overline, { color: colors.primary, textShadowColor: colors.primary, transformOrigin: 'left center' }, style]}>Live now</Animated.Text>
   );
 }
 

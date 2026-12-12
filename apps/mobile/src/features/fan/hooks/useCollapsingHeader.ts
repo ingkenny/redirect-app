@@ -1,31 +1,34 @@
-import { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
+  useReducedMotion,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { spacing } from '../../../theme';
 
 const RANGE = 70; // px of scroll over which the header collapses
 
-/** Scroll-driven collapsing FanHeader. All on the UI thread; no React re-renders. Pass scrollHandler as onScroll of an Animated list. */
+/** Scroll-driven collapsing FanHeader. UI thread only. Pass scrollHandler as onScroll of an Animated list; scrollY feeds ParticleField. */
 export function useCollapsingHeader() {
   const reduced = useReducedMotion();
-  const y = useSharedValue(0);
+  const scrollY = useSharedValue(0);
   const scrollHandler = useAnimatedScrollHandler((e) => {
-    y.value = e.contentOffset.y;
+    scrollY.value = e.contentOffset.y;
   });
-  const t = () => {
-    'worklet';
-    return interpolate(y.value, [0, RANGE], [0, 1], Extrapolation.CLAMP);
-  };
-  const headerStyle = useAnimatedStyle(() => {
-    if (reduced) return {};
-    const k = t();
-    return { paddingBottom: spacing.md - k * (spacing.md - spacing.xs), paddingTop: spacing.sm - k * (spacing.sm - spacing.xs) };
-  });
-  const titleStyle = useAnimatedStyle(() => (reduced ? {} : { transform: [{ scale: 1 - t() * 0.22 }] }));
-  const overlineStyle = useAnimatedStyle(() => {
-    if (reduced) return {};
-    const k = t();
-    return { opacity: 1 - k, height: 18 * (1 - k) };
-  });
-  return { scrollHandler, headerStyle, titleStyle, overlineStyle };
+  const progress = useDerivedValue(() => (reduced ? 0 : interpolate(scrollY.value, [0, RANGE], [0, 1], Extrapolation.CLAMP)));
+  const headerStyle = useAnimatedStyle(() => ({
+    paddingBottom: interpolate(progress.value, [0, 1], [spacing.md, spacing.xs]),
+    paddingTop: interpolate(progress.value, [0, 1], [spacing.sm, spacing.xs]),
+  }));
+  const titleStyle = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.78]) }] }));
+  const overlineStyle = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+    height: interpolate(progress.value, [0, 1], [18, 0]),
+  }));
+  return { scrollY, scrollHandler, headerStyle, titleStyle, overlineStyle };
 }
 
 export type CollapsingHeader = ReturnType<typeof useCollapsingHeader>;
