@@ -1,20 +1,19 @@
+import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TempButton } from '@/features/crew/components/TempButton';
+import { tempColors } from '@/features/crew/components/tempTheme';
+import { getErrorMessage } from '@/lib/errors';
 import { routes } from '@/lib/routes';
+import { useSession } from '@/lib/session';
 
 export default function WelcomeScreen() {
-  const onCrewPress = () => {
-    router.push(routes.login);
-  };
+  const { signInAnonymously } = useSession();
 
-  const onFanPress = () => {
-    // TODO(step 2): call signInAnonymously from useSession() before navigating,
-    // once @redirect/shared exposes createRedirectApi.
-    router.replace(routes.fanHome);
-  };
+  // On success the root redirect sends the guest to the fan side.
+  const enterAsFan = useMutation({ mutationFn: signInAnonymously });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -24,8 +23,20 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.actions}>
-        <TempButton title="I'm a festival-goer" onPress={onFanPress} />
-        <TempButton title="I'm crew" variant="secondary" onPress={onCrewPress} />
+        {enterAsFan.isError ? (
+          <Text style={styles.error}>{getErrorMessage(enterAsFan.error)}</Text>
+        ) : null}
+        <TempButton
+          title="I'm a festival-goer"
+          onPress={() => enterAsFan.mutate()}
+          loading={enterAsFan.isPending}
+        />
+        <TempButton
+          title="I'm crew"
+          variant="secondary"
+          onPress={() => router.push(routes.login)}
+          disabled={enterAsFan.isPending}
+        />
       </View>
     </SafeAreaView>
   );
@@ -34,12 +45,13 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0B0F',
+    backgroundColor: tempColors.background,
     paddingHorizontal: 24,
     justifyContent: 'space-between',
   },
   header: { marginTop: 96, gap: 8 },
-  title: { color: '#FFFFFF', fontSize: 44, fontWeight: '800' },
-  subtitle: { color: '#A1A1AA', fontSize: 18 },
+  title: { color: tempColors.text, fontSize: 44, fontWeight: '800' },
+  subtitle: { color: tempColors.textMuted, fontSize: 18 },
   actions: { gap: 12, marginBottom: 24 },
+  error: { color: tempColors.danger, fontSize: 15, textAlign: 'center' },
 });

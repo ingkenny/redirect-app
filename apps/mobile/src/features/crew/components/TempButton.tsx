@@ -2,6 +2,8 @@
 // Same props shape, so it can be swapped by changing the import.
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
+import { tempColors } from './tempTheme';
+
 type Variant = 'primary' | 'secondary' | 'danger';
 
 type Props = {
@@ -13,9 +15,9 @@ type Props = {
 };
 
 const backgrounds: Record<Variant, string> = {
-  primary: '#7C5CFF',
-  secondary: '#2A2A35',
-  danger: '#E5484D',
+  primary: tempColors.primary,
+  secondary: tempColors.border,
+  danger: tempColors.danger,
 };
 
 export function TempButton({ title, onPress, variant = 'primary', loading, disabled }: Props) {
@@ -32,7 +34,7 @@ export function TempButton({ title, onPress, variant = 'primary', loading, disab
         (pressed || isDisabled) && styles.dimmed,
       ]}
     >
-      {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.label}>{title}</Text>}
+      {loading ? <ActivityIndicator color={tempColors.text} /> : <Text style={styles.label}>{title}</Text>}
     </Pressable>
   );
 }
@@ -46,5 +48,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dimmed: { opacity: 0.6 },
-  label: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  label: { color: tempColors.text, fontSize: 17, fontWeight: '600' },
 });
