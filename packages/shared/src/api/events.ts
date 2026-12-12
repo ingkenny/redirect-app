@@ -4,6 +4,7 @@ import type { EventPhase } from '../types/enums';
 import { MOCK_VENUE_MAP_URL } from '../mocks/event';
 import { delay, listen, mockStore, type MockStore } from '../mocks/store';
 import { RedirectApiError, toApiError } from './errors';
+import { channelName } from './helpers';
 
 export interface EventsApi {
   getEvent(slug: string): Promise<Event>;
@@ -27,12 +28,14 @@ export function realEvents(client: SupabaseClient): EventsApi {
 
     async getVenueMapUrl(event) {
       if (!event.venue_map_path) return null;
+      // Seed placeholders are full URLs, not storage paths.
+      if (/^https?:\/\//.test(event.venue_map_path)) return event.venue_map_path;
       return client.storage.from(VENUE_MAPS_BUCKET).getPublicUrl(event.venue_map_path).data.publicUrl;
     },
 
     subscribeToPhase(eventId, callback) {
       const channel = client
-        .channel(`events:${eventId}:phase`)
+        .channel(channelName(`events:${eventId}:phase`))
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'events', filter: `id=eq.${eventId}` },

@@ -6,7 +6,7 @@ import { currentMembership, delay, emit, listen, mockStore, nowIso, type MockSto
 import { poiInputSchema, type PoiInput } from '../schemas/poi';
 import { zoneCrowdInputSchema, zoneInputSchema, type ZoneCrowdInput, type ZoneInput } from '../schemas/zone';
 import { RedirectApiError, toApiError } from './errors';
-import { parseInput, requireMockRole, requireWritten } from './helpers';
+import { channelName, parseInput, requireMockRole, requireWritten } from './helpers';
 
 export interface MapApi {
   /** Crew see every poi (posts too); festival-goers and `publicOnly` get public ones only. */
@@ -112,7 +112,7 @@ export function realMap(client: SupabaseClient): MapApi {
 
     subscribeToZoneCrowd(eventId, callback) {
       const channel = client
-        .channel(`zone_crowd:${eventId}`)
+        .channel(channelName(`zone_crowd:${eventId}`))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'zone_crowd', filter: `event_id=eq.${eventId}` },

@@ -6,6 +6,7 @@ import { delay, emit, listen, mockStore, nowIso, type MockStore } from '../mocks
 import { incidentInputSchema, incidentUpdateSchema, type IncidentInput, type IncidentUpdate } from '../schemas/incident';
 import { RedirectApiError, toApiError } from './errors';
 import {
+  channelName,
   findOrThrow,
   mockFileUrl,
   parseInput,
@@ -113,7 +114,7 @@ export function realIncidents(client: SupabaseClient): IncidentsApi {
 
     subscribeToIncidents(eventId, callback) {
       const channel = client
-        .channel(`incidents:${eventId}`)
+        .channel(channelName(`incidents:${eventId}`))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'incidents', filter: `event_id=eq.${eventId}` },

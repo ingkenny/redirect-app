@@ -297,7 +297,7 @@ async function lineup() {
   const artists = await fan.lineup.listArtists(EVENT);
   check('fan', 'artists like the mock', ids(artists) === ids(await mock.lineup.listArtists(EVENT)), artists.length);
   const links = (list: typeof artists) => list.map((a) => `${a.id}:${a.spotify_url}:${a.youtube_url}`).sort().join();
-  check('fan', 'spotify / youtube links like the mock', links(artists) === links(await mock.lineup.listArtists(EVENT)) && artists.filter((a) => a.spotify_url).length === 19);
+  check('fan', 'spotify / youtube links like the mock', links(artists) === links(await mock.lineup.listArtists(EVENT)) && artists.every((a) => !a.spotify_url && !a.youtube_url));
   const perfs = await fan.lineup.listPerformances(EVENT);
   const mockPerfs = await mock.lineup.listPerformances(EVENT);
   check('fan', 'performances like the mock', ids(perfs) === ids(mockPerfs), perfs.length);
@@ -326,6 +326,16 @@ async function lineup() {
 
   const received: string[] = [];
   const stop = fan.lineup.subscribeToPerformances(EVENT, (x) => received.push(`${x.id}:${x.status}:${x.delay_min}`));
+  // A second screen on the same table must get its own channel (used to throw "after subscribe()").
+  const received2: string[] = [];
+  let stop2: () => void = () => {};
+  await new Promise((r) => setTimeout(r, 1500));
+  try {
+    stop2 = fan.lineup.subscribeToPerformances(EVENT, (x) => received2.push(`${x.id}:${x.delay_min}`));
+    check('fan', 'second subscriber on same table', true);
+  } catch (e) {
+    check('fan', 'second subscriber on same table', false, e);
+  }
   await new Promise((r) => setTimeout(r, 6000));
   check('lead', 'cannot change status', (await errorCode(lead.lineup.updatePerformanceStatus(p.id, { status: 'live' }))) === 'forbidden');
   const delayed = await org.lineup.updatePerformanceStatus(p.id, { status: 'delayed', delay_min: 15 });
@@ -338,7 +348,13 @@ async function lineup() {
   check('organizer', 'restored', back.delay_min === p.delay_min && back.status === p.status, back);
   await new Promise((r) => setTimeout(r, 2500));
   stop();
+  stop2();
   check('fan', 'live updates', received.some((r) => r.endsWith(':15')), received);
+  check('fan', 'live updates on second subscriber', received2.some((r) => r.endsWith(':15')), received2);
+
+  const mapUrl = await fan.events.getVenueMapUrl(await fan.events.getEvent('echo-fields-2026'));
+  const mapRes = mapUrl ? await fetch(mapUrl) : null;
+  check('fan', 'venue map image is served', mapRes?.ok === true && mapRes.headers.get('content-type') === 'image/png', mapUrl);
 }
 
 async function transport() {

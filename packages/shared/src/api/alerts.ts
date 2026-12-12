@@ -7,7 +7,7 @@ import { alertInputSchema, type AlertInput } from '../schemas/alert';
 import { matchesAudience } from '../utils/audience';
 import { isNow } from '../utils/time';
 import { RedirectApiError, toApiError } from './errors';
-import { parseInput, requireMockRole, requireUserId } from './helpers';
+import { channelName, parseInput, requireMockRole, requireUserId } from './helpers';
 
 export interface AlertsApi {
   /**
@@ -58,7 +58,7 @@ export function realAlerts(client: SupabaseClient): AlertsApi {
 
     subscribeToAlerts(eventId, callback, options) {
       const channel = client
-        .channel(`alerts:${eventId}:${options?.publicOnly ? 'public' : 'mine'}`)
+        .channel(channelName(`alerts:${eventId}:${options?.publicOnly ? 'public' : 'mine'}`))
         .on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'alerts', filter: `event_id=eq.${eventId}` },

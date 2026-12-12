@@ -17,7 +17,7 @@ export function buildMockAlerts(now: number): Alert[] {
   return [
     a(1, 'Free water refills', 'Bring your bottle to any Water Refill point, it is free all night.', 'info', { is_public: true }, 3 * 60 * MIN),
     a(2, 'Radio check', 'Radio check at the top of every hour on channel 1.', 'info', {}, 90 * MIN),
-    a(3, 'Sunrise Stage starts 15 min late', 'Tyla is on 15 minutes later than planned.', 'warning', { is_public: true }, 20 * MIN),
+    a(3, 'Sunrise Stage starts 15 min late', 'Zuri Lane is on 15 minutes later than planned.', 'warning', { is_public: true }, 20 * MIN),
     a(4, 'North Entrance queue over 20 min', 'Open lane 3 and send one person to point people to the South Entrance.', 'warning', { team_ids: [TEAM_IDS.entrance] }, 10 * MIN),
   ];
 }
