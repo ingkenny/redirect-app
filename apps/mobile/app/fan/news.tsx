@@ -1,9 +1,6 @@
 import Animated from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Alert, AlertPriority } from '@redirect/shared';
-import { router } from 'expo-router';
-import { Button } from '../../src/components/Button';
-import { useSession } from '../../src/lib/session';
 import { Badge } from '../../src/components/Badge';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
@@ -23,7 +20,6 @@ const priorityLabel: Record<AlertPriority, string> = { info: 'Info', warning: 'H
 export default function NewsScreen() {
   const { data, liveIds, isLoading, error, refetch } = usePublicAlerts();
   const now = useNow(15_000);
-  const { signOut } = useSession();
   const header = useCollapsingHeader();
 
   return (
@@ -39,18 +35,6 @@ export default function NewsScreen() {
           data={data}
           keyExtractor={(a) => a.id}
           contentContainerStyle={styles.list}
-          ListFooterComponent={
-            <View style={{ marginTop: spacing.xl }}>
-              <Button
-                title="Switch account / Sign out"
-                variant="secondary"
-                onPress={async () => {
-                  await signOut();
-                  router.replace('/');
-                }}
-              />
-            </View>
-          }
           ListEmptyComponent={<EmptyState emoji="📣" title="All quiet" message="Festival news and changes show up here live." />}
           renderItem={({ item, index }) => (
             <StaggerItem index={index}>
