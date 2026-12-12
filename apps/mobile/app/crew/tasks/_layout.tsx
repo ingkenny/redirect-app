@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 
 import { colors, typography } from '@/theme';
 
+// Opening a task from Now still puts the list underneath, so Back works.
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function TasksLayout() {
   return (
     <Stack

@@ -23,7 +23,7 @@ export function ActiveTaskCard({ task, openCount }: Props) {
   const more = openCount - 1;
   return (
     <Card
-      onPress={() => router.push({ pathname: '/crew/tasks/[id]', params: { id: task.id } })}
+      onPress={() => router.push({ pathname: '/crew/tasks/[id]', params: { id: task.id } }, { withAnchor: true })}
       accessibilityLabel={`Active task: ${task.title}`}
     >
       <View style={styles.content}>
