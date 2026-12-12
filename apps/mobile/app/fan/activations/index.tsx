@@ -3,6 +3,7 @@ import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { Badge } from '../../../src/components/Badge';
 import { EmptyState } from '../../../src/components/EmptyState';
+import { ParticleField } from '../../../src/components/ParticleField';
 import { StaggerItem } from '../../../src/components/StaggerItem';
 import { useCollapsingHeader } from '../../../src/features/fan/hooks/useCollapsingHeader';
 import { ActivationCard } from '../../../src/features/fan/components/ActivationCard';
@@ -19,6 +20,7 @@ export default function ActivationsScreen() {
 
   return (
     <View style={styles.root}>
+      <ParticleField scrollY={header.scrollY} />
       <FanHeader title="Activations" right={<Badge label="Live queues" tone="success" dot />} collapse={header} />
       {!data ? (
         <LoadState isLoading={isLoading} error={error} onRetry={refetch} />

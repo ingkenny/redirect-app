@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
+import { ParticleField } from '../../../src/components/ParticleField';
 import { StaggerItem } from '../../../src/components/StaggerItem';
 import { useCollapsingHeader } from '../../../src/features/fan/hooks/useCollapsingHeader';
 import { EmptyState } from '../../../src/components/EmptyState';
@@ -46,6 +47,7 @@ export default function LineupScreen() {
 
   return (
     <View style={styles.root}>
+      <ParticleField scrollY={header.scrollY} />
       <FanHeader title="Lineup" onTitleLongPress={isMockMode ? () => setDemoOpen(true) : undefined} collapse={header} />
       {isMockMode ? <DemoControlsSheet visible={demoOpen} onClose={() => setDemoOpen(false)} /> : null}
       {!data ? (

@@ -4,6 +4,7 @@ import type { Alert, AlertPriority } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
+import { ParticleField } from '../../src/components/ParticleField';
 import { StaggerItem } from '../../src/components/StaggerItem';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { FanHeader } from '../../src/features/fan/components/FanHeader';
@@ -23,6 +24,7 @@ export default function NewsScreen() {
 
   return (
     <View style={styles.root}>
+      <ParticleField scrollY={header.scrollY} />
       <FanHeader title="News" right={<Badge label="Live" tone="success" dot />} collapse={header} />
       {!data ? (
         <LoadState isLoading={isLoading} error={error} onRetry={refetch} />

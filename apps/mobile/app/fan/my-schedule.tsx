@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
+import { ParticleField } from '../../src/components/ParticleField';
 import { StaggerItem } from '../../src/components/StaggerItem';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { Button } from '../../src/components/Button';
@@ -86,6 +87,7 @@ export default function MyScheduleScreen() {
 
   return (
     <View style={styles.root}>
+      <ParticleField scrollY={header.scrollY} />
       <FanHeader
         title="My schedule"
         collapse={header}
