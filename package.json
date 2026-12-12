@@ -1,0 +1,9 @@
+{
+  "name": "redirect",
+  "private": true,
+  "scripts": {
+    "dev:mobile": "pnpm --filter mobile start",
+    "dev:web": "pnpm --filter web dev",
+    "typecheck": "pnpm -r --if-present run typecheck"
+  }
+}
