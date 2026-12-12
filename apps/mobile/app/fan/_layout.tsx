@@ -1,7 +1,9 @@
 import { Tabs, router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SetupScreen } from '../../src/features/fan/components/SetupScreen';
+import { Button } from '../../src/components/Button';
 import { InAppBanner } from '../../src/features/fan/components/InAppBanner';
 import { FanRealtime } from '../../src/features/fan/realtime/FanRealtime';
 import { ReminderToast } from '../../src/features/fan/components/ReminderToast';
@@ -24,6 +26,12 @@ export default function FanLayout() {
   const insets = useSafeAreaInsets();
   const phase = useEventPhase();
   const ended = phase === 'ended';
+  // 'setup' is not in EVENT_PHASES yet (Robert); compare as a string so it works once added.
+  const setup = (phase as string) === 'setup';
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    if (!setup) setMapOpen(false);
+  }, [setup]);
 
   // Jump to the phase's main tab when the organizer switches phase (and on open).
   useEffect(() => {
@@ -33,12 +41,13 @@ export default function FanLayout() {
   return (
     <View style={styles.root}>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textDim,
           tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
-          tabBarStyle: {
+          tabBarStyle: setup ? { display: 'none' } : {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
             height: TAB_BAR_HEIGHT + insets.bottom,
@@ -61,8 +70,20 @@ export default function FanLayout() {
 
         <Tabs.Screen name="lineup/[artistId]" options={hidden} />
         <Tabs.Screen name="activations/[id]" options={hidden} />
+        <Tabs.Screen name="activations/coupon/[claimId]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="recap/[day]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
       </Tabs>
+
+      {setup && !mapOpen ? (
+        <View style={StyleSheet.absoluteFill}>
+          <SetupScreen onOpenMap={() => { setMapOpen(true); router.navigate('/fan/map'); }} />
+        </View>
+      ) : null}
+      {setup && mapOpen ? (
+        <View style={[styles.back, { top: insets.top + spacing.sm }]}>
+          <Button title="Back" variant="secondary" onPress={() => setMapOpen(false)} />
+        </View>
+      ) : null}
 
       <FanRealtime />
       <InAppBanner />
@@ -74,4 +95,5 @@ export default function FanLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  back: { position: 'absolute', left: spacing.lg },
 });
