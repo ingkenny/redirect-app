@@ -1,90 +1,124 @@
 import { StyleSheet } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { colors } from '../../theme';
+import {
+  GROUND_LABELS,
+  SCENE,
+  TENT_COLORS,
+  footpaths,
+  palmPaths,
+  shoreFill,
+  shorePath,
+  stallLines,
+  tentPath,
+  tents,
+} from './venueScene';
 
 export type VenueGroundProps = { width: number; height: number };
 
 /**
  * Original vector beach scene used when no venue image is available (mock mode):
- * night grounds, sandy beach and the sea along the bottom edge, footpaths, palm silhouettes.
+ * road + car parks on the left (west), festival grounds, sand and the Black Sea on the right (east),
+ * footpaths, palms and tents in the camping. Same geometry as assets/fan/venue-map.svg.
  */
 export function VenueGround({ width: w, height: h }: VenueGroundProps) {
   const X = (v: number) => v * w;
   const Y = (v: number) => v * h;
-
-  // Wavy shoreline helpers (relative coords -> px path).
-  const wave = (y: number, amp: number, n: number) => {
-    let d = `M0,${Y(y)}`;
-    for (let i = 0; i < n; i++) {
-      const x1 = (i + 0.5) / n;
-      const x2 = (i + 1) / n;
-      d += ` Q${X(x1)},${Y(y + (i % 2 === 0 ? amp : -amp))} ${X(x2)},${Y(y)}`;
-    }
-    return d;
-  };
-  const sandTop = 0.66;
-  const seaTop = 0.84;
-
-  const palm = (x: number, y: number, s: number, key: string) => {
-    const px = X(x);
-    const py = Y(y);
-    const k = (s * w) / 100;
-    return (
-      <G key={key} opacity={0.9}>
-        <Path d={`M${px},${py} q${2 * k},${-14 * k} ${-1 * k},${-28 * k}`} stroke={colors.palm} strokeWidth={2.6 * k} fill="none" strokeLinecap="round" />
-        {[-1, 1].map((dir) => (
-          <G key={dir}>
-            <Path d={`M${px - k},${py - 28 * k} q${dir * 8 * k},${-6 * k} ${dir * 15 * k},${2 * k} q${-dir * 7 * k},${-2 * k} ${-dir * 15 * k},${-2 * k}`} fill={colors.palm} />
-            <Path d={`M${px - k},${py - 28 * k} q${dir * 6 * k},${3 * k} ${dir * 11 * k},${10 * k} q${-dir * 6 * k},${-5 * k} ${-dir * 11 * k},${-10 * k}`} fill={colors.palm} />
-          </G>
-        ))}
-      </G>
-    );
-  };
+  const s = w / SCENE.width; // px scale vs the 1600 px reference
+  const { road, carParks, dropOff } = SCENE;
 
   return (
     <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
-        <LinearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id="ground" x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor="#1A0B3D" />
           <Stop offset="1" stopColor={colors.mapGround} />
         </LinearGradient>
-        <LinearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={colors.sand} stopOpacity={0.35} />
+        <LinearGradient id="sand" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={colors.sand} stopOpacity={0.3} />
           <Stop offset="1" stopColor={colors.sand} stopOpacity={0.6} />
         </LinearGradient>
-        <LinearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id="sea" x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0" stopColor={colors.sea} stopOpacity={0.85} />
           <Stop offset="1" stopColor={colors.seaDeep} stopOpacity={1} />
         </LinearGradient>
       </Defs>
 
-      {/* Grounds */}
-      <Rect x={0} y={0} width={w} height={h} rx={14} fill="url(#ground)" />
-      {/* Road along the top */}
-      <Rect x={0} y={0} width={w} height={Y(0.035)} fill={colors.mapGrid} />
+      {/* Grounds + west strip (road side) */}
+      <Rect x={0} y={0} width={w} height={h} rx={14 * s} fill="url(#ground)" />
+      <Rect x={0} y={0} width={X(SCENE.fenceX)} height={h} fill="#0E0624" opacity={0.8} />
 
-      {/* Beach + sea */}
-      <Path d={`${wave(sandTop, 0.015, 6)} L${w},${h} L0,${h} Z`} fill="url(#sand)" />
-      <Path d={`${wave(seaTop, 0.02, 8)} L${w},${h} L0,${h} Z`} fill="url(#sea)" />
-      <Path d={wave(seaTop + 0.04, 0.012, 10)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={1.5} fill="none" />
-      <Path d={wave(seaTop + 0.09, 0.01, 12)} stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={1.2} fill="none" />
+      {/* Road */}
+      <Rect x={X(road.x1)} y={0} width={X(road.x2 - road.x1)} height={h} fill={colors.mapGrid} />
+      <Path d={`M${X((road.x1 + road.x2) / 2)},0 L${X((road.x1 + road.x2) / 2)},${h}`} stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={2 * s} strokeDasharray={`${14 * s} ${12 * s}`} />
+
+      {/* Car parks + drop-off */}
+      {carParks.map((p) => (
+        <Rect key={p.label} x={X(p.x1)} y={Y(p.y1)} width={X(p.x2 - p.x1)} height={Y(p.y2 - p.y1)} rx={6 * s} fill={colors.mapGrid} stroke={colors.border} strokeWidth={2 * s} />
+      ))}
+      <G stroke={colors.textDim} strokeOpacity={0.4} strokeWidth={1.5 * s}>
+        {stallLines(X, Y).map((d, i) => <Path key={i} d={d} />)}
+      </G>
+      <Rect x={X(dropOff.x1)} y={Y(dropOff.y1)} width={X(dropOff.x2 - dropOff.x1)} height={Y(dropOff.y2 - dropOff.y1)} rx={30 * s} fill="none" stroke={colors.textDim} strokeOpacity={0.6} strokeWidth={6 * s} />
+
+      {/* Fence (west, north, south) */}
+      <Path
+        d={`M${X(SCENE.sandX + 0.06)},${Y(0.015)} L${X(SCENE.fenceX)},${Y(0.015)} L${X(SCENE.fenceX)},${Y(0.985)} L${X(SCENE.sandX + 0.06)},${Y(0.985)}`}
+        stroke={colors.textMuted} strokeOpacity={0.5} strokeWidth={3 * s} strokeDasharray={`${4 * s} ${6 * s}`} fill="none"
+      />
+
+      {/* Beach + sea on the right */}
+      <Path d={shoreFill(X, Y, SCENE.sandX, 0.008, 6)} fill="url(#sand)" />
+      <Path d={shoreFill(X, Y, SCENE.seaX, 0.012, 8)} fill="url(#sea)" />
+      <Path d={shorePath(X, Y, SCENE.seaX + 0.035, 0.008, 10)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={2 * s} fill="none" />
+      <Path d={shorePath(X, Y, SCENE.seaX + 0.075, 0.006, 12)} stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={1.6 * s} fill="none" />
 
       {/* Footpaths */}
-      <G stroke={colors.textDim} strokeOpacity={0.35} strokeWidth={Math.max(3, w * 0.006)} strokeDasharray="6 6" fill="none" strokeLinecap="round">
-        <Path d={`M${X(0.34)},${Y(0.04)} C${X(0.36)},${Y(0.3)} ${X(0.3)},${Y(0.4)} ${X(0.43)},${Y(0.45)}`} />
-        <Path d={`M${X(0.43)},${Y(0.45)} C${X(0.6)},${Y(0.5)} ${X(0.7)},${Y(0.5)} ${X(0.8)},${Y(0.58)}`} />
-        <Path d={`M${X(0.03)},${Y(0.42)} C${X(0.2)},${Y(0.45)} ${X(0.28)},${Y(0.44)} ${X(0.43)},${Y(0.45)}`} />
-        <Path d={`M${X(0.6)},${Y(0.04)} C${X(0.62)},${Y(0.2)} ${X(0.7)},${Y(0.3)} ${X(0.82)},${Y(0.25)}`} />
-        <Path d={`M${X(0.43)},${Y(0.62)} C${X(0.4)},${Y(0.7)} ${X(0.2)},${Y(0.72)} ${X(0.03)},${Y(0.74)}`} />
+      <G stroke={colors.textDim} strokeOpacity={0.4} strokeWidth={9 * s} strokeDasharray={`${10 * s} ${9 * s}`} fill="none" strokeLinecap="round">
+        {footpaths(X, Y).map((d, i) => <Path key={i} d={d} />)}
       </G>
 
+      {/* Camping tents */}
+      {tents().map((t, i) => {
+        const tp = tentPath(X(t.x), Y(t.y), 14 * s);
+        return (
+          <G key={i} opacity={0.75}>
+            <Path d={tp.body} fill={TENT_COLORS[t.hue]} />
+            <Path d={tp.door} fill={colors.bg} opacity={0.7} />
+          </G>
+        );
+      })}
+
       {/* Palms */}
-      {palm(0.06, 0.82, 4, 'p1')}
-      {palm(0.15, 0.78, 3.2, 'p2')}
-      {palm(0.57, 0.8, 3.6, 'p3')}
-      {palm(0.97, 0.86, 4.2, 'p4')}
-      {palm(0.26, 0.6, 2.8, 'p5')}
+      {SCENE.palms.map(([x, y, size], i) => {
+        const pp = palmPaths(X(x), Y(y), size * s * 0.55);
+        return (
+          <G key={i} opacity={0.9}>
+            <Path d={pp.trunk} stroke={colors.palm} strokeWidth={2.6 * size * s * 0.55} fill="none" strokeLinecap="round" />
+            {pp.fronds.map((d, j) => <Path key={j} d={d} fill={colors.palm} />)}
+          </G>
+        );
+      })}
+
+      {/* Ground labels */}
+      {GROUND_LABELS.map((l) => (
+        <SvgText
+          key={l.text}
+          x={X(l.x)}
+          y={Y(l.y)}
+          fill={l.color}
+          fillOpacity={0.7}
+          fontSize={l.size * w}
+          fontWeight="900"
+          letterSpacing={l.size * w * 0.25}
+          textAnchor="middle"
+          alignmentBaseline="middle"
+          rotation={l.rotate ?? 0}
+          origin={`${X(l.x)}, ${Y(l.y)}`}
+        >
+          {l.text}
+        </SvgText>
+      ))}
     </Svg>
   );
 }
