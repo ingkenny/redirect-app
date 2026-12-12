@@ -42,7 +42,7 @@ function displayStatus(p: Performance, now: number): PerformanceStatus {
   return p.delay_min > 0 ? 'delayed' : 'scheduled';
 }
 
-const ARTIST_COLUMNS = 'id, event_id, name, genre, image_url, bio';
+const ARTIST_COLUMNS = 'id, event_id, name, genre, image_url, bio, spotify_url, youtube_url';
 const PERFORMANCE_COLUMNS = 'id, event_id, artist_id, stage_poi_id, starts_at, ends_at, status, delay_min';
 
 export function realLineup(client: SupabaseClient): LineupApi {
