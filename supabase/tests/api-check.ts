@@ -203,10 +203,61 @@ async function incidents() {
   check('organizer', 'cleanup', delRow.data?.length === 1 && delPhoto.data?.length === 1, delRow.error?.message ?? delPhoto.error?.message);
 }
 
+async function alerts() {
+  const ENTRANCE = '00000000-0000-4000-8003-000000000001';
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  for (const [who, api, email] of [['volunteer', vol, 'volunteer@redirect.demo'], ['lead', lead, 'lead@redirect.demo'], ['organizer', org, 'organizer@redirect.demo']] as const) {
+    const real = await api.alerts.listAlerts(EVENT);
+    const expected = await (await mockAs(email)).alerts.listAlerts(EVENT);
+    check(who, 'alerts like the mock', ids(real) === ids(expected), `${real.length} vs ${expected.length}`);
+  }
+  const fanList = await fan.alerts.listAlerts(EVENT);
+  check('fan', 'public alerts only', fanList.length > 0 && fanList.every((a) => a.audience.is_public));
+  const volPublic = await vol.alerts.listAlerts(EVENT, { publicOnly: true });
+  check('volunteer', 'publicOnly', ids(volPublic) === ids(fanList));
+
+  const got: Record<string, string[]> = { vol: [], fan: [], fanPublic: [], org: [] };
+  const stops = [
+    vol.alerts.subscribeToAlerts(EVENT, (a) => got.vol!.push(a.title)),
+    fan.alerts.subscribeToAlerts(EVENT, (a) => got.fan!.push(a.title)),
+    vol.alerts.subscribeToAlerts(EVENT, (a) => got.fanPublic!.push(a.title), { publicOnly: true }),
+    org.alerts.subscribeToAlerts(EVENT, (a) => got.org!.push(a.title)),
+  ];
+  await new Promise((r) => setTimeout(r, 6000));
+
+  const team = await lead.alerts.sendAlert(EVENT, { title: 'API check team', body: 'Hi', audience: { team_ids: [ENTRANCE] } });
+  check('lead', 'sends to own team', team.priority === 'info' && team.author_id !== null);
+  check('lead', 'not to another team', (await errorCode(lead.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x', audience: { team_ids: [MEDICAL] } }))) === 'forbidden');
+  check('lead', 'not to everyone', (await errorCode(lead.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x' }))) === 'forbidden');
+  check('volunteer', 'cannot send', (await errorCode(vol.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x', audience: { team_ids: [ENTRANCE] } }))) === 'forbidden');
+  check('organizer', 'invalid input', (await errorCode(org.alerts.sendAlert(EVENT, { title: '', body: 'x' }))) === 'invalid_input');
+  await org.alerts.sendAlert(EVENT, { title: 'API check medical', body: 'x', audience: { team_ids: [MEDICAL] } });
+  await org.alerts.sendAlert(EVENT, { title: 'API check public', body: 'x', priority: 'warning', audience: { is_public: true } });
+  await new Promise((r) => setTimeout(r, 3000));
+  stops.forEach((stop) => stop());
+
+  const same = (a: string[], b: string[]) => [...a].sort().join('|') === [...b].sort().join('|');
+  check('volunteer', 'live: team + public, not medical', same(got.vol!, ['API check team', 'API check public']), got.vol);
+  check('fan', 'live: public only', same(got.fan!, ['API check public']), got.fan);
+  check('volunteer', 'live with publicOnly', same(got.fanPublic!, ['API check public']), got.fanPublic);
+  check('organizer', 'live: everything', same(got.org!, ['API check team', 'API check medical', 'API check public']), got.org);
+
+  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const del = await client.from('alerts').delete().like('title', 'API check%').select('id');
+  check('organizer', 'cleanup', del.data?.length === 3, del.data?.length ?? del.error?.message);
+}
+
 async function main() {
   await map();
   await crew();
   await incidents();
+  await alerts();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);
 }
