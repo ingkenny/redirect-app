@@ -6,19 +6,23 @@ import { CleanupZoneRow } from '@/features/crew/components/CleanupZoneRow';
 import { ErrorView } from '@/features/crew/components/ErrorView';
 import { LoadingView } from '@/features/crew/components/LoadingView';
 import { useCleanupProgress } from '@/features/crew/hooks/useCleanupProgress';
+import { ZONE_TEXT, zoneKindFor } from '@/features/crew/utils/zoneWork';
 import { getErrorMessage } from '@/lib/errors';
+import { useEventPhase } from '@/lib/phase';
 import { useSession } from '@/lib/session';
 import { colors, spacing, typography } from '@/theme';
 
 export default function CleanupTeamScreen() {
   const { membership } = useSession();
-  const { query, verify } = useCleanupProgress();
+  const kind = zoneKindFor(useEventPhase());
+  const text = ZONE_TEXT[kind];
+  const { query, verify } = useCleanupProgress(kind);
 
   if (membership?.role !== 'lead' && membership?.role !== 'organizer') {
-    return <EmptyState emoji="🗂️" title="Leads only" message="Only team leads can verify cleanup zones." />;
+    return <EmptyState emoji="🗂️" title="Leads only" message={`Only team leads can verify ${text.noun} zones.`} />;
   }
-  if (query.isPending) return <LoadingView label="Loading cleanup zones…" />;
-  if (query.isError) return <ErrorView error={query.error} onRetry={() => void query.refetch()} title="Could not load cleanup zones" />;
+  if (query.isPending) return <LoadingView label={`Loading ${text.noun} zones…`} />;
+  if (query.isError) return <ErrorView error={query.error} onRetry={() => void query.refetch()} title={`Could not load ${text.noun} zones`} />;
 
   // Zones waiting for verification first.
   const zones = [...query.data.zones].sort(
@@ -34,7 +38,7 @@ export default function CleanupTeamScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <Text style={[typography.display, styles.text]}>{Math.round(query.data.percent_done)}%</Text>
-          <Text style={[typography.body, styles.muted]}>of zones clean</Text>
+          <Text style={[typography.body, styles.muted]}>{text.teamDone}</Text>
           {verify.isError ? <Text style={[typography.body, styles.error]}>{getErrorMessage(verify.error)}</Text> : null}
         </View>
       }
@@ -49,7 +53,7 @@ export default function CleanupTeamScreen() {
           }
         />
       )}
-      ListEmptyComponent={<EmptyState emoji="🧹" title="No cleanup zones" message="The organizers have not planned cleanup yet." />}
+      ListEmptyComponent={<EmptyState emoji={text.emoji} title={`No ${text.noun} zones`} message={`The organizers have not planned ${text.noun} yet.`} />}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
     />
   );

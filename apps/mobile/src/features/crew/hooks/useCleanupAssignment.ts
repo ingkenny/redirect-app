@@ -1,19 +1,19 @@
-import type { CleanupAssignment, CleanupPhotoKind, MyCleanupAssignment, UploadFile } from '@redirect/shared';
+import type { CleanupAssignment, CleanupKind, CleanupPhotoKind, MyCleanupAssignment, UploadFile } from '@redirect/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { crewKeys } from './keys';
 
-/** My cleanup zone + checklist, with mutations for the checklist, photos and "zone clean". */
-export function useCleanupAssignment() {
+/** My setup or cleanup zone + checklist, with mutations for the checklist, photos and "zone done". */
+export function useCleanupAssignment(kind: CleanupKind) {
   const { eventId } = useSession();
   const queryClient = useQueryClient();
-  const key = crewKeys.cleanup(eventId ?? '');
+  const key = crewKeys.cleanup(eventId ?? '', kind);
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => api.cleanup.getMyCleanupAssignment(eventId!),
+    queryFn: () => api.cleanup.getMyCleanupAssignment(eventId!, kind),
     enabled: eventId !== null,
   });
   const assignmentId = query.data?.assignment.id ?? null;
@@ -36,8 +36,8 @@ export function useCleanupAssignment() {
   });
 
   const photo = useMutation({
-    mutationFn: ({ kind, file }: { kind: CleanupPhotoKind; file: UploadFile }) =>
-      api.cleanup.uploadCleanupPhoto(assignmentId!, kind, file),
+    mutationFn: ({ kind: photoKind, file }: { kind: CleanupPhotoKind; file: UploadFile }) =>
+      api.cleanup.uploadCleanupPhoto(assignmentId!, photoKind, file),
     onSuccess: writeAssignment,
   });
 
