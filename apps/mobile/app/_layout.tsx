@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionStatusOverlay } from '@/features/crew/components/SessionStatusOverlay';
+import { useNotificationRouting } from '@/lib/notifications';
 import { PhaseProvider } from '@/lib/phase';
 import { persistOptions, queryClient } from '@/lib/query-client';
 import { SessionProvider } from '@/lib/session';
@@ -19,6 +20,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function RootNavigator() {
   useSessionRedirect();
+  useNotificationRouting();
 
   return (
     <>

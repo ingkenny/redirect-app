@@ -6,10 +6,11 @@ import { Button } from '@/components/Button';
 import { getErrorMessage } from '@/lib/errors';
 import { colors, spacing, typography } from '@/theme';
 import { useCheckIn } from '../hooks/useCheckIn';
+import { QrCheckInButton } from './QrCheckInButton';
 
 type Props = { current: CurrentShift; canCheckIn: boolean };
 
-/** Manual check-in / check-out. QR check-in (step 7) will reuse useCheckIn with the scanned poi id. */
+/** Check-in (manual or by scanning the post QR) and check-out. */
 export function CheckInControl({ current, canCheckIn }: Props) {
   const { assignment, shift } = current;
   const checkIn = useCheckIn(shift.id);
@@ -32,14 +33,17 @@ export function CheckInControl({ current, canCheckIn }: Props) {
       ) : checkedOut ? (
         <Badge label={`Checked out ${formatTime(assignment.checked_out_at!)}`} tone="neutral" />
       ) : (
-        <Button
-          title="Check in"
-          size="lg"
-          fullWidth
-          onPress={() => checkIn.mutate({ type: 'in' })}
-          loading={checkIn.isPending}
-          disabled={!canCheckIn}
-        />
+        <View style={styles.row}>
+          <Button
+            title="Check in"
+            size="lg"
+            onPress={() => checkIn.mutate({ type: 'in' })}
+            loading={checkIn.isPending}
+            disabled={!canCheckIn}
+            style={styles.flex}
+          />
+          <QrCheckInButton current={current} disabled={!canCheckIn} />
+        </View>
       )}
       {!checkedIn && !checkedOut && !canCheckIn ? (
         <Text style={[typography.caption, styles.muted]}>Check-in opens when your shift starts.</Text>
@@ -53,7 +57,8 @@ export function CheckInControl({ current, canCheckIn }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, marginTop: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  flex: { flex: 1 },
   muted: { color: colors.textDim },
   error: { color: colors.critical },
 });
