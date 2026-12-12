@@ -19,7 +19,7 @@ import {
   mockProfiles,
   mockTeams,
 } from '../../packages/shared/src/mocks/crew';
-import { MOCK_VENUE_MAP_URL, buildMockEvent } from '../../packages/shared/src/mocks/event';
+import { buildMockEvent } from '../../packages/shared/src/mocks/event';
 import { buildMockGateStatuses } from '../../packages/shared/src/mocks/exits';
 import { DEMO_PASSWORD, EVENT_ID } from '../../packages/shared/src/mocks/ids';
 import { buildMockIncidents } from '../../packages/shared/src/mocks/incidents';
@@ -86,7 +86,8 @@ const users = mockProfiles.map((p) => ({
   email_change_token_new: '',
 }));
 
-const event = { ...buildMockEvent(BASE), venue_map_path: MOCK_VENUE_MAP_URL };
+// Real file in the public venue-maps bucket (apps/web/public/venue-map.svg exported to 1600x1000 PNG).
+const event = { ...buildMockEvent(BASE), venue_map_path: `${EVENT_ID}/venue.png` };
 const userIds = users.map((u) => quote(u.id)).join(', ');
 
 const sql = [

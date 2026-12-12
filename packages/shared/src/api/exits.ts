@@ -7,7 +7,7 @@ import { rankExits } from '../utils/exits';
 import { isNow } from '../utils/time';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RedirectApiError, toApiError } from './errors';
-import { findOrThrow, parseInput, requireMockMember, requireUserId, requireWritten } from './helpers';
+import { channelName, findOrThrow, parseInput, requireMockMember, requireUserId, requireWritten } from './helpers';
 import { POI_COLUMNS, toPoi } from './map';
 
 export interface ExitsApi {
@@ -70,7 +70,7 @@ export function realExits(client: SupabaseClient): ExitsApi {
     },
     subscribeToExits(eventId, callback) {
       const channel = client
-        .channel(`gate_status:${eventId}`)
+        .channel(channelName(`gate_status:${eventId}`))
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'gate_status', filter: `event_id=eq.${eventId}` },
