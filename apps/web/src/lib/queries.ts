@@ -81,3 +81,38 @@ export function useCleanupProgress() {
 export function byId<T extends { id: string }>(items: T[] | undefined): Map<string, T> {
   return new Map((items ?? []).map((i) => [i.id, i]));
 }
+
+export function useActivations() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.activations(event.id), queryFn: () => api.activations.listActivations(event.id) });
+}
+
+export function useShuttleLines() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.shuttleLines(event.id), queryFn: () => api.transport.listLines(event.id) });
+}
+
+export function useDepartures() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.departures(event.id), queryFn: () => api.transport.listDepartures(event.id) });
+}
+
+export function useTasks() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.tasks(event.id), queryFn: () => api.admin.tasks.list(event.id) });
+}
+
+export function useInvites() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.invites(event.id), queryFn: () => api.admin.inviteCodes.list(event.id) });
+}
+
+export function useInfoPages() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.infoPages(event.id), queryFn: () => api.admin.infoPages.list(event.id) });
+}
+
+export function useContacts() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.contacts(event.id), queryFn: () => api.admin.contacts.list(event.id) });
+}

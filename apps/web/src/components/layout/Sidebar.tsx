@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import {
   Activity,
   BellRing,
+  Bus,
   CalendarClock,
   DoorOpen,
   Film,
@@ -46,6 +47,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: '/lineup', label: 'Line-up', icon: Music },
       { href: '/activations', label: 'Activations', icon: Sparkles },
+      { href: '/transport', label: 'Shuttles', icon: Bus },
       { href: '/info', label: 'Info', icon: Info },
     ],
   },
