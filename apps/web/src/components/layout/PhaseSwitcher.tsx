@@ -2,69 +2,79 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, type EventPhase } from '@/lib/api';
+import { EVENT_PHASES, type Event, type EventPhase } from '@redirect/shared';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/lib/format';
+import { keys } from '@/lib/keys';
+import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 
-const PHASES: EventPhase[] = ['live', 'exit', 'cleanup', 'ended'];
-type Phase = EventPhase;
+const PHASE_META: Record<EventPhase, { label: string; color: string; effect: string }> = {
+  live: { label: 'Live', color: '#39FF14', effect: 'Crew see their shifts, fans see the line-up and the map.' },
+  exit: { label: 'Exit', color: '#FFC53D', effect: 'Exit staff get the gate screen; fans get “Leaving” with the recommended exit.' },
+  cleanup: { label: 'Cleanup', color: '#1EC8FF', effect: 'Volunteers open straight on their cleanup zone and checklist.' },
+  ended: { label: 'Ended', color: '#FF2BD6', effect: 'Crew get their shift recap; fans get About Last Night once you publish it.' },
+};
 
-export function PhaseSwitcher({ eventId, phase }: { eventId: string; phase: Phase }) {
+/** live -> exit -> cleanup -> ended. Every phone switches screens when this changes. */
+export function PhaseSwitcher({ event }: { event: Event }) {
   const qc = useQueryClient();
-  const [pending, setPending] = useState<Phase | null>(null);
+  const [pending, setPending] = useState<EventPhase | null>(null);
   const change = useMutation({
-    mutationFn: (p: Phase) =>
-      api.admin
-        ? api.admin.setEventPhase(eventId, p)
-        : Promise.reject(new Error('admin API not available yet')),
-    onSuccess: (_data: unknown, p: Phase) => {
-      qc.invalidateQueries({ queryKey: ['admin', 'event', eventId] });
-      toast.success(`Phase changed to ${p}`);
+    mutationFn: (p: EventPhase) => api.admin.setEventPhase(event.id, p),
+    onSuccess: (updated) => {
+      qc.setQueryData(keys.event(event.slug), updated);
+      toast.success(`Phase is now “${PHASE_META[updated.phase].label}”. Every phone switched screens.`);
       setPending(null);
     },
-    onError: (e: Error) => toast.error(`Could not change phase: ${e.message}`),
+    onError: (e) => toast.error(`Could not change phase: ${errorMessage(e)}`),
   });
 
   return (
-    <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-1">
-      {PHASES.map((p) => (
-        <button
-          key={p}
-          onClick={() => p !== phase && setPending(p)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-amber-400 ${
-            p === phase ? 'bg-amber-400 text-black' : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          {p}
-        </button>
-      ))}
-      {pending && (
-        <div
-          role="dialog"
-          aria-modal
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60"
-        >
-          <div className="w-96 rounded-xl bg-zinc-900 p-6">
-            <h2 className="text-lg font-semibold">Switch to “{pending}”?</h2>
-            <p className="mt-2 text-sm text-zinc-400">
-              Every phone changes its home screen right away.
-            </p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                className="rounded-md px-4 py-2 text-zinc-300"
-                onClick={() => setPending(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="rounded-md bg-amber-400 px-4 py-2 font-medium text-black disabled:opacity-50"
-                disabled={change.isPending}
-                onClick={() => change.mutate(pending)}
-              >
-                Switch phase
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <>
+      <div role="radiogroup" aria-label="Event phase" className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-1">
+        {EVENT_PHASES.map((p, i) => {
+          const active = p === event.phase;
+          const meta = PHASE_META[p];
+          return (
+            <button
+              key={p}
+              role="radio"
+              aria-checked={active}
+              onClick={() => !active && setPending(p)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
+                active ? 'text-night' : 'text-dim hover:text-ink'
+              }`}
+              style={active ? { background: meta.color } : undefined}
+            >
+              <span className="text-[10px] opacity-60">{i + 1}</span>
+              {meta.label}
+            </button>
+          );
+        })}
+      </div>
+      <Dialog
+        open={!!pending}
+        onClose={() => setPending(null)}
+        title={pending ? `Switch to “${PHASE_META[pending].label}”?` : ''}
+        description="Every crew and fan phone changes its home screen right away."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" loading={change.isPending} onClick={() => pending && change.mutate(pending)}>
+              Switch phase
+            </Button>
+          </>
+        }
+      >
+        {pending && (
+          <p className="rounded-lg border-l-4 bg-night p-4 text-sm text-muted" style={{ borderColor: PHASE_META[pending].color }}>
+            {PHASE_META[pending].effect}
+          </p>
+        )}
+      </Dialog>
+    </>
   );
 }

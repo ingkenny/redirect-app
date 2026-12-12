@@ -1,0 +1,47 @@
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+
+const control =
+  'w-full rounded-lg border border-line bg-night px-3 text-sm text-ink placeholder:text-dim/70 focus:border-magenta focus:outline-none focus:ring-2 focus:ring-magenta/30 disabled:opacity-50';
+
+export function Field({ label, hint, error, children, className = '' }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+  return (
+    <label className={`block space-y-1.5 ${className}`}>
+      <span className="text-xs font-medium tracking-wide text-muted uppercase">{label}</span>
+      {children}
+      {error ? <span className="block text-xs text-bad">{error}</span> : hint ? <span className="block text-xs text-dim">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Input({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={`${control} h-10 ${className}`} {...rest} />;
+}
+
+export function Textarea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={`${control} py-2 ${className}`} {...rest} />;
+}
+
+export function Select({ className = '', children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={`${control} h-10 ${className}`} {...rest}>
+      {children}
+    </select>
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode }) {
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-neon' : 'bg-line'}`}
+      >
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      </button>
+      {label}
+    </label>
+  );
+}
