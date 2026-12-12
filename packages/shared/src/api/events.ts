@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Event, Unsubscribe } from '../types/domain';
 import type { EventPhase } from '../types/enums';
 import { MOCK_VENUE_MAP_URL } from '../mocks/event';
-import { delay, mockStore, type MockStore } from '../mocks/store';
+import { delay, listen, mockStore, type MockStore } from '../mocks/store';
 import { RedirectApiError, toApiError } from './errors';
 
 export interface EventsApi {
@@ -62,13 +62,9 @@ export function mockEvents(store: MockStore = mockStore): EventsApi {
     },
 
     subscribeToPhase(eventId, callback) {
-      const listener = (phase: EventPhase) => {
+      return listen(store, 'phase', (phase: EventPhase) => {
         if (eventId === store.event.id) callback(phase);
-      };
-      store.phaseListeners.add(listener);
-      return () => {
-        store.phaseListeners.delete(listener);
-      };
+      });
     },
   };
 }

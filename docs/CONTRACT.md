@@ -1,66 +1,192 @@
 # Redirect API contract (`@redirect/shared`)
 
 Owner: Robert. Any signature change is announced in `#contract` and logged at the bottom of this file **before** merge.
+The source of truth is the `interface` at the top of each `packages/shared/src/api/<namespace>.ts` (with doc comments).
 
 ## Setup
 
 ```ts
 import { createRedirectApi } from '@redirect/shared';
 
-// real backend (the app creates the Supabase client in src/lib/supabase.ts)
-const api = createRedirectApi({ client: supabase });
-// mock mode (EXPO_PUBLIC_USE_MOCKS / NEXT_PUBLIC_USE_MOCKS = true)
-const api = createRedirectApi({ mock: true });
+const api = createRedirectApi({ client: supabase }); // real backend
+const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_USE_MOCKS / NEXT_PUBLIC_USE_MOCKS)
 ```
 
-- Every function is async and throws only `RedirectApiError` (`message` is safe to show, `code` is one of
-  `not_authenticated | not_found | forbidden | invalid_input | invalid_invite_code | network | not_implemented | unknown`).
-- `subscribe*` functions return an `Unsubscribe` function; call it in the effect cleanup.
-- Types (`Event`, `Membership`, `Role`, `EventPhase`...) come from `@redirect/shared`; never redefine them.
-  Fields are snake_case, like the database. Times are ISO strings, map coordinates are relative (0..1).
+- Every function is async and throws only `RedirectApiError`. `message` is safe to show; `code` is
+  `not_authenticated | not_found | forbidden | invalid_input | invalid_invite_code | network | not_implemented | unknown`.
+- `subscribe*` functions are sync and return an `Unsubscribe`; call it in the effect cleanup.
+- Inputs are validated with the zod schemas exported from the package (`incidentInputSchema`, `alertInputSchema`...);
+  use the same schemas in your forms. Input types are `z.input<...>` (fields with defaults are optional).
+- Types and enums come from `@redirect/shared`; never redefine them. Fields are snake_case like the database,
+  times are ISO strings, map coordinates are relative (0..1), `day` is `'YYYY-MM-DD'` (use `dayKey()`).
+- File uploads take an `UploadFile`: `{ uri, mimeType }` from expo-image-picker, or a `File`/`Blob` on the web.
+- `*_url` fields on incidents, cleanup assignments and moments are computed by the api: show those, not `*_path`.
+
+## Real backend status
+
+| Namespace | Mock | Supabase |
+| --- | --- | --- |
+| `auth`, `events` | ✅ | ✅ (needs the tables, coming in the DB step) |
+| everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
+
+Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 
 ## Mock mode
 
-- Demo event slug: `DEMO_EVENT_SLUG` (`'echo-fields-2026'`). Times are relative to now, so the festival is always live.
-- Demo accounts (any password works in mock mode; `DEMO_PASSWORD` on the real backend):
-  `organizer@redirect.demo`, `lead@redirect.demo`, `staff@redirect.demo`, `volunteer@redirect.demo`.
-  They already have a membership in the demo event (team Entrance, except the organizer).
+- Event: `DEMO_EVENT_SLUG` (`'echo-fields-2026'`), seaside venue: Main / Sunrise / Palm stages, 3 exits, 4 brand activations.
+  All times are relative to when the app started: night one is live now, night two starts in ~21 h.
+- Demo accounts (any password in mock mode; `DEMO_PASSWORD` on the real backend), all in team Entrance:
+  - `organizer@redirect.demo` – dashboard
+  - `lead@redirect.demo` – Entrance lead, checked in at North Gate
+  - `staff@redirect.demo` – posted at **Exit A**, checked in (exit-gate screen)
+  - `volunteer@redirect.demo` – North Gate, **not checked in yet**, 2 tasks, cleanup zone Food Court
+- Festival-goers: `auth.signInAnonymously()`.
 - Invite codes: `ECHO-LEAD`, `ECHO-STAFF`, `ECHO-VOL`.
-- `setMockPhase('live' | 'exit' | 'cleanup' | 'ended')` switches the phase and fires `subscribeToPhase`.
-- Mutations persist in memory until the app reloads.
+- `setMockPhase('live' | 'exit' | 'cleanup' | 'ended')` switches the phase (same as `admin.setEventPhase`).
+- Live behaviour: a fake alert every 60 s while someone is subscribed; exit queues drift every ~45 s;
+  the AI triage fills a reported incident ~2.5 s later; the AI functions take ~1 s.
+- Mutations persist in memory until the app reloads. Each app has its own memory: the dashboard and a phone
+  do not see each other's changes in mock mode.
+- Fixed ids (`POI_IDS`, `TEAM_IDS`, `SHIFT_IDS`, `ZONE_IDS`, `USER_IDS`) and `mockPois` / `mockZones` are exported
+  for tests and placeholders; the same ids will be in the seed.
 
-## Available now
+## Functions
 
 ### `api.auth`
-
-| Function | Returns | Notes |
-| --- | --- | --- |
-| `signIn(email, password)` | `AuthUser` | crew and organizers |
-| `signInAnonymously()` | `AuthUser` | festival-goers, `is_anonymous: true` |
-| `signOut()` | `void` | |
-| `getCurrentUser()` | `AuthUser \| null` | session restored from storage; call on app start |
-| `onAuthStateChange(cb: (user: AuthUser \| null) => void)` | `Unsubscribe` | sign in / out / refresh |
-| `joinEvent(code)` | `Membership` | code is case-insensitive; sets role and team |
-| `getMyMembership(eventId)` | `Membership \| null` | `null` = not crew (festival-goer) |
+| Function | Returns |
+| --- | --- |
+| `signIn(email, password)` | `AuthUser` |
+| `signInAnonymously()` | `AuthUser` (`is_anonymous: true`) |
+| `signOut()` | `void` |
+| `getCurrentUser()` | `AuthUser \| null` |
+| `onAuthStateChange(cb)` | `Unsubscribe` |
+| `joinEvent(code)` | `Membership` |
+| `getMyMembership(eventId)` | `Membership \| null` (`null` = festival-goer) |
+| `savePushToken(token \| null)` | `void` |
 
 ### `api.events`
+| Function | Returns |
+| --- | --- |
+| `getEvent(slug)` | `Event` (with `phase`) |
+| `getVenueMapUrl(event)` | `string \| null` |
+| `subscribeToPhase(eventId, cb: (phase) => void)` | `Unsubscribe` |
 
-| Function | Returns | Notes |
-| --- | --- | --- |
-| `getEvent(slug)` | `Event` | includes `phase` |
-| `getVenueMapUrl(event)` | `string \| null` | public URL of the venue map image |
-| `subscribeToPhase(eventId, cb: (phase: EventPhase) => void)` | `Unsubscribe` | |
+### `api.map`
+| Function | Returns |
+| --- | --- |
+| `listPois(eventId, { publicOnly? })` | `Poi[]` (fans always get public only) |
+| `listZones(eventId)` | `Zone[]` |
+| `upsertPoi(PoiInput)` / `deletePoi(id)` | `Poi` / `void` (organizer) |
+| `upsertZone(ZoneInput)` / `deleteZone(id)` | `Zone` / `void` (organizer) |
 
-All domain types are already exported (see `packages/shared/src/types/domain.ts`), including the ones for
-namespaces that are not implemented yet.
+### `api.crew`
+| Function | Returns |
+| --- | --- |
+| `getMyCurrentShift(eventId)` | `CurrentShift \| null` (now, else next) |
+| `listMyTasks(eventId)` | `Task[]` |
+| `updateTaskStatus(taskId, status)` | `Task` |
+| `reassignTask(taskId, assigneeId \| null)` | `Task` (lead / organizer) |
+| `checkIn(shiftId, scannedPoiId?)` / `checkOut(shiftId)` | `ShiftAssignment` |
+| `listTeamStatus(teamId)` | `TeamStatus` (lead / organizer) |
+| `getMyShiftRecap(eventId)` | `ShiftRecap` |
+| `subscribeToCheckIns(eventId, cb)` | `Unsubscribe` |
 
-## Coming next (signatures from the team plan, not callable yet)
+### `api.incidents`
+| Function | Returns |
+| --- | --- |
+| `reportIncident(eventId, IncidentInput, photo?)` | `Incident` (`ai_suggestion` arrives later via subscribe) |
+| `listIncidents(eventId, { status? })` | `Incident[]` newest first, filtered by role |
+| `updateIncident(id, IncidentUpdate)` | `Incident` (lead / organizer) |
+| `subscribeToIncidents(eventId, cb)` | `Unsubscribe` (inserts and updates) |
 
-`map`, `crew`, `incidents`, `alerts`, `exits`, `cleanup`, `lineup`, `activations`, `recap`, `info`, `admin`, `ai`.
-Each one is added to `RedirectApi` with its mock implementation and logged below.
+### `api.alerts`
+| Function | Returns |
+| --- | --- |
+| `listAlerts(eventId, { publicOnly? })` | `Alert[]` targeting me, newest first |
+| `sendAlert(eventId, AlertInput)` | `Alert` (organizer; lead only to own team) |
+| `subscribeToAlerts(eventId, cb, { publicOnly? })` | `Unsubscribe` |
+
+### `api.exits`
+| Function | Returns |
+| --- | --- |
+| `listExits(eventId)` | `ExitWithStatus[]` |
+| `updateGateStatus(poiId, { is_open?, queue_level?, wait_min? })` | `GateStatus` (staff posted there / organizer) |
+| `recommendExit(eventId, { poiId } \| { x, y })` | `RankedExit[]` best first, closed last |
+| `subscribeToExits(eventId, cb)` | `Unsubscribe` |
+
+### `api.cleanup`
+| Function | Returns |
+| --- | --- |
+| `getMyCleanupAssignment(eventId)` | `MyCleanupAssignment \| null` |
+| `updateCleanupChecklist(assignmentId, state)` | `CleanupAssignment` |
+| `uploadCleanupPhoto(assignmentId, 'before' \| 'after', file)` | `CleanupAssignment` |
+| `markAssignmentDone(assignmentId)` | `CleanupAssignment` (checklist complete + after photo) |
+| `verifyCleanupZone(cleanupZoneId)` | `CleanupZone` (lead / organizer) |
+| `listCleanupProgress(eventId)` | `CleanupProgress` |
+| `subscribeToCleanup(eventId, cb: (CleanupChange) => void)` | `Unsubscribe` |
+
+### `api.lineup`
+| Function | Returns |
+| --- | --- |
+| `listArtists(eventId)` | `Artist[]` |
+| `listPerformances(eventId, { day? })` | `Performance[]` by start time |
+| `listFavorites(eventId)` / `toggleFavorite(performanceId)` | `Favorite[]` / `boolean` (new state) |
+| `updatePerformanceStatus(id, { status, delay_min? })` | `Performance` (organizer) |
+| `subscribeToPerformances(eventId, cb)` | `Unsubscribe` |
+
+### `api.activations`
+| Function | Returns |
+| --- | --- |
+| `listActivations(eventId)` | `Activation[]` |
+| `updateQueueLevel(activationId, level)` | `Activation` |
+| `subscribeToActivations(eventId, cb)` | `Unsubscribe` |
+
+### `api.recap`
+| Function | Returns |
+| --- | --- |
+| `listPublishedRecaps(eventId)` | `Recap[]` newest day first |
+| `getPublishedRecap(eventId, day)` | `PublishedRecap \| null` (slides with moment, performance, artist, stage) |
+| `getMyRecapStats(eventId, day)` | `RecapStats` |
+| `listRecaps(eventId)` | `Recap[]` incl. drafts (organizer) |
+| `listMoments(eventId, { day? })` | `Moment[]` (organizer) |
+| `uploadMoment(eventId, MomentInput, file)` / `updateMoment(id, patch)` / `deleteMoment(id)` | organizer |
+| `updateRecap(recapId, { title?, slides? })` | `Recap` (organizer) |
+| `publishRecap(recapId)` | `Recap` (organizer, pushes to fans) |
+
+### `api.info`
+| Function | Returns |
+| --- | --- |
+| `listInfoPages(eventId, 'crew' \| 'public')` | `InfoPage[]` |
+| `listContacts(eventId, 'crew' \| 'public')` | `Contact[]` |
+
+### `api.admin` (organizer)
+CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(key)`:
+`teams`, `shifts`, `assignments` (key `{ shift_id, user_id }`), `tasks`, `inviteCodes` (key = code, empty code = generated),
+`artists`, `performances`, `activations`, `infoPages`, `contacts`, `cleanupZones`, `cleanupAssignments`.
+
+| Function | Returns |
+| --- | --- |
+| `listMembers(eventId)` | `CrewMember[]` (organizer / lead) |
+| `setEventPhase(eventId, phase)` | `Event` |
+| `getLiveOverview(eventId)` | `LiveOverview` |
+
+### `api.ai`
+| Function | Returns |
+| --- | --- |
+| `askAssistant(eventId, messages, 'fan' \| 'crew')` | `ChatMessage` |
+| `getShiftBriefing(shiftId)` | `ShiftBriefing` |
+| `suggestCleanupPlan(eventId)` | `CleanupPlan` (also saved in `cleanup_zones.ai_plan`) |
+| `generateRecapDraft(eventId, day)` | `Recap` (draft) |
+
+## Utils
+
+`isNow`, `overlaps`, `withDelay`, `formatTime`, `formatRange`, `dayKey`, `minutesUntil` ·
+`matchesAudience(alert, membership, zoneId?)` · `toPixels`, `fromPixels`, `distance`, `nearestPoi`, `isPointInPolygon` ·
+`walkMinutes`, `scoreExit`, `rankExits`, `WALK_MIN_PER_MAP_UNIT`.
 
 ## Changelog
 
 | Date | Change |
 | --- | --- |
-| 2026-12-12 | Initial contract: all enums and domain types; `auth` and `events` with mock + real implementations. Added `auth.getCurrentUser` and `auth.onAuthStateChange` (not in the original plan, needed by `SessionProvider`). |
+| 2026-12-12 | v1: all enums and domain types; `auth` and `events` with mock + real implementations. Added `auth.getCurrentUser` and `auth.onAuthStateChange` (needed by `SessionProvider`). |
+| 2026-12-12 | v2: every namespace with mocks (real ones throw `not_implemented`), zod schemas, utils. Differences from the team plan: `info.listInfoPages/listContacts` take `eventId` first; `updateGateStatus` input is snake_case (`is_open`, `queue_level`, `wait_min`); `recommendExit` returns the ranked list; admin CRUD is grouped per table (`admin.teams.list/upsert/remove`...). Added: `auth.savePushToken`, `crew.reassignTask`, `crew.subscribeToCheckIns`, `incidents.subscribeToIncidents`, `lineup.subscribeToPerformances`, `activations.subscribeToActivations`, `recap.listPublishedRecaps`, `recap.listRecaps`, `recap.updateRecap`, `admin.listMembers`. `ZoneKind` gained `activation` and `beach`; `*_url` fields on Incident, CleanupAssignment and Moment. |
