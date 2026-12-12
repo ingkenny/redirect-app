@@ -1,10 +1,6 @@
-// TODO (Rares)
-import { Text, View } from 'react-native';
+// PLACEHOLDER: built in a later step.
+import { ComingSoon } from '@/features/crew/components/ComingSoon';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/crew/map.tsx</Text>
-    </View>
-  );
+export default function MapScreen() {
+  return <ComingSoon title="Map" emoji="🗺️" message="The venue map with every post and point of interest." />;
 }
