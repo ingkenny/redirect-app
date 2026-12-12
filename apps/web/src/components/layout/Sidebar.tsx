@@ -27,9 +27,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Operate',
     items: [
-      { href: '', label: 'Live ops', icon: Activity },
+      { href: '', label: 'Live ops', icon: Activity, phase: 'live' },
       { href: '/incidents', label: 'Incidents', icon: Siren },
       { href: '/alerts', label: 'Alerts', icon: BellRing },
+      // Exits run all through the Live phase: people leave at different times.
+      { href: '/exits', label: 'Exits', icon: DoorOpen },
     ],
   },
   {
@@ -54,7 +56,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'End of night',
     items: [
-      { href: '/exits', label: 'Exits', icon: DoorOpen, phase: 'exit' },
       { href: '/cleanup', label: 'Cleanup', icon: Trash2, phase: 'cleanup' },
       { href: '/recap', label: 'Recap', icon: Film, phase: 'ended' },
     ],
@@ -80,7 +81,7 @@ export function Sidebar({ slug, phase, openIncidents }: { slug: string; phase: E
               {g.items.map(({ href, label, icon: Icon, phase: itemPhase }) => {
                 const to = `${base}${href}`;
                 const active = href === '' ? pathname === base : pathname.startsWith(to);
-                const hot = itemPhase === phase;
+                const hot = itemPhase === (phase === 'exit' ? 'live' : phase);
                 return (
                   <li key={href}>
                     <Link
