@@ -1,7 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
+import { StaggerItem } from '../../src/components/StaggerItem';
+import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
 import { ShareSlideButton } from '../../src/components/stories/ShareSlideButton';
@@ -25,6 +28,7 @@ export default function MyScheduleScreen() {
   const { data, isLoading, error, refetch } = useLineup();
   const { ids, isLoaded, isFavorite, toggle } = useFavorites();
   const now = useNow();
+  const header = useCollapsingHeader();
   const cardRef = useRef<ComponentRef<typeof View>>(null);
 
   const days = useMemo(() => {
@@ -84,6 +88,7 @@ export default function MyScheduleScreen() {
     <View style={styles.root}>
       <FanHeader
         title="My schedule"
+        collapse={header}
         onTitleLongPress={isMockMode ? testNotification : undefined}
         right={days.length > 0 ? <ShareSlideButton targetRef={cardRef} label="Share" /> : undefined}
       />
@@ -106,7 +111,7 @@ export default function MyScheduleScreen() {
           onAction={() => router.push('/fan/lineup')}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <Animated.ScrollView onScroll={header.scrollHandler} scrollEventThrottle={16} contentContainerStyle={styles.content}>
           <Button title="✨ Plan my night with AI" onPress={() => router.push({ pathname: '/fan/assistant', params: { plan: '1' } })} />
           {days.map(({ day, sets }) => (
             <View key={day.key} style={styles.day}>
@@ -116,6 +121,7 @@ export default function MyScheduleScreen() {
                   {clashesBefore(sets, i).map((c) => (
                     <ClashWarning key={c.names.join('|')} names={c.names} overlap={c.overlap} />
                   ))}
+                  <StaggerItem index={days.slice(0, days.findIndex((d) => d.day.key === day.key)).reduce((a, d) => a + d.sets.length, 0) + i}>
                   <PerformanceCard
                     performance={p}
                     artist={data.artistsById[p.artist_id]}
@@ -125,11 +131,12 @@ export default function MyScheduleScreen() {
                     onToggleFavorite={() => toggle(p.id)}
                     onPress={() => router.push({ pathname: '/fan/lineup/[artistId]', params: { artistId: p.artist_id } })}
                   />
+                  </StaggerItem>
                 </Fragment>
               ))}
             </View>
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
       )}
       {toast ? (
         <View pointerEvents="none" style={styles.toast}>

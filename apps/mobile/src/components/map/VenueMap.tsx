@@ -9,7 +9,7 @@ import {
   useSimultaneousGestures,
   useTapGesture,
 } from 'react-native-gesture-handler';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors, radius, spacing, typography } from '../../theme';
 import { MapMarker, MARKER_H, MARKER_W } from './MapMarker';
@@ -90,6 +90,16 @@ export function VenueMap({
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   // Mirror sizes into shared values so worklets can clamp.
+  // 1 while the view is moving (+500 ms), 0 when idle: gates the decorative sea waves.
+  const busy = useSharedValue(0);
+  useAnimatedReaction(
+    () => scale.value + tx.value + ty.value,
+    (cur, prev) => {
+      if (prev === null || cur === prev) return;
+      busy.value = 1;
+      busy.value = withDelay(500, withTiming(0, { duration: 0 }));
+    },
+  );
   const cw = useSharedValue(0);
   const ch = useSharedValue(0);
   const bw = useSharedValue(0);
@@ -222,7 +232,7 @@ export function VenueMap({
                   }}
                 />
               ) : (
-                <VenueGround width={content.w} height={content.h} />
+                <VenueGround width={content.w} height={content.h} busy={busy} />
               )}
               {zones && zones.length > 0 && (
                 <ZoneOverlay zones={zones} width={content.w} height={content.h} zoneColors={zoneColors} />

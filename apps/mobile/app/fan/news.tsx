@@ -1,8 +1,11 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
 import type { Alert, AlertPriority } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
+import { StaggerItem } from '../../src/components/StaggerItem';
+import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { FanHeader } from '../../src/features/fan/components/FanHeader';
 import { LoadState } from '../../src/features/fan/components/LoadState';
 import { useNow } from '../../src/features/fan/hooks/useNow';
@@ -16,19 +19,26 @@ const priorityLabel: Record<AlertPriority, string> = { info: 'Info', warning: 'H
 export default function NewsScreen() {
   const { data, liveIds, isLoading, error, refetch } = usePublicAlerts();
   const now = useNow(15_000);
+  const header = useCollapsingHeader();
 
   return (
     <View style={styles.root}>
-      <FanHeader title="News" right={<Badge label="Live" tone="success" dot />} />
+      <FanHeader title="News" right={<Badge label="Live" tone="success" dot />} collapse={header} />
       {!data ? (
         <LoadState isLoading={isLoading} error={error} onRetry={refetch} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={header.scrollHandler}
+          scrollEventThrottle={16}
           data={data}
           keyExtractor={(a) => a.id}
           contentContainerStyle={styles.list}
           ListEmptyComponent={<EmptyState emoji="📣" title="All quiet" message="Festival news and changes show up here live." />}
-          renderItem={({ item }) => <AlertCard alert={item} isNew={liveIds.has(item.id)} now={now} />}
+          renderItem={({ item, index }) => (
+            <StaggerItem index={index}>
+              <AlertCard alert={item} isNew={liveIds.has(item.id)} now={now} />
+            </StaggerItem>
+          )}
         />
       )}
     </View>

@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { colors } from '../../theme';
 import {
@@ -14,20 +15,41 @@ import {
   tents,
 } from './venueScene';
 
-export type VenueGroundProps = { width: number; height: number };
+export type VenueGroundProps = {
+  width: number;
+  height: number;
+  /** 1 while the map is being panned/zoomed; waves only move when 0. */
+  busy?: SharedValue<number>;
+};
 
 /**
  * Original vector beach scene used when no venue image is available (mock mode):
  * road + car parks on the left (west), festival grounds, sand and the Black Sea on the right (east),
  * footpaths, palms and tents in the camping. Same geometry as assets/fan/venue-map.svg.
  */
-export function VenueGround({ width: w, height: h }: VenueGroundProps) {
+export function VenueGround({ width: w, height: h, busy }: VenueGroundProps) {
+  const reduced = useReducedMotion();
+  const wave = useSharedValue(0);
+  useAnimatedReaction(
+    () => (busy ? busy.value : 0),
+    (b) => {
+      if (reduced) return;
+      if (b === 0) {
+        wave.value = withRepeat(withSequence(withTiming(1, { duration: 3500, easing: Easing.inOut(Easing.sin) }), withTiming(-1, { duration: 3500, easing: Easing.inOut(Easing.sin) })), -1, true);
+      } else {
+        cancelAnimation(wave);
+      }
+    },
+    [reduced],
+  );
+  const waveStyle = useAnimatedStyle(() => ({ transform: [{ translateX: wave.value * w * 0.008 }] }));
   const X = (v: number) => v * w;
   const Y = (v: number) => v * h;
   const s = w / SCENE.width; // px scale vs the 1600 px reference
   const { road, carParks, dropOff } = SCENE;
 
   return (
+    <>
     <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id="ground" x1="0" y1="0" x2="1" y2="0">
@@ -70,8 +92,6 @@ export function VenueGround({ width: w, height: h }: VenueGroundProps) {
       {/* Beach + sea on the right */}
       <Path d={shoreFill(X, Y, SCENE.sandX, 0.008, 6)} fill="url(#sand)" />
       <Path d={shoreFill(X, Y, SCENE.seaX, 0.012, 8)} fill="url(#sea)" />
-      <Path d={shorePath(X, Y, SCENE.seaX + 0.035, 0.008, 10)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={2 * s} fill="none" />
-      <Path d={shorePath(X, Y, SCENE.seaX + 0.075, 0.006, 12)} stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={1.6 * s} fill="none" />
 
       {/* Footpaths */}
       <G stroke={colors.textDim} strokeOpacity={0.4} strokeWidth={9 * s} strokeDasharray={`${10 * s} ${9 * s}`} fill="none" strokeLinecap="round">
@@ -120,5 +140,12 @@ export function VenueGround({ width: w, height: h }: VenueGroundProps) {
         </SvgText>
       ))}
     </Svg>
+    <Animated.View style={[StyleSheet.absoluteFill, waveStyle]} pointerEvents="none">
+      <Svg width={w} height={h}>
+        <Path d={shorePath(X, Y, SCENE.seaX + 0.035, 0.008, 10)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={2 * s} fill="none" />
+        <Path d={shorePath(X, Y, SCENE.seaX + 0.075, 0.006, 12)} stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={1.6 * s} fill="none" />
+      </Svg>
+    </Animated.View>
+    </>
   );
 }
