@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { EVENT_PHASES, type Event as FestivalEvent } from '@redirect/shared';
+import { EVENT_PHASES, type Event as FestivalEvent, type EventPhase } from '@redirect/shared';
 import { EVENT_SLUG, isMockMode } from '../../../lib/api';
 import { sessionKeys } from '../../../lib/query-keys';
 
@@ -18,4 +18,15 @@ export function useDemoPhaseCycle(): (() => void) | undefined {
     });
   }, [queryClient]);
   return isMockMode ? cycle : undefined;
+}
+
+/** Demo only (mock mode): sets the phase directly. */
+export function useDemoSetPhase(): (phase: EventPhase) => void {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (phase) => {
+      queryClient.setQueryData<FestivalEvent>(sessionKeys.event(EVENT_SLUG), (prev) => (prev ? { ...prev, phase } : prev));
+    },
+    [queryClient],
+  );
 }

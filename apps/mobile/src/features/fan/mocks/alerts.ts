@@ -31,3 +31,9 @@ export const fanAlertFeed: Template[] = [
 ];
 
 export const FAN_FEED_INTERVAL_MS = 45 * 1000;
+
+/** Demo panel (mock mode): lets the demo controls push a public alert through usePublicAlerts' own path. */
+type DemoAlertListener = (alert: Alert) => void;
+const demoAlertListeners = new Set<DemoAlertListener>();
+export const subscribeDemoAlerts = (l: DemoAlertListener) => (demoAlertListeners.add(l), () => void demoAlertListeners.delete(l));
+export const emitDemoAlert = (alert: Alert) => demoAlertListeners.forEach((l) => l(alert));
