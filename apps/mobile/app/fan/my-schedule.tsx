@@ -1,5 +1,5 @@
-import { Fragment, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
 import { EmptyState } from '../../src/components/EmptyState';
@@ -12,7 +12,9 @@ import { lineupDays } from '../../src/features/fan/days';
 import { useFavorites } from '../../src/features/fan/hooks/useFavorites';
 import { festivalDay, useLineup } from '../../src/features/fan/hooks/useLineup';
 import { useNow } from '../../src/features/fan/hooks/useNow';
-import { colors, spacing } from '../../src/theme';
+import { ensurePermission, getPermissionStatus, sendTestNotification } from '../../src/features/fan/notifications';
+import { isMockMode } from '../../src/lib/api';
+import { colors, radius, spacing, typography } from '../../src/theme';
 
 const ms = (iso: string) => new Date(iso).getTime();
 
@@ -31,6 +33,35 @@ export default function MyScheduleScreen() {
       .filter((d) => d.sets.length > 0);
   }, [data, ids]);
 
+  // First visit: trigger the iOS "Allow notifications" prompt.
+  useEffect(() => {
+    void ensurePermission();
+  }, []);
+
+  // Demo (mock mode): long-press the title -> test notification in 3 s + permission toast.
+  const [toast, setToast] = useState<string | null>(null);
+  const testNotification = useCallback(() => {
+    void (async () => {
+      let status = await getPermissionStatus();
+      if (status !== 'granted') {
+        await ensurePermission();
+        status = await getPermissionStatus();
+      }
+      const next = data?.performances
+        .filter((p) => ids.has(p.id))
+        .sort((a, b) => withDelay(a).starts_at.localeCompare(withDelay(b).starts_at))
+        .find((p) => new Date(withDelay(p).ends_at).getTime() > Date.now());
+      const name = (next && data?.artistsById[next.artist_id]?.name) ?? 'Your next set';
+      if (status === 'granted') await sendTestNotification(name);
+      setToast(
+        status === 'granted'
+          ? 'Notifications: granted – test arrives in 3 s'
+          : 'Notifications: denied – enable in Settings > Expo Go',
+      );
+      setTimeout(() => setToast(null), 4000);
+    })();
+  }, [data, ids]);
+
   const artistName = (p: Performance) => data?.artistsById[p.artist_id]?.name ?? 'TBA';
 
   /** Earlier favorites of the same day that overlap `p`, with the overlapping window. */
@@ -47,7 +78,7 @@ export default function MyScheduleScreen() {
 
   return (
     <View style={styles.root}>
-      <FanHeader title="My schedule" />
+      <FanHeader title="My schedule" onTitleLongPress={isMockMode ? testNotification : undefined} />
       {!data || !isLoaded ? (
         <LoadState isLoading={isLoading || !isLoaded} error={error} onRetry={refetch} />
       ) : days.length === 0 ? (
@@ -83,11 +114,27 @@ export default function MyScheduleScreen() {
           ))}
         </ScrollView>
       )}
+      {toast ? (
+        <View pointerEvents="none" style={styles.toast}>
+          <Text style={[typography.body, { color: colors.text, fontWeight: '700' }]}>{toast}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: spacing.xl,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.xl },
   day: { gap: spacing.sm },

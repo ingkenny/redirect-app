@@ -12,6 +12,7 @@ import {
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors, radius, spacing, typography } from '../../theme';
+import { MapMarker, MARKER_H, MARKER_W } from './MapMarker';
 import { MapPin, PIN_SIZE } from './MapPin';
 import { VenueGround } from './VenueGround';
 import { ZoneOverlay } from './ZoneOverlay';
@@ -29,6 +30,10 @@ export type VenueMapProps = {
   onMapPress?: (point: Point) => void;
   /** If set and non-empty, only POIs of these kinds are shown. */
   filterKinds?: PoiKind[];
+  /** Dropped pin at a relative point (0..1); not tappable, drawn above zones and POIs. */
+  marker?: Point;
+  /** Small caption above the marker. */
+  markerLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -60,6 +65,8 @@ export function VenueMap({
   onPoiPress,
   onMapPress,
   filterKinds,
+  marker,
+  markerLabel,
   style,
 }: VenueMapProps) {
   const { url, isLoading } = useVenueMapUrl();
@@ -241,6 +248,25 @@ export function VenueMap({
                   </Animated.View>
                 );
               })}
+              {marker ? (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.pin,
+                    {
+                      left: marker.x * content.w - MARKER_W / 2,
+                      top: marker.y * content.h - MARKER_H,
+                      width: MARKER_W,
+                      height: MARKER_H,
+                      zIndex: 10,
+                      transformOrigin: '50% 100%',
+                    },
+                    pinCounterScale,
+                  ]}
+                >
+                  <MapMarker x={marker.x} y={marker.y} label={markerLabel} />
+                </Animated.View>
+              ) : null}
             </Animated.View>
           )}
           {isLoading && (

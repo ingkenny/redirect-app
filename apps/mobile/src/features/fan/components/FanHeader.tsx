@@ -11,9 +11,11 @@ export type FanHeaderProps = {
   overline?: string;
   left?: ReactNode;
   right?: ReactNode;
+  /** Overrides the demo long-press (phase cycle) on the title. */
+  onTitleLongPress?: () => void;
 };
 
-export function FanHeader({ title, overline = 'Echo Fields 2026', left, right }: FanHeaderProps) {
+export function FanHeader({ title, overline = 'Echo Fields 2026', left, right, onTitleLongPress }: FanHeaderProps) {
   // Mock mode: long-press the header text to cycle the festival phase (demo).
   const cyclePhase = useDemoPhaseCycle();
   return (
@@ -21,7 +23,7 @@ export function FanHeader({ title, overline = 'Echo Fields 2026', left, right }:
       <SafeAreaView edges={['top']} style={styles.inner}>
         <View style={styles.row}>
           {left}
-          <Pressable style={styles.text} onLongPress={cyclePhase} disabled={!cyclePhase} delayLongPress={600}>
+          <Pressable style={styles.text} onLongPress={onTitleLongPress ?? cyclePhase} disabled={!onTitleLongPress && !cyclePhase} delayLongPress={600}>
             <Overline>{overline}</Overline>
             <Text style={[typography.title, { color: colors.text }]} numberOfLines={1}>
               {title}
