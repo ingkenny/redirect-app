@@ -12,6 +12,8 @@ export const TEMPLATE_CSV = 'name,email,phone,role,team,password\nAna Popescu,an
 
 /** Minimal CSV: commas or semicolons (Excel in Romanian locale), "quoted, fields" and "" escapes. */
 export function parseCsv(text: string): string[][] {
+  // Files saved by Excel (and our own downloads) start with a byte order mark.
+  text = text.replace(/^\uFEFF/, '');
   const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
   const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
   const rows: string[][] = [];
@@ -99,7 +101,8 @@ export function parseAccounts(text: string, defaults: { role: Role; team_id: str
     const line = i + (hasHeader ? 2 : 1);
     const get = (key: keyof AccountInput) => {
       const idx = columns.indexOf(key);
-      return idx >= 0 ? (cells[idx] ?? '').trim() : '';
+      // ="+40…" is how our exports keep phone numbers as text in Excel.
+      return idx >= 0 ? (cells[idx] ?? '').trim().replace(/^="(.*)"$/, '$1') : '';
     };
     const errors: string[] = [];
 
@@ -137,6 +140,9 @@ export function parseAccounts(text: string, defaults: { role: Role; team_id: str
   });
 }
 
+/** Excel would turn +40700000001 into 4.07E+10; ="…" makes it keep the text as is. */
+const excelText = (v: string | null) => (v ? `="${v}"` : '');
+
 const csvCell = (v: string) => (/[",;\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** The results as CSV, to hand out the passwords (they are not shown again). */
@@ -153,12 +159,12 @@ export function membersToCsv(members: CrewMember[], teams: Team[]): string {
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? '';
   const lines = [...members]
     .sort((a, b) => ROLES.indexOf(a.membership.role) - ROLES.indexOf(b.membership.role) || a.profile.display_name.localeCompare(b.profile.display_name))
-    .map((m) => [m.profile.display_name, ROLE_NAME[m.membership.role], teamName(m.membership.team_id), m.profile.phone ?? ''].map(csvCell).join(','));
+    .map((m) => [m.profile.display_name, ROLE_NAME[m.membership.role], teamName(m.membership.team_id), excelText(m.profile.phone)].map(csvCell).join(','));
   return ['name,role,team,phone', ...lines].join('\n') + '\n';
 }
 
 export function downloadText(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
