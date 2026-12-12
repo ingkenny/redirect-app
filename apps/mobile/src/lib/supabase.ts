@@ -6,6 +6,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { env } from './env';
+import { rnUploadFetch } from './rn-upload-fetch';
 
 function createSupabaseClient(): SupabaseClient | null {
   if (env.useMocks) return null;
@@ -17,6 +18,8 @@ function createSupabaseClient(): SupabaseClient | null {
       persistSession: true,
       detectSessionInUrl: false,
     },
+    // Photo uploads from the image picker: see rn-upload-fetch.ts (remove once shared sends ArrayBuffers).
+    global: { fetch: rnUploadFetch },
   });
 
   // Refresh tokens only while the app is in the foreground (Supabase RN recommendation).

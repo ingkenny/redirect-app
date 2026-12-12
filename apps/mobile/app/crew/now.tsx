@@ -10,6 +10,7 @@ import { Overline } from '@/components/Overline';
 import { ActiveTaskCard } from '@/features/crew/components/ActiveTaskCard';
 import { ErrorView } from '@/features/crew/components/ErrorView';
 import { LeadContactCard } from '@/features/crew/components/LeadContactCard';
+import { CrewAccountButton } from '@/features/crew/components/CrewAccountButton';
 import { LoadingView } from '@/features/crew/components/LoadingView';
 import { MockPhaseSwitcher } from '@/features/crew/components/MockPhaseSwitcher';
 import { PostMap } from '@/features/crew/components/PostMap';
@@ -31,7 +32,7 @@ function pickActiveTask(tasks: Task[]): { task: Task | null; openCount: number }
 }
 
 export default function NowScreen() {
-  const { user, event, signOut } = useSession();
+  const { user, event } = useSession();
   const now = useNow();
   const shiftQuery = useCurrentShift();
   const tasksQuery = useMyTasks();
@@ -52,9 +53,12 @@ export default function NowScreen() {
           <RefreshControl refreshing={shiftQuery.isRefetching} onRefresh={refresh} tintColor={colors.primary} />
         }
       >
-        <View style={styles.header}>
-          <Overline color={colors.textMuted}>{event?.name ?? 'Festival'}</Overline>
-          <Text style={[typography.display, styles.title]}>Now</Text>
+        <View style={styles.headerRow}>
+          <View style={styles.header}>
+            <Overline color={colors.textMuted}>{event?.name ?? 'Festival'}</Overline>
+            <Text style={[typography.display, styles.title]}>Now</Text>
+          </View>
+          <CrewAccountButton />
         </View>
 
         <Button
@@ -89,7 +93,6 @@ export default function NowScreen() {
           </>
         )}
 
-        <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
         {isMockMode ? <MockPhaseSwitcher /> : null}
       </ScrollView>
     </SafeAreaView>
@@ -99,6 +102,7 @@ export default function NowScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
-  header: { gap: spacing.xs },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { gap: spacing.xs, flexShrink: 1 },
   title: { color: colors.primary },
 });

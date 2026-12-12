@@ -2,6 +2,7 @@ import { router, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect, useRef } from 'react';
 
+import { CrewAccountButton } from '@/features/crew/components/CrewAccountButton';
 import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
@@ -63,6 +64,7 @@ export default function CrewLayout() {
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textDim,
           tabBarLabelStyle: typography.caption,
+          headerRight: () => <CrewAccountButton />,
         }}
       >
         {screens.map((name) => {
