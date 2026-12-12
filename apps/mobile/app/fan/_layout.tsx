@@ -2,6 +2,7 @@ import { Tabs, router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ReminderToast } from '../../src/features/fan/components/ReminderToast';
 import { useEventPhase } from '../../src/lib/phase';
 import { colors, minTouch, radius, spacing, typography, withAlpha } from '../../src/theme';
 
@@ -68,6 +69,8 @@ export default function FanLayout() {
         <Tabs.Screen name="activations/[id]" options={hidden} />
         <Tabs.Screen name="recap/[day]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
       </Tabs>
+
+      <ReminderToast bottom={TAB_BAR_HEIGHT + insets.bottom + spacing.lg + 8} />
 
       {showAsk ? (
         <Pressable
