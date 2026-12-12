@@ -1,6 +1,19 @@
-// TODO (Rares)
-import { Slot } from 'expo-router';
+import { Stack } from 'expo-router';
 
-export default function Layout() {
-  return <Slot />;
+import { tempColors } from '@/features/crew/components/tempTheme';
+
+export default function AuthLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: tempColors.background },
+        headerTintColor: tempColors.text,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: tempColors.background },
+      }}
+    >
+      <Stack.Screen name="login" options={{ title: 'Crew sign in' }} />
+      <Stack.Screen name="join" options={{ title: 'Join with a code' }} />
+    </Stack>
+  );
 }
