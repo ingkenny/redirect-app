@@ -5,7 +5,7 @@ import { EVENT_SLUG, isMockMode } from '../../../lib/api';
 import { sessionKeys } from '../../../lib/query-keys';
 
 /**
- * Demo only (mock mode): cycles live -> exit -> cleanup -> ended in the cached event,
+ * Demo only (mock mode): cycles live -> cleanup -> ended in the cached event,
  * which is where useEventPhase() reads from. Returns undefined outside mock mode.
  */
 export function useDemoPhaseCycle(): (() => void) | undefined {
@@ -13,8 +13,9 @@ export function useDemoPhaseCycle(): (() => void) | undefined {
   const cycle = useCallback(() => {
     queryClient.setQueryData<FestivalEvent>(sessionKeys.event(EVENT_SLUG), (prev) => {
       if (!prev) return prev;
-      const i = EVENT_PHASES.indexOf(prev.phase);
-      return { ...prev, phase: EVENT_PHASES[(i + 1) % EVENT_PHASES.length]! };
+      const phases: readonly EventPhase[] = EVENT_PHASES.filter((p) => p !== 'exit');
+      const i = phases.indexOf(prev.phase);
+      return { ...prev, phase: phases[(i + 1) % phases.length]! };
     });
   }, [queryClient]);
   return isMockMode ? cycle : undefined;

@@ -23,13 +23,11 @@ const hidden = { href: null } as const;
 export default function FanLayout() {
   const insets = useSafeAreaInsets();
   const phase = useEventPhase();
-  const leaving = phase === 'exit';
   const ended = phase === 'ended';
 
   // Jump to the phase's main tab when the organizer switches phase (and on open).
   useEffect(() => {
-    if (phase === 'exit') router.navigate('/fan/leaving');
-    else if (phase === 'ended') router.navigate('/fan/recap');
+    if (phase === 'ended') router.navigate('/fan/recap');
   }, [phase]);
 
   return (
@@ -49,11 +47,8 @@ export default function FanLayout() {
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >
-        {/* Declared first so they become the first tab when their phase is on. */}
-        <Tabs.Screen
-          name="leaving"
-          options={leaving ? { title: 'Leaving', tabBarIcon: icon('🚪'), tabBarBadge: '!', tabBarBadgeStyle: { backgroundColor: colors.accent } } : hidden}
-        />
+        {/* Leaving is reached from the map and news, never a tab. */}
+        <Tabs.Screen name="leaving" options={hidden} />
         <Tabs.Screen
           name="recap/index"
           options={ended ? { title: 'Last night', tabBarIcon: icon('🌙') } : { ...hidden, tabBarStyle: { display: 'none' } }}
