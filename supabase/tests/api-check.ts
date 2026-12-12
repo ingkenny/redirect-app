@@ -364,7 +364,37 @@ async function transport() {
   check('mock', 'same update rules', `${m1.status}${m1.delay_min}${m2.status}${m2.delay_min}${m3.status}${m3.delay_min}` === 'delayed5cancelled5on_time0');
 }
 
+async function activations() {
+  const org = await as('organizer@redirect.demo');
+  const staff = await as('staff@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+  const list = await fan.activations.listActivations(EVENT);
+  check('fan', 'activations like the mock', list.length > 0 && ids(list) === ids(await mock.activations.listActivations(EVENT)), list.length);
+  check('fan', 'sorted by start', list.every((a, i) => i === 0 || list[i - 1]!.starts_at <= a.starts_at));
+  const a = list[0]!;
+  const other = a.queue_level === 'high' ? 'low' : 'high';
+  const received: string[] = [];
+  const stop = fan.activations.subscribeToActivations(EVENT, (x) => received.push(`${x.id}:${x.queue_level}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('fan', 'cannot update the queue', (await errorCode(fan.activations.updateQueueLevel(a.id, other))) === 'forbidden');
+  check('staff', 'unknown level', (await errorCode(staff.activations.updateQueueLevel(a.id, 'huge' as never))) === 'invalid_input');
+  const updated = await staff.activations.updateQueueLevel(a.id, other);
+  check('staff', 'updates the queue', updated.queue_level === other && updated.title === a.title);
+  // The trigger from 0011: crew may change queue_level only.
+  const raw = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await raw.auth.signInWithPassword({ email: 'staff@redirect.demo', password: 'echofields2026' });
+  const { error: titleError } = await raw.from('activations').update({ title: 'Hacked' }).eq('id', a.id);
+  check('staff', 'cannot change the title', titleError?.code === '42501', titleError?.code);
+  const back = await org.activations.updateQueueLevel(a.id, a.queue_level);
+  check('organizer', 'restored', back.queue_level === a.queue_level);
+  check('organizer', 'unknown activation', (await errorCode(org.activations.updateQueueLevel('00000000-0000-4000-800b-000000000999', 'low'))) === 'forbidden');
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live queue updates', received.includes(`${a.id}:${other}`) && received.includes(`${a.id}:${a.queue_level}`), received);
+}
 async function main() {
+  await activations();
   await transport();
   await map();
   await crew();
