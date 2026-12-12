@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQueryClient } from '@tanstack/react-query';
+import type { Artist, Performance } from '@redirect/shared';
 import { api } from '../../../lib/api';
+import { cancelSetReminder, ensurePermission, scheduleSetReminder, showReminderHint } from '../notifications';
+import type { VenueData } from './useVenue';
 import { useFanEventId } from './useFanEventId';
 
 // Favorite performance ids, saved on the device (AsyncStorage) and shared by every screen.
@@ -65,6 +69,7 @@ export function useFavorites(): UseFavoritesResult {
   const isLoaded = useSyncExternalStore(subscribe, () => loaded);
 
   const eventId = useFanEventId();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     void load();
@@ -73,15 +78,36 @@ export function useFavorites(): UseFavoritesResult {
 
   const isFavorite = useCallback((id: string) => current.has(id), [current]);
 
-  const toggle = useCallback((id: string) => {
-    const next = new Set(ids);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    ids = next;
-    notify();
-    void save();
-    api.lineup.toggleFavorite(id).catch(() => {});
-  }, []);
+  const toggle = useCallback(
+    (id: string) => {
+      const next = new Set(ids);
+      const adding = !next.has(id);
+      if (adding) next.add(id);
+      else next.delete(id);
+      ids = next;
+      notify();
+      void save();
+      api.lineup.toggleFavorite(id).catch(() => {});
+
+      if (!adding) {
+        void cancelSetReminder(id);
+        return;
+      }
+      // Local reminder (best effort: a denied permission changes nothing else).
+      const perf = queryClient.getQueryData<Performance[]>(['fan', 'lineup', eventId])?.find((p) => p.id === id);
+      if (!perf) {
+        void ensurePermission();
+        return;
+      }
+      const artist = queryClient.getQueryData<Artist[]>(['fan', 'artists', eventId])?.find((a) => a.id === perf.artist_id);
+      const stage = queryClient.getQueryData<VenueData>(['fan', 'venue', eventId])?.pois.find((p) => p.id === perf.stage_poi_id);
+      void ensurePermission().then(async () => {
+        await scheduleSetReminder(perf, artist?.name ?? 'Your set', stage?.name ?? 'Stage');
+        showReminderHint();
+      });
+    },
+    [queryClient, eventId],
+  );
 
   return { ids: current, isLoaded, isFavorite, toggle };
 }

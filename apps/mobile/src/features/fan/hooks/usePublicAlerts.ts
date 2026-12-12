@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Alert } from '@redirect/shared';
 import { api, isMockMode } from '../../../lib/api';
 import { FAN_FEED_INTERVAL_MS, buildFanMockAlerts, fanAlertFeed } from '../mocks/alerts';
+import { notifyAlert } from '../notifications';
 import { useFanEventId } from './useFanEventId';
 
 /**
@@ -25,7 +26,9 @@ export function usePublicAlerts() {
   useEffect(() => {
     if (!eventId) return;
     const add = (alert: Alert) => {
-      if (alert.audience.is_public) setIncoming((prev) => [alert, ...prev.filter((x) => x.id !== alert.id)]);
+      if (!alert.audience.is_public) return;
+      void notifyAlert(alert);
+      setIncoming((prev) => [alert, ...prev.filter((x) => x.id !== alert.id)]);
     };
     const unsubscribe = api.alerts.subscribeToAlerts(eventId, add, { publicOnly: true });
 
