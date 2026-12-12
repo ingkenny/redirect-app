@@ -505,7 +505,11 @@ async function admin() {
   // Overview.
   const overview = await a.getLiveOverview(EVENT);
   const expected = await mock.getLiveOverview(EVENT);
-  check('organizer', 'live overview like the mock', JSON.stringify(overview) === JSON.stringify(expected), { overview, expected });
+  // Seed alerts age out of the last hour as time passes since the reseed, so count those from the real list.
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const lastHour = (await org.alerts.listAlerts(EVENT)).filter((x) => Date.parse(x.created_at) > hourAgo).length;
+  check('organizer', 'live overview like the mock', JSON.stringify({ ...overview, alerts_last_hour: 0 }) === JSON.stringify({ ...expected, alerts_last_hour: 0 }), { overview, expected });
+  check('organizer', 'alerts in the last hour', overview.alerts_last_hour === lastHour, `${overview.alerts_last_hour}/${lastHour}`);
   check('lead', 'no overview', (await errorCode(lead.admin.getLiveOverview(EVENT))) === 'forbidden');
 }
 async function main() {
