@@ -3,13 +3,32 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 const control =
   'w-full rounded-xl border-[1.5px] border-line bg-night/70 px-3.5 text-sm text-ink placeholder:text-dim/70 focus:border-neon focus:outline-none focus:ring-2 focus:ring-neon/25 disabled:opacity-50';
 
-export function Field({ label, hint, error, children, className = '' }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+/**
+ * Label + control + hint/error. Use `group` when the content is several buttons
+ * (a <label> would forward stray clicks to its first button).
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+  className = '',
+  group = false,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  error?: string | null;
+  children: ReactNode;
+  className?: string;
+  group?: boolean;
+}) {
+  const Tag = group ? 'div' : 'label';
   return (
-    <label className={`block space-y-1.5 ${className}`}>
-      <span className="text-xs font-bold tracking-wider text-muted uppercase">{label}</span>
+    <Tag className={`block space-y-1.5 ${className}`} {...(group ? { role: 'group' } : {})}>
+      <span className="block text-xs font-bold tracking-wider text-muted uppercase">{label}</span>
       {children}
       {error ? <span className="block text-xs text-bad">{error}</span> : hint ? <span className="block text-xs text-dim">{hint}</span> : null}
-    </label>
+    </Tag>
   );
 }
 

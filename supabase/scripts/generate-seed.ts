@@ -127,7 +127,7 @@ const sql = [
     'assigned_team_id', 'ai_suggestion', 'created_at',
   ]),
   insert('public.alerts', buildMockAlerts(BASE) as unknown as Row[], ['id', 'event_id', 'author_id', 'title', 'body', 'priority', 'audience', 'created_at']),
-  insert('public.artists', mockArtists as unknown as Row[], ['id', 'event_id', 'name', 'genre', 'image_url', 'bio']),
+  insert('public.artists', mockArtists as unknown as Row[], ['id', 'event_id', 'name', 'genre', 'image_url', 'bio', 'spotify_url', 'youtube_url']),
   insert(
     'public.performances',
     buildMockPerformances(BASE).map((p) => ({ ...p, status: clockStatus(p) })) as unknown as Row[],

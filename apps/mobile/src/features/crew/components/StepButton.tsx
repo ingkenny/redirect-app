@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepLabel: { color: colors.text, fontSize: 48, lineHeight: 56 },
+  stepLabel: { color: colors.text, fontSize: 48, lineHeight: 60 },
 });

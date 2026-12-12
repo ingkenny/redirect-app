@@ -186,6 +186,7 @@ export function mockAdmin(store: MockStore = mockStore): AdminApi {
       build: (d, existing): Artist => ({
         id: existing?.id ?? newMockId(), event_id: d.event_id, name: d.name, genre: d.genre ?? null,
         image_url: d.image_url ?? null, bio: d.bio ?? null,
+        spotify_url: d.spotify_url ?? null, youtube_url: d.youtube_url ?? null,
       }),
     }),
 

@@ -30,6 +30,8 @@ export const artistInputSchema = z.object({
   genre: z.string().max(60).nullable().optional(),
   image_url: z.string().nullable().optional(),
   bio: z.string().max(1000).nullable().optional(),
+  spotify_url: z.string().url().nullable().optional(),
+  youtube_url: z.string().url().nullable().optional(),
 });
 export type ArtistInput = z.input<typeof artistInputSchema>;
 

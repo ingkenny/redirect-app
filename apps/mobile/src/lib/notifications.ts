@@ -23,6 +23,14 @@ function toPendingTap(response: Notifications.NotificationResponse | null): Pend
 }
 
 /**
+ * True when the app was opened from a notification that carries a url (pending or already routed).
+ * Screens that redirect on launch must let that url win.
+ */
+export function openedFromNotification(): boolean {
+  return handled.size > 0 || toPendingTap(Notifications.getLastNotificationResponse()) !== null;
+}
+
+/**
  * Opens `data.url` (e.g. /crew/alerts, /fan/news) when a notification is tapped.
  * Also handles the tap that cold-started the app, once, after the session has loaded
  * and the role redirect has settled. Call once in the root layout.

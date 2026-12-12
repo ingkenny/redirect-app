@@ -212,8 +212,8 @@ export function VenueCanvas({
 
         {marker && (
           <g transform={`translate(${marker.x * MAP_W} ${marker.y * MAP_H})`} pointerEvents="none">
-            <circle r={22} fill="#FF5A6E" className="pulse-ring" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-            <circle r={14} fill="#FF5A6E" stroke="#FFFFFF" strokeWidth={4} />
+            <circle r={44} fill="#FF5A6E" className="pulse-ring" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+            <circle r={28} fill="#FF5A6E" stroke="#FFFFFF" strokeWidth={7} />
           </g>
         )}
 
