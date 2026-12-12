@@ -109,9 +109,9 @@ export default function ExitsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Exit phase"
+        eyebrow="All night"
         title="Exits"
-        subtitle="Live queues at every gate. Fans see the same numbers and the recommended exit in their app."
+        subtitle="People leave at different times, so the gates run all through Live. Fans see the same queues and the recommended exit."
         actions={
           <div className="flex gap-6 text-right">
             <BigStat value={`${open.length}/${exits.length}`} label="gates open" color="#39FF14" />

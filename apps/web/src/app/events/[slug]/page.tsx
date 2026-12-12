@@ -14,7 +14,7 @@ import { CheckinTable } from '@/components/live/CheckinTable';
 import { IncidentFeed } from '@/components/live/IncidentFeed';
 import { LiveMap } from '@/components/live/LiveMap';
 
-// Live ops: the screen on the projector. Headline numbers, exits (exit phase),
+// Live ops: the screen on the projector. Headline numbers, exit gates (all night),
 // venue map with coverage and crowd, open incidents, check-ins. All live.
 export default function LiveOpsPage() {
   const { event } = useEvent();
@@ -54,19 +54,18 @@ export default function LiveOpsPage() {
         <StatTile label="Alerts last hour" icon={<BellRing className="size-4" />} value={o?.alerts_last_hour ?? 0} sub="sent to crew and fans" color="#FF2BD6" />
       </div>
 
-      {event.phase === 'exit' && (
-        <Card>
-          <CardHeader title="Exit gates" subtitle="Live queues reported by the staff at each gate" icon={<DoorOpen className="size-4" />} />
-          <div className="px-5 pb-5">
-            <ExitsPanel />
-          </div>
-        </Card>
-      )}
-
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <LiveMap />
         <IncidentFeed />
       </div>
+
+      {/* People leave at different times, so the gates are watched all through Live. */}
+      <Card>
+        <CardHeader title="Exit gates" subtitle="Live queues reported by the staff at each gate" icon={<DoorOpen className="size-4" />} />
+        <div className="px-5 pb-5">
+          <ExitsPanel />
+        </div>
+      </Card>
 
       <CheckinTable />
     </div>
