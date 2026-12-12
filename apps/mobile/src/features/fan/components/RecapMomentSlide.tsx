@@ -6,7 +6,7 @@ import type { RecapSlideDetail } from '@redirect/shared';
 import { StageTag } from '../../../components/StageTag';
 import { colors, spacing, typography } from '../../../theme';
 
-/** Full-bleed photo, time + stage, AI caption over a bottom gradient. */
+/** Full-bleed photo, time + stage, caption over a bottom gradient. */
 export function RecapMomentSlide({ detail }: { detail: RecapSlideDetail }) {
   const { slide, moment, artist, stage } = detail;
   return (

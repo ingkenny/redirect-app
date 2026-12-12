@@ -1,4 +1,4 @@
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { format } from 'date-fns';
@@ -50,18 +50,6 @@ export default function ArtistScreen() {
           {artist.genre ? <Overline>{artist.genre}</Overline> : null}
           <Text style={[typography.display, { color: colors.text }]}>{artist.name.toUpperCase()}</Text>
           {artist.bio ? <Text style={[typography.body, { color: colors.textMuted }]}>{artist.bio}</Text> : null}
-
-          <Button
-            title="Listen on Spotify"
-            size="lg"
-            onPress={() => void Linking.openURL(`https://open.spotify.com/search/${encodeURIComponent(artist.name)}`)}
-          />
-          <Button
-            title="YouTube Music"
-            size="lg"
-            variant="secondary"
-            onPress={() => void Linking.openURL(`https://music.youtube.com/search?q=${encodeURIComponent(artist.name)}`)}
-          />
 
           <Overline style={styles.section}>{sets.length === 1 ? 'Set' : 'Sets'}</Overline>
           {sets.length === 0 ? (
