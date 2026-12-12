@@ -35,7 +35,9 @@
           "color": "#7C5CFF",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "expo-font",
+      "expo-splash-screen"
     ],
     "ios": {
       "supportsTablet": true
