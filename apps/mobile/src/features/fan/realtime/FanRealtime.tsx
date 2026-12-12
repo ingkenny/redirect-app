@@ -35,16 +35,24 @@ export function FanRealtime() {
       qc.setQueryData<Alert[]>(alertKey, (prev) => (prev ? [alert, ...prev.filter((x) => x.id !== alert.id)] : prev));
     };
 
+    if (__DEV__) console.log('[fan] realtime subscribe', eventId);
     const unsubs: (() => void)[] = [
       api.lineup.subscribeToPerformances(eventId, (p: Performance) =>
         qc.setQueryData<Performance[]>(perfKey, (prev) => (prev ? prev.map((x) => (x.id === p.id ? p : x)) : prev)),
       ),
       api.activations.subscribeToActivations(eventId, patchAct),
-      api.exits.subscribeToExits(eventId, (gate: GateStatus) =>
-        qc.setQueryData<ExitWithStatus[]>(exitKey, (prev) =>
-          prev?.map((e) => (e.poi.id === gate.poi_id ? { ...e, gate } : e)),
-        ),
-      ),
+      api.exits.subscribeToExits(eventId, (gate: GateStatus) => {
+        if (__DEV__) console.log('[fan] gate event', gate.poi_id, gate.is_open, gate.queue_level);
+        const prev = qc.getQueryData<ExitWithStatus[]>(exitKey);
+        if (!prev || !prev.some((e) => e.poi.id === gate.poi_id)) {
+          void qc.invalidateQueries({ queryKey: exitKey });
+          return;
+        }
+        qc.setQueryData<ExitWithStatus[]>(
+          exitKey,
+          prev.map((e) => (e.poi.id === gate.poi_id ? { ...e, gate: { ...e.gate, ...gate } } : e)),
+        );
+      }),
       api.alerts.subscribeToAlerts(eventId, addAlert, { publicOnly: true }),
     ];
 
