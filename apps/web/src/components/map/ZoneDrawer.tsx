@@ -104,7 +104,7 @@ export function ZoneDrawer({
         <SwatchPicker value={draft.color} onChange={(c) => set('color', c)} />
       </Field>
 
-      <Field label="Area weight" error={errors.area_weight} hint="Relative size. The AI cleanup plan sends more volunteers to bigger zones.">
+      <Field label="Area weight" error={errors.area_weight} hint="Relative size of the zone (1 = average). Bigger zones need more people at cleanup.">
         <Input type="number" min={0.1} step={0.1} value={draft.area_weight} onChange={(e) => set('area_weight', e.target.value)} className="max-w-32" />
       </Field>
 

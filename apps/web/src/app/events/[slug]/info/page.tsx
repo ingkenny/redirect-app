@@ -79,7 +79,7 @@ export default function InfoPageAdmin() {
       <PageHeader
         eyebrow="Fans & crew"
         title="Info"
-        subtitle="Rules, FAQ, radio channels and who to call. The apps keep a copy offline, and the AI assistant answers from it."
+        subtitle="Rules, FAQ, radio channels and who to call. The crew and fan apps keep a copy for offline use."
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-5">
