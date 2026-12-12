@@ -1,7 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { AuthUser, Membership, Unsubscribe } from '../types/domain';
 import { mockAccounts } from '../mocks/crew';
-import { delay, mockStore, setMockUser, type MockStore } from '../mocks/store';
+import { delay, listen, mockStore, setMockUser, type MockStore } from '../mocks/store';
 import { RedirectApiError, toApiError } from './errors';
 
 export interface AuthApi {
@@ -18,6 +18,8 @@ export interface AuthApi {
   joinEvent(code: string): Promise<Membership>;
   /** null means the user is not crew in this event (e.g. a festival-goer). */
   getMyMembership(eventId: string): Promise<Membership | null>;
+  /** Saves the Expo push token on the signed-in user's profile (crew and fans). */
+  savePushToken(token: string | null): Promise<void>;
 }
 
 function toAuthUser(user: User): AuthUser {
@@ -88,6 +90,12 @@ export function realAuth(client: SupabaseClient): AuthApi {
       if (error) throw toApiError(error, 'Could not load your role');
       return (data as Membership | null) ?? null;
     },
+
+    async savePushToken(token) {
+      const userId = await requireUserId();
+      const { error } = await client.from('profiles').update({ push_token: token }).eq('id', userId);
+      if (error) throw toApiError(error, 'Could not save the notification token');
+    },
   };
 }
 
@@ -125,10 +133,7 @@ export function mockAuth(store: MockStore = mockStore): AuthApi {
     },
 
     onAuthStateChange(callback) {
-      store.authListeners.add(callback);
-      return () => {
-        store.authListeners.delete(callback);
-      };
+      return listen(store, 'auth', callback);
     },
 
     async joinEvent(code) {
@@ -156,6 +161,11 @@ export function mockAuth(store: MockStore = mockStore): AuthApi {
       await delay();
       const user = requireUser();
       return store.memberships.find((m) => m.event_id === eventId && m.user_id === user.id) ?? null;
+    },
+
+    async savePushToken(token) {
+      const user = requireUser();
+      store.profiles = store.profiles.map((p) => (p.id === user.id ? { ...p, push_token: token } : p));
     },
   };
 }

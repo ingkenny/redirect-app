@@ -206,6 +206,8 @@ export interface Incident {
   category: IncidentCategory;
   description: string;
   photo_path: string | null;
+  /** Computed by the api (signed URL), not a column. */
+  photo_url: string | null;
   x: number | null;
   y: number | null;
   /** null until someone (or the AI triage, once accepted) sets it */
@@ -326,6 +328,9 @@ export interface CleanupAssignment {
   checklist_state: Record<string, boolean>;
   before_photo_path: string | null;
   after_photo_path: string | null;
+  /** Computed by the api (signed URLs), not columns. */
+  before_photo_url: string | null;
+  after_photo_url: string | null;
   status: CleanupStatus;
   done_at: string | null;
 }
@@ -362,6 +367,8 @@ export interface Moment {
   event_id: string;
   performance_id: string | null;
   photo_path: string;
+  /** Computed by the api, not a column. */
+  photo_url: string;
   caption: string | null;
   taken_at: string;
   is_highlight: boolean;
@@ -406,4 +413,51 @@ export interface LiveOverview {
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+}
+
+// ---------- Api-level helper types (not tables) ----------
+
+/**
+ * A file to upload. React Native: `{ uri, mimeType }` from expo-image-picker.
+ * Web: a File / Blob from an <input type="file">.
+ */
+export type UploadFile = Blob | { uri: string; mimeType?: string | null };
+
+/** An exit ranked for a festival-goer at a given spot. */
+export interface RankedExit extends ExitWithStatus {
+  walk_min: number;
+  /** wait_min + walk_min; null when the gate is closed */
+  total_min: number | null;
+}
+
+export interface ShiftBriefing {
+  shift_id: string;
+  text: string;
+  generated_at: string;
+}
+
+/** A crew member with their profile, for pickers and team views. */
+export interface CrewMember {
+  membership: Membership;
+  profile: PersonContact;
+}
+
+/** One slide of a published recap, with everything needed to render it. */
+export interface RecapSlideDetail {
+  slide: RecapSlide;
+  moment: Moment;
+  performance: Performance | null;
+  artist: Artist | null;
+  stage: Poi | null;
+}
+
+export interface PublishedRecap {
+  recap: Recap;
+  slides: RecapSlideDetail[];
+}
+
+/** Emitted by cleanup.subscribeToCleanup; refetch what you show. */
+export interface CleanupChange {
+  table: 'cleanup_zones' | 'cleanup_assignments';
+  id: string;
 }
