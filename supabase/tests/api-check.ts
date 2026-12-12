@@ -425,7 +425,91 @@ async function info() {
   check('fan', 'no crew pages', (await errorCode(fan.info.listInfoPages(EVENT, 'crew'))) === 'forbidden');
   check('fan', 'no crew contacts', (await errorCode(fan.info.listContacts(EVENT, 'crew'))) === 'forbidden');
 }
+async function admin() {
+  const ENTRANCE = '00000000-0000-4000-8003-000000000001';
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const vol = await as('volunteer@redirect.demo');
+  const fan = await as(null);
+  const mock = (await mockAs('organizer@redirect.demo')).admin;
+  const a = org.admin;
+  // Every list matches the mock (the seed comes from the mocks).
+  const keysOf = (items: object[], key: (x: any) => string) => items.map(key).sort().join();
+  const byId = (x: { id: string }) => x.id;
+  const tables = ['teams', 'shifts', 'tasks', 'artists', 'performances', 'activations', 'infoPages', 'contacts', 'cleanupZones', 'cleanupAssignments'] as const;
+  for (const t of tables) {
+    const real = await a[t].list(EVENT);
+    const expected = await mock[t].list(EVENT);
+    check('organizer', `admin.${t}.list like the mock`, real.length > 0 && keysOf(real, byId) === keysOf(expected, byId), `${real.length}/${expected.length}`);
+  }
+  const codes = await a.inviteCodes.list(EVENT);
+  check('organizer', 'admin.inviteCodes.list like the mock', codes.length > 0 && keysOf(codes, (c) => c.code) === keysOf(await mock.inviteCodes.list(EVENT), (c) => c.code));
+  const asg = await a.assignments.list(EVENT);
+  const asgKey = (x: { shift_id: string; user_id: string }) => `${x.shift_id}:${x.user_id}`;
+  check('organizer', 'admin.assignments.list like the mock', asg.length > 0 && keysOf(asg, asgKey) === keysOf(await mock.assignments.list(EVENT), asgKey));
+  check('organizer', 'cleanup assignments have photo urls', (await a.cleanupAssignments.list(EVENT)).every((x) => !x.after_photo_path || !!x.after_photo_url));
+  // Only organizers.
+  check('lead', 'cannot list teams', (await errorCode(lead.admin.teams.list(EVENT))) === 'forbidden');
+  check('fan', 'cannot list invite codes', (await errorCode(fan.admin.inviteCodes.list(EVENT))) === 'forbidden');
+  const shift = (await a.shifts.list(EVENT))[0]!;
+  check('lead', 'cannot create a shift here', (await errorCode(lead.admin.shifts.upsert({ ...shift, id: undefined, title: 'Lead test' }))) === 'forbidden');
+  // Members: organizer and lead.
+  const members = await lead.admin.listMembers(EVENT);
+  check('lead', 'lists members like the mock', members.length > 0 && keysOf(members, (m) => m.membership.user_id) === keysOf(await mock.listMembers(EVENT), (m) => m.membership.user_id) && members.every((m) => m.profile.display_name));
+  check('volunteer', 'cannot list members', (await errorCode(vol.admin.listMembers(EVENT))) === 'forbidden');
+  // Create, update, remove.
+  const team = await a.teams.upsert({ event_id: EVENT, name: 'Test team', lead_id: members[0]!.profile.id });
+  check('organizer', 'creates a team', !!team.id && team.color === '#6A2BD9' && team.lead_id === members[0]!.profile.id);
+  const renamed = await a.teams.upsert({ id: team.id, event_id: EVENT, name: 'Test team 2', color: '#000000' });
+  check('organizer', 'updates it (missing lead = null, like the mock)', renamed.name === 'Test team 2' && renamed.lead_id === null);
+  check('organizer', 'bad team for a shift', (await errorCode(a.shifts.upsert({ ...shift, id: undefined, team_id: '00000000-0000-4000-8003-000000000999' }))) === 'invalid_input');
+  check('organizer', 'shift ends before it starts', (await errorCode(a.shifts.upsert({ ...shift, id: undefined, ends_at: shift.starts_at }))) === 'invalid_input');
+  const newShift = await a.shifts.upsert({ ...shift, id: undefined, team_id: team.id, title: 'Test shift' });
+  const vUser = members.find((m) => m.membership.role === 'volunteer')!.profile.id;
+  const as1 = await a.assignments.upsert({ shift_id: newShift.id, user_id: vUser });
+  const as2 = await a.assignments.upsert({ shift_id: newShift.id, user_id: vUser });
+  check('organizer', 'assigns (twice = same row)', as1.checked_in_at === null && as2.user_id === vUser);
+  const task = await a.tasks.upsert({ event_id: EVENT, team_id: team.id, assignee_id: vUser, title: 'Test task' });
+  check('organizer', 'creates a task with defaults', task.status === 'todo' && task.priority === 'normal' && task.due_at === null);
+  const generated = await a.inviteCodes.upsert({ event_id: EVENT, role: 'volunteer', team_id: team.id });
+  check('organizer', 'generates an invite code', /^ECHO-[A-Z0-9]{4}$/.test(generated.code) && generated.used_count === 0, generated.code);
+  const named = await a.inviteCodes.upsert({ code: 'test-code1', event_id: EVENT, role: 'staff', max_uses: 5 });
+  const named2 = await a.inviteCodes.upsert({ code: 'TEST-CODE1', event_id: EVENT, role: 'staff', max_uses: 9 });
+  check('organizer', 'named code: created, then updated', named.code === 'TEST-CODE1' && named2.max_uses === 9);
+  const zone = (await a.cleanupZones.list(EVENT))[0]!;
+  const ca = await a.cleanupAssignments.upsert({ cleanup_zone_id: zone.id, user_id: members.find((m) => m.membership.role === 'organizer')!.profile.id });
+  check('organizer', 'assigns cleanup', ca.status === 'todo' && ca.before_photo_url === null);
+  check('organizer', 'unknown update', (await errorCode(a.contacts.upsert({ id: '00000000-0000-4000-800c-000000000999', event_id: EVENT, name: 'X', role_label: 'Y', phone: '123', audience: 'public' }))) === 'not_found');
+  await a.cleanupAssignments.remove(ca.id);
+  await a.inviteCodes.remove(generated.code);
+  await a.inviteCodes.remove(named.code);
+  await a.tasks.remove(task.id);
+  await a.assignments.remove({ shift_id: newShift.id, user_id: vUser });
+  await a.shifts.remove(newShift.id);
+  await a.teams.remove(team.id);
+  await a.teams.remove(team.id); // already gone: no-op
+  check('organizer', 'removed everything', !(await a.teams.list(EVENT)).some((t) => t.id === team.id) && !(await a.inviteCodes.list(EVENT)).some((c) => c.code === named.code || c.code === generated.code) && !(await a.tasks.list(EVENT)).some((t) => t.id === task.id));
+  check('lead', 'cannot remove a team', (await errorCode(lead.admin.teams.remove(ENTRANCE))) === 'forbidden');
+  // Phase.
+  const event = await fan.events.getEvent('echo-fields-2026');
+  const phases: string[] = [];
+  const stop = fan.events.subscribeToPhase(EVENT, (p) => phases.push(p));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('lead', 'cannot change the phase', (await errorCode(lead.admin.setEventPhase(EVENT, 'exit'))) === 'forbidden');
+  check('organizer', 'unknown phase', (await errorCode(a.setEventPhase(EVENT, 'party' as never))) === 'invalid_input');
+  check('organizer', 'sets the phase', (await a.setEventPhase(EVENT, 'exit')).phase === 'exit');
+  check('organizer', 'puts it back', (await a.setEventPhase(EVENT, event.phase)).phase === event.phase);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'sees the phase live', phases.includes('exit'), phases);
+  // Overview.
+  const overview = await a.getLiveOverview(EVENT);
+  const expected = await mock.getLiveOverview(EVENT);
+  check('organizer', 'live overview like the mock', JSON.stringify(overview) === JSON.stringify(expected), { overview, expected });
+  check('lead', 'no overview', (await errorCode(lead.admin.getLiveOverview(EVENT))) === 'forbidden');
+}
 async function main() {
+  await admin();
   await info();
   await activations();
   await transport();
