@@ -623,7 +623,66 @@ async function cleanup() {
   const delPhoto = await orgRaw.storage.from('cleanup-photos').remove([withPhoto.after_photo_path!]);
   check('organizer', 'cleanup restored', resetA.data?.length === 1 && resetZ.data?.[0]?.status === mine.cleanup_zone.status && delPhoto.data?.length === 1, resetA.error?.message ?? resetZ.error?.message ?? delPhoto.error?.message);
 }
+async function recap() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+  const raw = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await raw.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const published = await fan.recap.listPublishedRecaps(EVENT);
+  check('fan', 'published recaps like the mock', published.length > 0 && ids(published) === ids(await mock.recap.listPublishedRecaps(EVENT)), published.length);
+  const r = published[0]!;
+  const full = await fan.recap.getPublishedRecap(EVENT, r.day);
+  const mockFull = await mock.recap.getPublishedRecap(EVENT, (await mock.recap.listPublishedRecaps(EVENT))[0]!.day);
+  const slideKey = (p: typeof full) => p?.slides.map((s) => `${s.moment.id}:${s.artist?.name ?? '-'}:${s.stage?.name ?? '-'}`).join();
+  check('fan', 'slides like the mock (artist, stage)', !!full && full.slides.length > 0 && slideKey(full) === slideKey(mockFull), full?.slides.length);
+  check('fan', 'slide photos are URLs', !!full?.slides.every((s) => /^https?:\/\//.test(s.moment.photo_url)));
+  check('fan', 'no recap on another day', (await fan.recap.getPublishedRecap(EVENT, '2001-01-01')) === null);
+  const stats = await fan.recap.getMyRecapStats(EVENT, r.day);
+  const mockFan = createRedirectApi({ mock: true });
+  await mockFan.auth.signInAnonymously();
+  const mockStats = await mockFan.recap.getMyRecapStats(EVENT, (await mock.recap.listPublishedRecaps(EVENT))[0]!.day);
+  await mock.auth.signIn('organizer@redirect.demo', 'x'); // the mock store is shared: back to the organizer
+  check('fan', 'my stats like the mock', stats.favorites_total === 0 && stats.most_visited_stage === mockStats.most_visited_stage && stats.hours_at_festival >= 0, { stats, mockStats });
+  // Organizer side.
+  const recaps = await org.recap.listRecaps(EVENT);
+  check('organizer', 'all recaps like the mock', ids(recaps) === ids(await mock.recap.listRecaps(EVENT)));
+  const moments = await org.recap.listMoments(EVENT);
+  check('organizer', 'moments like the mock (by sort)', moments.length > 0 && moments.map((m) => m.id).join() === (await mock.recap.listMoments(EVENT)).map((m) => m.id).join(), moments.length);
+  check('fan', 'no moments list', (await errorCode(fan.recap.listMoments(EVENT))) === 'forbidden');
+  check('lead', 'cannot edit a recap', (await errorCode(lead.recap.updateRecap(r.id, { title: 'x' }))) === 'forbidden');
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const added = await org.recap.uploadMoment(EVENT, { taken_at: new Date().toISOString(), is_highlight: true, sort: 99, performance_id: full!.slides[0]!.moment.performance_id }, new Blob([png], { type: 'image/png' }));
+  const photo = await fetch(added.photo_url);
+  check('organizer', 'uploads a moment (public URL works)', added.photo_path.startsWith(EVENT) && photo.status === 200, photo.status);
+  const edited = await org.recap.updateMoment(added.id, { caption: 'API check' });
+  check('organizer', 'caption edit keeps highlight and sort', edited.caption === 'API check' && edited.is_highlight && edited.sort === 99);
+  const withSlide = await org.recap.updateRecap(r.id, { slides: [...r.slides, { moment_id: added.id, ai_caption: 'API check' }] });
+  check('organizer', 'adds a slide', withSlide.slides.length === r.slides.length + 1);
+  check('fan', 'sees the new slide', (await fan.recap.getPublishedRecap(EVENT, r.day))?.slides.some((s) => s.moment.id === added.id) === true);
+  await org.recap.deleteMoment(added.id);
+  const after = (await org.recap.listRecaps(EVENT)).find((x) => x.id === r.id)!;
+  const gone = await raw.storage.from('moments').list(EVENT, { search: added.photo_path.split('/')[1] });
+  check('organizer', 'delete removes slide, row and file', after.slides.length === r.slides.length && !(await org.recap.listMoments(EVENT)).some((m) => m.id === added.id) && gone.data?.length === 0);
+  const renamed = await org.recap.updateRecap(r.id, { title: 'API check title' });
+  await org.recap.updateRecap(r.id, { title: r.title });
+  check('organizer', 'edits the title (restored)', renamed.title === 'API check title');
+  // Publishing a new draft (another day): needs slides, then notifies once.
+  const { data: draft } = await raw.from('recaps').insert({ event_id: EVENT, day: '2001-01-02', title: 'API check draft' }).select('id').single();
+  check('organizer', 'cannot publish without slides', (await errorCode(org.recap.publishRecap(draft!.id))) === 'invalid_input');
+  check('fan', 'drafts are hidden', !(await fan.recap.listPublishedRecaps(EVENT)).some((x) => x.id === draft!.id));
+  await org.recap.updateRecap(draft!.id, { slides: [r.slides[0]!] });
+  const pub = await org.recap.publishRecap(draft!.id);
+  check('organizer', 'publishes', pub.status === 'published' && !!pub.published_at);
+  await new Promise((res) => setTimeout(res, 4000));
+  const { data: pushed } = await raw.from('recaps').select('pushed_at').eq('id', draft!.id).single();
+  check('organizer', 'fans notified (send-push ran)', !!pushed?.pushed_at);
+  const del = await raw.from('recaps').delete().eq('id', draft!.id).select('id');
+  check('organizer', 'cleanup', del.data?.length === 1);
+}
 async function main() {
+  await recap();
   await cleanup();
   await exits();
   await admin();

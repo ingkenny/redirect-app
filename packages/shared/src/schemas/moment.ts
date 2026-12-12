@@ -10,7 +10,14 @@ export const momentInputSchema = z.object({
 });
 export type MomentInput = z.input<typeof momentInputSchema>;
 
-export const momentUpdateSchema = momentInputSchema.partial();
+/** Only the fields sent change (no defaults here, so a caption edit keeps is_highlight and sort). */
+export const momentUpdateSchema = z.object({
+  performance_id: z.string().nullable().optional(),
+  caption: z.string().max(200).nullable().optional(),
+  taken_at: z.iso.datetime({ offset: true }).optional(),
+  is_highlight: z.boolean().optional(),
+  sort: z.number().int().optional(),
+});
 export type MomentUpdate = z.input<typeof momentUpdateSchema>;
 
 /** Shape the AI recap writer must return. */
