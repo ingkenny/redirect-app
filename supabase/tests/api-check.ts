@@ -696,6 +696,21 @@ async function recap() {
   check('organizer', 'fans notified (send-push ran)', !!pushed?.pushed_at);
   const del = await raw.from('recaps').delete().eq('id', draft!.id).select('id');
   check('organizer', 'cleanup', del.data?.length === 1);
+
+  // createRecap: empty draft, idempotent on event + day, existing recap returned unchanged.
+  const newDay = '2031-06-15';
+  const created = await org.recap.createRecap(EVENT, newDay);
+  check('organizer', 'creates an empty draft', created.day === newDay && created.status === 'draft' && created.slides.length === 0 && !!created.title, created);
+  check('organizer', 'create again returns the same recap', (await org.recap.createRecap(EVENT, newDay)).id === created.id);
+  const again = await org.recap.createRecap(EVENT, r.day);
+  check('organizer', 'existing day returned unchanged', again.id === r.id && again.status === 'published' && again.slides.length === r.slides.length);
+  check('organizer', 'bad day', (await errorCode(org.recap.createRecap(EVENT, '15/06/2031'))) === 'invalid_input');
+  check('lead', 'cannot create a recap', (await errorCode(lead.recap.createRecap(EVENT, newDay))) === 'forbidden');
+  check('fan', 'cannot see the new draft', !(await fan.recap.listPublishedRecaps(EVENT)).some((x) => x.id === created.id));
+  const mockCreated = await mock.recap.createRecap(EVENT, newDay);
+  check('mock', 'createRecap same shape', mockCreated.status === 'draft' && mockCreated.title === created.title && (await mock.recap.createRecap(EVENT, newDay)).id === mockCreated.id);
+  const delNew = await raw.from('recaps').delete().eq('id', created.id).select('id');
+  check('organizer', 'cleanup new draft', delNew.data?.length === 1);
 }
 async function main() {
   await recap();

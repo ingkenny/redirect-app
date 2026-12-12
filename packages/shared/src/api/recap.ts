@@ -14,6 +14,7 @@ import { delay, mockStore, nowIso, type MockStore } from '../mocks/store';
 import {
   momentInputSchema,
   momentUpdateSchema,
+  recapDaySchema,
   recapUpdateSchema,
   type MomentInput,
   type MomentUpdate,
@@ -47,13 +48,19 @@ export interface RecapApi {
   uploadMoment(eventId: string, input: MomentInput, file: UploadFile): Promise<Moment>;
   updateMoment(momentId: string, patch: MomentUpdate): Promise<Moment>;
   deleteMoment(momentId: string): Promise<void>;
-  /** Organizer: edit the AI draft (title, captions, slide order). */
+  /**
+   * Organizer: empty draft for that day (`YYYY-MM-DD`), title "About Last Night".
+   * Idempotent: if the event already has a recap for the day, returns it unchanged (draft or published).
+   */
+  createRecap(eventId: string, day: string): Promise<Recap>;
+  /** Organizer: edit the draft (title, captions, slide order). */
   updateRecap(recapId: string, patch: RecapUpdate): Promise<Recap>;
   /** Organizer. Sends "Your About Last Night is ready" to every fan. */
   publishRecap(recapId: string): Promise<Recap>;
 }
 
 const HOUR = 60 * 60 * 1000;
+const DEFAULT_RECAP_TITLE = 'About Last Night';
 
 /** Same personal stats as the mock, from the day's performances and the user's favorites. */
 function recapStats(
@@ -265,6 +272,19 @@ export function realRecap(client: SupabaseClient): RecapApi {
       if (!/^https?:\/\//.test(path)) await client.storage.from(MOMENTS_BUCKET).remove([path]);
     },
 
+    async createRecap(eventId, day) {
+      const d = parseInput(recapDaySchema, day);
+      await requireOrganizer(eventId);
+      // unique (event_id, day): a duplicate is skipped, then we read whichever row exists.
+      const { error } = await client
+        .from('recaps')
+        .upsert({ event_id: eventId, day: d, title: DEFAULT_RECAP_TITLE }, { onConflict: 'event_id,day', ignoreDuplicates: true });
+      if (error) throw toApiError(error, 'Could not create the recap');
+      const { data: rows, error: rError } = await client.from('recaps').select(RECAP_COLUMNS).eq('event_id', eventId).eq('day', d);
+      if (rError) throw toApiError(rError, 'Could not load the recap');
+      return requireWritten(rows as Recap[] | null, 'Recap', 'not_found');
+    },
+
     async updateRecap(recapId, patch) {
       const data = parseInput(recapUpdateSchema, patch);
       await requireOrganizer(await eventOf('recaps', recapId));
@@ -407,6 +427,17 @@ export function mockRecap(store: MockStore = mockStore): RecapApi {
       requireMockRole(store, ['organizer']);
       store.moments = store.moments.filter((m) => m.id !== momentId);
       store.recaps = store.recaps.map((r) => ({ ...r, slides: r.slides.filter((s) => s.moment_id !== momentId) }));
+    },
+
+    async createRecap(eventId, day) {
+      await delay();
+      requireMockRole(store, ['organizer']);
+      const d = parseInput(recapDaySchema, day);
+      const existing = store.recaps.find((r) => r.event_id === eventId && r.day === d);
+      if (existing) return existing;
+      const recap: Recap = { id: newMockId(), event_id: eventId, day: d, title: DEFAULT_RECAP_TITLE, slides: [], status: 'draft', published_at: null };
+      store.recaps = [...store.recaps, recap];
+      return recap;
     },
 
     async updateRecap(recapId, patch) {
