@@ -1,13 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TempButton } from '@/features/crew/components/TempButton';
-import { tempColors } from '@/features/crew/components/tempTheme';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
 import { getErrorMessage } from '@/lib/errors';
 import { routes } from '@/lib/routes';
 import { useSession } from '@/lib/session';
+import { colors, spacing, typography } from '@/theme';
 
 export default function WelcomeScreen() {
   const { signInAnonymously } = useSession();
@@ -16,42 +16,41 @@ export default function WelcomeScreen() {
   const enterAsFan = useMutation({ mutationFn: signInAnonymously });
 
   return (
-    <SafeAreaView style={styles.container}>
+    <Screen background="night" edges={['top', 'bottom']} style={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.title}>Redirect</Text>
-        <Text style={styles.subtitle}>Your festival, live.</Text>
+        <Text style={[typography.display, styles.title]}>Redirect</Text>
+        <Text style={[typography.body, styles.subtitle]}>Your festival, live.</Text>
       </View>
 
       <View style={styles.actions}>
         {enterAsFan.isError ? (
-          <Text style={styles.error}>{getErrorMessage(enterAsFan.error)}</Text>
+          <Text style={[typography.label, styles.error]}>{getErrorMessage(enterAsFan.error)}</Text>
         ) : null}
-        <TempButton
+        <Button
           title="I'm a festival-goer"
+          size="lg"
+          fullWidth
           onPress={() => enterAsFan.mutate()}
           loading={enterAsFan.isPending}
         />
-        <TempButton
+        <Button
           title="I'm crew"
           variant="secondary"
+          size="lg"
+          fullWidth
           onPress={() => router.push(routes.login)}
           disabled={enterAsFan.isPending}
         />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: tempColors.background,
-    paddingHorizontal: 24,
-    justifyContent: 'space-between',
-  },
-  header: { marginTop: 96, gap: 8 },
-  title: { color: tempColors.text, fontSize: 44, fontWeight: '800' },
-  subtitle: { color: tempColors.textMuted, fontSize: 18 },
-  actions: { gap: 12, marginBottom: 24 },
-  error: { color: tempColors.danger, fontSize: 15, textAlign: 'center' },
+  content: { justifyContent: 'space-between' },
+  header: { marginTop: spacing.xxxl * 2, gap: spacing.sm },
+  title: { color: colors.primary },
+  subtitle: { color: colors.textMuted },
+  actions: { gap: spacing.md, marginBottom: spacing.xl },
+  error: { color: colors.critical, textAlign: 'center' },
 });

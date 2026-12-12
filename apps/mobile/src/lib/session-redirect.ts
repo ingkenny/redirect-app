@@ -23,10 +23,10 @@ export function resolveRedirect(
   if (!user) return atWelcome || inAuth ? null : routes.welcome;
 
   // Crew (any role, including organizers) live in the crew group.
-  if (membership) return group === '(crew)' || group === 'critical-alert' ? null : routes.crewHome;
+  if (membership) return group === 'crew' || group === 'critical-alert' ? null : routes.crewHome;
 
   // Anonymous without membership: festival-goer. (auth) stays reachable so a guest can redeem an invite code.
-  if (user.is_anonymous) return group === '(fan)' || inAuth ? null : routes.fanHome;
+  if (user.is_anonymous) return group === 'fan' || inAuth ? null : routes.fanHome;
 
   // Email account without membership: needs an invite code.
   return inAuth && screen === 'join' ? null : routes.join;

@@ -1,9 +1,10 @@
 // Full-screen loading / error cover shown by the root layout while the session is not ready.
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { useSession } from '@/lib/session';
-import { TempButton } from './TempButton';
-import { tempColors } from './tempTheme';
+import { colors, spacing } from '@/theme';
 
 export function SessionStatusOverlay() {
   const { status, errorMessage, retry, signOut } = useSession();
@@ -13,13 +14,17 @@ export function SessionStatusOverlay() {
   return (
     <View style={styles.overlay}>
       {status === 'loading' ? (
-        <ActivityIndicator size="large" color={tempColors.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
       ) : (
         <View style={styles.error}>
-          <Text style={styles.title}>Could not load the festival</Text>
-          <Text style={styles.message}>{errorMessage}</Text>
-          <TempButton title="Try again" onPress={retry} />
-          <TempButton title="Sign out" variant="secondary" onPress={() => void signOut()} />
+          <EmptyState
+            title="Could not load the festival"
+            message={errorMessage ?? undefined}
+            actionLabel="Try again"
+            onAction={retry}
+            style={styles.emptyState}
+          />
+          <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
         </View>
       )}
     </View>
@@ -29,12 +34,11 @@ export function SessionStatusOverlay() {
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: tempColors.background,
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.xl,
   },
-  error: { alignSelf: 'stretch', gap: 12 },
-  title: { color: tempColors.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  message: { color: tempColors.textMuted, fontSize: 16, textAlign: 'center', marginBottom: 8 },
+  error: { alignSelf: 'stretch', gap: spacing.md },
+  emptyState: { flex: 0 },
 });

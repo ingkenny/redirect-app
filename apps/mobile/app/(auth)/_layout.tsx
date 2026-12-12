@@ -1,15 +1,15 @@
 import { Stack } from 'expo-router';
 
-import { tempColors } from '@/features/crew/components/tempTheme';
+import { colors } from '@/theme';
 
 export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: tempColors.background },
-        headerTintColor: tempColors.text,
+        headerStyle: { backgroundColor: colors.bg },
+        headerTintColor: colors.text,
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: tempColors.background },
+        contentStyle: { backgroundColor: colors.bg },
       }}
     >
       <Stack.Screen name="login" options={{ title: 'Crew sign in' }} />
