@@ -1,42 +1,49 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { Alert } from '@redirect/shared';
-import { FAN_EVENT_ID, fanApi } from '../mocks/api';
+import { api, isMockMode } from '../../../lib/api';
 import { FAN_FEED_INTERVAL_MS, buildFanMockAlerts, fanAlertFeed } from '../mocks/alerts';
-import { useTempQuery } from './useTempQuery';
+import { useFanEventId } from './useFanEventId';
 
 /**
  * Public alerts (audience.is_public), newest first, updated live.
  * `liveIds` = alerts that arrived while the screen was open (to highlight them).
- * TEMP final version:
- *   useQuery({ queryKey: ['fan', 'alerts', eventId], queryFn: () => api.alerts.listAlerts(eventId, { publicOnly: true }) })
- *   + api.alerts.subscribeToAlerts(eventId, cb, { publicOnly: true }) -> prepend into the query cache.
  */
 export function usePublicAlerts() {
-  const q = useTempQuery(async () => {
-    const list = await fanApi.alerts.listAlerts(FAN_EVENT_ID, { publicOnly: true });
-    return [...list, ...buildFanMockAlerts(Date.now())]; // TEMP supplement
-  }, []);
+  const eventId = useFanEventId();
+  const q = useQuery({
+    queryKey: ['fan', 'alerts', eventId],
+    enabled: !!eventId,
+    queryFn: async () => {
+      const list = await api.alerts.listAlerts(eventId, { publicOnly: true });
+      // TEMP: richer demo feed in mock mode until the shared mock has more public alerts (Robert).
+      return isMockMode ? [...list, ...buildFanMockAlerts(Date.now())] : list;
+    },
+  });
   const [incoming, setIncoming] = useState<Alert[]>([]);
 
   useEffect(() => {
+    if (!eventId) return;
     const add = (alert: Alert) => {
       if (alert.audience.is_public) setIncoming((prev) => [alert, ...prev.filter((x) => x.id !== alert.id)]);
     };
-    const unsubscribe = fanApi.alerts.subscribeToAlerts(FAN_EVENT_ID, add, { publicOnly: true });
+    const unsubscribe = api.alerts.subscribeToAlerts(eventId, add, { publicOnly: true });
 
-    // TEMP: local 45 s feed of public alerts for the demo.
+    // TEMP: local 45 s feed of public alerts for the demo (mock mode only).
     let i = 0;
-    const timer = setInterval(() => {
-      const t = fanAlertFeed[i++ % fanAlertFeed.length]!;
-      const now = Date.now();
-      add({ ...t, id: `fan-feed-${now}`, event_id: FAN_EVENT_ID, author_id: null, audience: { is_public: true }, created_at: new Date(now).toISOString() });
-    }, FAN_FEED_INTERVAL_MS);
+    const timer = isMockMode
+      ? setInterval(() => {
+          const t = fanAlertFeed[i++ % fanAlertFeed.length]!;
+          const now = Date.now();
+          add({ ...t, id: `fan-feed-${now}`, event_id: eventId, author_id: null, audience: { is_public: true }, created_at: new Date(now).toISOString() });
+        }, FAN_FEED_INTERVAL_MS)
+      : undefined;
 
     return () => {
       unsubscribe();
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
     };
-  }, []);
+  }, [eventId]);
 
   const data = useMemo(() => {
     if (!q.data) return undefined;
@@ -48,5 +55,5 @@ export function usePublicAlerts() {
 
   const liveIds = useMemo(() => new Set(incoming.map((a) => a.id)), [incoming]);
 
-  return { data, liveIds, isLoading: q.isLoading, error: q.error, refetch: q.refetch };
+  return { data, liveIds, isLoading: q.isPending, error: q.error, refetch: () => void q.refetch() };
 }

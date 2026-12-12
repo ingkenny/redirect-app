@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isNow, withDelay, type Artist, type Performance, type Poi } from '@redirect/shared';
-import { mockPublicPois } from '../mocks/venue';
-import { FAN_EVENT_ID, fanApi } from '../mocks/api';
-import { useTempQuery } from './useTempQuery';
+import { api } from '../../../lib/api';
+import { useFanEventId } from './useFanEventId';
+import { useVenue } from './useVenue';
 
 export type LineupData = {
   artists: Artist[];
@@ -14,42 +15,53 @@ export type LineupData = {
   stagesById: Record<string, Poi>;
 };
 
-/**
- * Artists + performances + stages. Live: performance changes (delays, live) are merged in.
- * TEMP final version:
- *   const artists = useQuery({ queryKey: ['fan', 'artists', eventId], queryFn: () => api.lineup.listArtists(eventId) });
- *   const perfs = useQuery({ queryKey: ['fan', 'lineup', eventId], queryFn: () => api.lineup.listPerformances(eventId) });
- *   + api.lineup.subscribeToPerformances -> queryClient.setQueryData(['fan', 'lineup', eventId], ...)
- *   stages from useVenue() (api.map.listPois).
- */
+/** Artists + performances + stages. Live: performance changes (delays, live) are merged into the cache. */
 export function useLineup() {
-  const q = useTempQuery(
-    () =>
-      Promise.all([fanApi.lineup.listArtists(FAN_EVENT_ID), fanApi.lineup.listPerformances(FAN_EVENT_ID)]),
-    [],
-  );
-  const [patches, setPatches] = useState<Record<string, Performance>>({});
+  const eventId = useFanEventId();
+  const queryClient = useQueryClient();
+  const artists = useQuery({
+    queryKey: ['fan', 'artists', eventId],
+    enabled: !!eventId,
+    queryFn: () => api.lineup.listArtists(eventId),
+  });
+  const perfs = useQuery({
+    queryKey: ['fan', 'lineup', eventId],
+    enabled: !!eventId,
+    queryFn: () => api.lineup.listPerformances(eventId),
+  });
+  const venue = useVenue();
 
-  useEffect(
-    () =>
-      fanApi.lineup.subscribeToPerformances(FAN_EVENT_ID, (p) => setPatches((prev) => ({ ...prev, [p.id]: p }))),
-    [],
-  );
+  useEffect(() => {
+    if (!eventId) return;
+    return api.lineup.subscribeToPerformances(eventId, (p) =>
+      queryClient.setQueryData<Performance[]>(['fan', 'lineup', eventId], (prev) =>
+        prev ? prev.map((x) => (x.id === p.id ? p : x)) : prev,
+      ),
+    );
+  }, [eventId, queryClient]);
 
   const data = useMemo<LineupData | undefined>(() => {
-    if (!q.data) return undefined;
-    const [artists, perfs] = q.data;
-    const stages = mockPublicPois.filter((p) => p.kind === 'stage'); // TEMP: from useVenue()
+    if (!artists.data || !perfs.data || !venue.data) return undefined;
+    const stages = venue.data.pois.filter((p) => p.kind === 'stage');
     return {
-      artists,
-      performances: perfs.map((p) => patches[p.id] ?? p),
+      artists: artists.data,
+      performances: perfs.data,
       stages,
-      artistsById: Object.fromEntries(artists.map((a) => [a.id, a])),
+      artistsById: Object.fromEntries(artists.data.map((a) => [a.id, a])),
       stagesById: Object.fromEntries(stages.map((s) => [s.id, s])),
     };
-  }, [q.data, patches]);
+  }, [artists.data, perfs.data, venue.data]);
 
-  return { data, isLoading: q.isLoading, error: q.error, refetch: q.refetch };
+  return {
+    data,
+    isLoading: artists.isPending || perfs.isPending || venue.isLoading,
+    error: artists.error ?? perfs.error ?? venue.error,
+    refetch: () => {
+      void artists.refetch();
+      void perfs.refetch();
+      venue.refetch();
+    },
+  };
 }
 
 export type SetState = 'live' | 'upcoming' | 'done';
