@@ -134,6 +134,20 @@ async function crew() {
   check('lead', 'reassigns a team task', leadReassign?.assignee_id === null, leadReassign?.message);
   await lead.crew.reassignTask(task.id, task.assignee_id);
   check('lead', 'reassign restored', (await vol.crew.listMyTasks(EVENT)).length === tasks.length);
+  const teamTasks = await lead.crew.listTeamTasks(ENTRANCE);
+  const mockTeamTasks = await (await mockAs('lead@redirect.demo')).crew.listTeamTasks(ENTRANCE);
+  check('lead', 'team tasks like the mock', teamTasks.length > 0 && teamTasks.map((t) => t.id).join() === mockTeamTasks.map((t) => t.id).join(), teamTasks.length);
+  check('lead', 'team tasks of several people', new Set(teamTasks.map((t) => t.assignee_id)).size > 1);
+  check('lead', 'cannot list another team', (await errorCode(lead.crew.listTeamTasks(MEDICAL))) === 'forbidden');
+  check('volunteer', 'cannot list team tasks', (await errorCode(vol.crew.listTeamTasks(ENTRANCE))) === 'forbidden');
+  check('fan', 'cannot list team tasks', (await errorCode(fan.crew.listTeamTasks(ENTRANCE))) === 'forbidden');
+  check('organizer', 'any team tasks', (await org.crew.listTeamTasks(MEDICAL)).length === (await (await mockAs('organizer@redirect.demo')).crew.listTeamTasks(MEDICAL)).length);
+  const othersTask = teamTasks.find((t) => t.assignee_id !== null && t.assignee_id !== task.assignee_id);
+  if (othersTask) {
+    const moved = await lead.crew.reassignTask(othersTask.id, task.assignee_id);
+    check('lead', "reassigns someone else's task", moved.assignee_id === task.assignee_id);
+    await lead.crew.reassignTask(othersTask.id, othersTask.assignee_id);
+  } else check('lead', 'team has a task of someone else', false);
 
   if (now) {
     const shiftId = now.shift.id;
