@@ -1,39 +1,145 @@
 // In-memory state behind createRedirectApi({ mock: true }).
 // It is a module-level singleton so that setMockPhase() and the app's api
-// instance see the same data. Mutations (join, phase change...) persist
-// until the app reloads.
+// instance see the same data. Mutations persist until the app reloads.
+// Times are computed once, relative to when the app started.
 
-import type { AuthUser, Event, InviteCode, Membership, Profile, Team } from '../types/domain';
+import type {
+  Activation,
+  Alert,
+  Artist,
+  AuthUser,
+  CleanupAssignment,
+  CleanupChange,
+  CleanupZone,
+  Contact,
+  Event,
+  Favorite,
+  GateStatus,
+  Incident,
+  InfoPage,
+  InviteCode,
+  Membership,
+  Moment,
+  Performance,
+  Poi,
+  Profile,
+  Recap,
+  Shift,
+  ShiftAssignment,
+  Task,
+  Team,
+  Zone,
+} from '../types/domain';
 import type { EventPhase } from '../types/enums';
-import { mockAccounts, mockInviteCodes, mockMemberships, mockTeams } from './crew';
+import { buildMockActivations } from './activations';
+import { buildMockAlerts } from './alerts';
+import { buildMockCleanupAssignments, buildMockCleanupZones } from './cleanup';
+import {
+  buildMockAssignments,
+  buildMockShifts,
+  buildMockTasks,
+  mockInviteCodes,
+  mockMemberships,
+  mockProfiles,
+  mockTeams,
+} from './crew';
 import { buildMockEvent } from './event';
-
-type Listener<T> = (value: T) => void;
+import { buildMockGateStatuses } from './exits';
+import { buildMockIncidents } from './incidents';
+import { mockContacts, mockInfoPages } from './info';
+import { mockArtists, buildMockPerformances } from './lineup';
+import { mockPois, mockZones } from './map';
+import { buildMockMoments, buildMockRecaps } from './recap';
 
 // structuredClone is not available on every React Native engine.
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+/** Payload type of every mock realtime channel. */
+export interface MockChannels {
+  auth: AuthUser | null;
+  phase: EventPhase;
+  alerts: Alert;
+  incidents: Incident;
+  performances: Performance;
+  activations: Activation;
+  exits: GateStatus;
+  cleanup: CleanupChange;
+  checkIns: ShiftAssignment;
+}
+
+type Listeners = { [K in keyof MockChannels]: Set<(value: MockChannels[K]) => void> };
+
 export interface MockStore {
+  startedAt: number;
   event: Event;
   teams: Team[];
   profiles: Profile[];
   memberships: Membership[];
   inviteCodes: InviteCode[];
+  zones: Zone[];
+  pois: Poi[];
+  gateStatuses: GateStatus[];
+  shifts: Shift[];
+  assignments: ShiftAssignment[];
+  tasks: Task[];
+  incidents: Incident[];
+  alerts: Alert[];
+  artists: Artist[];
+  performances: Performance[];
+  /** Performances whose status was set by hand; the clock no longer drives them. */
+  manualPerformanceIds: Set<string>;
+  activations: Activation[];
+  favorites: Favorite[];
+  infoPages: InfoPage[];
+  contacts: Contact[];
+  cleanupZones: CleanupZone[];
+  cleanupAssignments: CleanupAssignment[];
+  moments: Moment[];
+  recaps: Recap[];
   currentUser: AuthUser | null;
-  authListeners: Set<Listener<AuthUser | null>>;
-  phaseListeners: Set<Listener<EventPhase>>;
+  listeners: Listeners;
 }
 
 function createMockStore(): MockStore {
+  const now = Date.now();
   return {
-    event: buildMockEvent(),
+    startedAt: now,
+    event: buildMockEvent(now),
     teams: clone(mockTeams),
-    profiles: mockAccounts.map((a) => ({ ...a.profile })),
+    profiles: clone(mockProfiles),
     memberships: clone(mockMemberships),
     inviteCodes: clone(mockInviteCodes),
+    zones: clone(mockZones),
+    pois: clone(mockPois),
+    gateStatuses: buildMockGateStatuses(now),
+    shifts: buildMockShifts(now),
+    assignments: buildMockAssignments(now),
+    tasks: buildMockTasks(now),
+    incidents: buildMockIncidents(now),
+    alerts: buildMockAlerts(now),
+    artists: clone(mockArtists),
+    performances: buildMockPerformances(now),
+    manualPerformanceIds: new Set(),
+    activations: buildMockActivations(now),
+    favorites: [],
+    infoPages: clone(mockInfoPages),
+    contacts: clone(mockContacts),
+    cleanupZones: buildMockCleanupZones(),
+    cleanupAssignments: buildMockCleanupAssignments(now),
+    moments: buildMockMoments(now),
+    recaps: buildMockRecaps(now),
     currentUser: null,
-    authListeners: new Set(),
-    phaseListeners: new Set(),
+    listeners: {
+      auth: new Set(),
+      phase: new Set(),
+      alerts: new Set(),
+      incidents: new Set(),
+      performances: new Set(),
+      activations: new Set(),
+      exits: new Set(),
+      cleanup: new Set(),
+      checkIns: new Set(),
+    },
   };
 }
 
@@ -45,13 +151,51 @@ export function delay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export const nowIso = () => new Date().toISOString();
+
+export function emit<K extends keyof MockChannels>(store: MockStore, channel: K, value: MockChannels[K]): void {
+  (store.listeners[channel] as Set<(v: MockChannels[K]) => void>).forEach((cb) => cb(value));
+}
+
+/**
+ * Adds a listener. `onFirst` runs when the channel gets its first listener and
+ * may return a stop function, which runs when the last listener leaves
+ * (used for the fake alert feed and the drifting exit queues).
+ */
+export function listen<K extends keyof MockChannels>(
+  store: MockStore,
+  channel: K,
+  callback: (value: MockChannels[K]) => void,
+  onFirst?: () => () => void,
+): () => void {
+  const set = store.listeners[channel] as Set<(v: MockChannels[K]) => void>;
+  if (set.size === 0 && onFirst) stoppers.set(channel, onFirst());
+  set.add(callback);
+  return () => {
+    set.delete(callback);
+    if (set.size === 0) {
+      stoppers.get(channel)?.();
+      stoppers.delete(channel);
+    }
+  };
+}
+
+const stoppers = new Map<keyof MockChannels, () => void>();
+
 export function setMockUser(user: AuthUser | null): void {
   mockStore.currentUser = user;
-  mockStore.authListeners.forEach((cb) => cb(user));
+  emit(mockStore, 'auth', user);
 }
 
 /** Lets anyone demo every phase without the backend. */
 export function setMockPhase(phase: EventPhase): void {
   mockStore.event = { ...mockStore.event, phase };
-  mockStore.phaseListeners.forEach((cb) => cb(phase));
+  emit(mockStore, 'phase', phase);
+}
+
+/** The signed-in user's membership in the demo event, or null (festival-goer / signed out). */
+export function currentMembership(store: MockStore): Membership | null {
+  const user = store.currentUser;
+  if (!user) return null;
+  return store.memberships.find((m) => m.event_id === store.event.id && m.user_id === user.id) ?? null;
 }

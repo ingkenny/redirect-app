@@ -18,7 +18,7 @@ export const POI_KINDS = [
 ] as const;
 export type PoiKind = (typeof POI_KINDS)[number];
 
-export const ZONE_KINDS = ['stage', 'food', 'camping', 'backstage', 'entrance', 'general'] as const;
+export const ZONE_KINDS = ['stage', 'food', 'activation', 'camping', 'backstage', 'entrance', 'beach', 'general'] as const;
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 
 export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
