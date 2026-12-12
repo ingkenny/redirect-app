@@ -22,6 +22,6 @@ export function RecapSlide({ overline, big, caption, variant = 'night' }: Props)
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },
   overline: { color: colors.accent },
-  big: { color: colors.primary, fontSize: 72, lineHeight: 80 },
+  big: { color: colors.primary, fontSize: 72, lineHeight: 90 },
   caption: { color: colors.text, fontSize: 20, lineHeight: 28 },
 });

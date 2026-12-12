@@ -12,6 +12,6 @@ export function TabIcon({ emoji, focused }: Props) {
 }
 
 const styles = StyleSheet.create({
-  icon: { fontSize: 22, lineHeight: 26 },
+  icon: { fontSize: 22, lineHeight: 28 },
   unfocused: { opacity: 0.5 },
 });

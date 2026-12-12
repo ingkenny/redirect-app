@@ -48,5 +48,5 @@ export function GateStatusPicker({ value, onChange, disabled }: Props) {
 const styles = StyleSheet.create({
   col: { gap: spacing.md },
   button: { minHeight: 96, borderWidth: 3, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 40, lineHeight: 48 },
+  label: { fontSize: 40, lineHeight: 50 },
 });
