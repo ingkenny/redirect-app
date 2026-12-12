@@ -5,10 +5,12 @@ import { AccountButton } from '../../../components/AccountButton';
 import { ArtistList } from '../../../components/ArtistList';
 import { Button } from '../../../components/Button';
 import { ParticleField } from '../../../components/ParticleField';
+import { isMockMode } from '../../../lib/api';
 import { useSession } from '../../../lib/session';
 import { colors, spacing, typography } from '../../../theme';
 import { useLineup, festivalDay } from '../hooks/useLineup';
 import { useNow } from '../hooks/useNow';
+import { useDemoSetPhase } from '../hooks/useDemoPhaseCycle';
 import { FanHeader } from './FanHeader';
 
 function countdown(ms: number) {
@@ -28,6 +30,7 @@ export function SetupScreen({ onOpenMap }: { onOpenMap: () => void }) {
   const { event } = useSession();
   const now = useNow(10_000);
   const lineup = useLineup().data;
+  const setPhase = useDemoSetPhase();
 
   // Headliners = the last act of each festival day.
   const headliners = useMemo(() => {
@@ -65,6 +68,7 @@ export function SetupScreen({ onOpenMap }: { onOpenMap: () => void }) {
         ))}
 
         <Button title="See the map" variant="secondary" size="lg" onPress={onOpenMap} fullWidth />
+        {isMockMode ? <Button title="Back to live" variant="ghost" onPress={() => setPhase('live')} fullWidth /> : null}
       </ScrollView>
     </View>
   );
