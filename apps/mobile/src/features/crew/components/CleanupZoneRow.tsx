@@ -29,7 +29,7 @@ export function CleanupZoneRow({ progress, verifying, onVerify }: Props) {
         {doneCount}/{assignments.length} volunteers done · {cleanup_zone.required_volunteers} needed
       </Text>
       {photos.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.photos}>
           {photos.map((p) => (
             <View key={p.key} style={styles.photo}>
               <Image source={{ uri: p.url }} style={styles.image} accessibilityLabel={`${p.label} photo`} />
@@ -49,7 +49,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   text: { color: colors.text, flexShrink: 1 },
   muted: { color: colors.textMuted },
-  photos: { gap: spacing.sm, paddingVertical: spacing.sm },
+  scroll: { flexGrow: 0 },
+  photos: { alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.sm },
   photo: { alignItems: 'center', gap: spacing.xxs },
   image: { width: 88, height: 88, borderRadius: radius.md, backgroundColor: colors.surface },
 });

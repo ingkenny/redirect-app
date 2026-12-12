@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect, useRef } from 'react';
 
@@ -7,8 +7,9 @@ import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
 import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
 import { CREW_SCREENS, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
-import { registerPushToken } from '@/lib/notifications';
+import { openedFromNotification, registerPushToken } from '@/lib/notifications';
 import { useEventPhase } from '@/lib/phase';
+import { routes } from '@/lib/routes';
 import { useSession } from '@/lib/session';
 import { colors, typography } from '@/theme';
 
@@ -17,7 +18,8 @@ const ALL_SCREENS = Object.keys(CREW_SCREENS) as CrewScreen[];
 export default function CrewLayout() {
   const { membership } = useSession();
   const phase = useEventPhase();
-  const atExitPost = useCurrentShift().data?.post?.kind === 'exit';
+  const shift = useCurrentShift();
+  const atExitPost = shift.data?.post?.kind === 'exit';
   const isLead = membership?.role === 'lead';
   const userId = membership?.user_id;
 
@@ -31,13 +33,21 @@ export default function CrewLayout() {
     if (userId) void registerPushToken();
   }, [userId]);
 
-  // When the phase (or the first tab) changes while the app is open, jump to the new first tab.
-  const lastFirstTab = useRef(firstTab);
+  // Land on the phase's first tab: once at launch (unless a notification url or a deep link decides),
+  // then on every phase change while the app is open. Waits for the shift (exit posts) to be known.
+  const pathname = usePathname();
+  const ready = phase !== 'exit' || !shift.isPending;
+  const lastFirstTab = useRef<CrewScreen | null>(null);
   useEffect(() => {
-    if (lastFirstTab.current === firstTab) return;
+    if (!ready) return;
+    const previous = lastFirstTab.current;
     lastFirstTab.current = firstTab;
+    if (previous === firstTab) return;
+    if (previous === null && (firstTab === 'now' || pathname !== routes.crewHome || openedFromNotification())) return;
     router.navigate(`/crew/${firstTab}`);
-  }, [firstTab]);
+    // pathname is read only for the launch decision.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, firstTab]);
 
   return (
     <CrewAlertsProvider>

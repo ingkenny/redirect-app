@@ -32,6 +32,6 @@ export function WaitStepper({ value, onChange, disabled }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   value: { flex: 1, alignItems: 'center' },
-  number: { color: colors.text, fontSize: 56, lineHeight: 64 },
+  number: { color: colors.text, fontSize: 56, lineHeight: 70 },
   unit: { color: colors.textMuted },
 });
