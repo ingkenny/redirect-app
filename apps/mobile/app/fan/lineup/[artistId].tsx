@@ -1,5 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { format } from 'date-fns';
 import { formatRange, withDelay } from '@redirect/shared';
@@ -16,6 +16,9 @@ import { useFavorites } from '../../../src/features/fan/hooks/useFavorites';
 import { setState, useLineup } from '../../../src/features/fan/hooks/useLineup';
 import { useNow } from '../../../src/features/fan/hooks/useNow';
 import { colors, radius, spacing, typography } from '../../../src/theme';
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -41,12 +44,24 @@ export default function ArtistScreen() {
         <EmptyState emoji="🎤" title="Artist not found" actionLabel="Back to lineup" onAction={goBack} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          {artist.image_url ? (
-            <Image source={{ uri: artist.image_url }} style={styles.image} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
-          ) : null}
+          <LinearGradient colors={[colors.accent, colors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+            <Text style={[typography.display, { color: colors.onPrimary }]}>{initials(artist.name)}</Text>
+          </LinearGradient>
           {artist.genre ? <Overline>{artist.genre}</Overline> : null}
           <Text style={[typography.display, { color: colors.text }]}>{artist.name.toUpperCase()}</Text>
           {artist.bio ? <Text style={[typography.body, { color: colors.textMuted }]}>{artist.bio}</Text> : null}
+
+          <Button
+            title="Listen on Spotify"
+            size="lg"
+            onPress={() => void Linking.openURL(`https://open.spotify.com/search/${encodeURIComponent(artist.name)}`)}
+          />
+          <Button
+            title="YouTube Music"
+            size="lg"
+            variant="secondary"
+            onPress={() => void Linking.openURL(`https://music.youtube.com/search?q=${encodeURIComponent(artist.name)}`)}
+          />
 
           <Overline style={styles.section}>{sets.length === 1 ? 'Set' : 'Sets'}</Overline>
           {sets.length === 0 ? (
@@ -90,7 +105,7 @@ export default function ArtistScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.sm },
-  image: { width: '100%', aspectRatio: 1.6, borderRadius: radius.lg, backgroundColor: colors.surfaceRaised, marginBottom: spacing.sm },
+  avatar: { width: 112, height: 112, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   section: { marginTop: spacing.lg },
   setRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   setMain: { flex: 1, gap: spacing.xs },
