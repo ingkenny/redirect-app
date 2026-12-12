@@ -12,5 +12,4 @@ export const crewKeys = {
   cleanup: (eventId: string) => ['crew', 'cleanup', eventId] as const,
   cleanupProgress: (eventId: string) => ['crew', 'cleanup-progress', eventId] as const,
   recap: (eventId: string) => ['crew', 'recap', eventId] as const,
-  briefing: (shiftId: string) => ['crew', 'briefing', shiftId] as const,
 };

@@ -3,7 +3,7 @@ import type { EventPhase } from '@redirect/shared';
 export type CrewScreen =
   | 'now' | 'tasks' | 'map' | 'alerts' | 'info' | 'team'
   | 'exit-gate' | 'cleanup' | 'cleanup-team' | 'recap'
-  | 'report' | 'assistant';
+  | 'report';
 
 export const CREW_SCREENS: Record<CrewScreen, { title: string; emoji: string; ownHeader?: boolean }> = {
   now: { title: 'Now', emoji: '⚡', ownHeader: true },
@@ -17,7 +17,6 @@ export const CREW_SCREENS: Record<CrewScreen, { title: string; emoji: string; ow
   'cleanup-team': { title: 'Zones', emoji: '🗂️' },
   recap: { title: 'Recap', emoji: '🎉', ownHeader: true },
   report: { title: 'Report incident', emoji: '🚨' },
-  assistant: { title: 'Assistant', emoji: '💬' },
 };
 
 type Who = { phase: EventPhase; isLead: boolean; atExitPost: boolean };

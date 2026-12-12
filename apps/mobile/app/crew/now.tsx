@@ -8,7 +8,6 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Overline } from '@/components/Overline';
 import { ActiveTaskCard } from '@/features/crew/components/ActiveTaskCard';
-import { BriefingCard } from '@/features/crew/components/BriefingCard';
 import { ErrorView } from '@/features/crew/components/ErrorView';
 import { LeadContactCard } from '@/features/crew/components/LeadContactCard';
 import { LoadingView } from '@/features/crew/components/LoadingView';
@@ -66,12 +65,6 @@ export default function NowScreen() {
           onPress={() => router.push('/crew/report')}
           accessibilityLabel="Report an incident"
         />
-        <Button
-          title="💬 Ask the assistant"
-          variant="secondary"
-          fullWidth
-          onPress={() => router.push('/crew/assistant')}
-        />
 
         {shiftQuery.isPending ? (
           <LoadingView label="Loading your shift…" />
@@ -93,7 +86,6 @@ export default function NowScreen() {
               <ActiveTaskCard task={active.task} openCount={active.openCount} />
             )}
             <LeadContactCard lead={current.lead} isMe={current.lead?.id === user?.id} />
-            <BriefingCard shiftId={current.shift.id} />
           </>
         )}
 
