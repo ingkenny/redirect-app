@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { ParticleField } from '../../src/components/ParticleField';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
@@ -39,7 +39,14 @@ export default function LeavingScreen() {
     return undefined;
   }, [where, mapPoint, stages]);
 
-  const { ranked, best, isLoading, error, refetch } = useRecommendedExit(from);
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const { ranked, best, isLoading, error, refetch } = useRecommendedExit(from, focused);
   const exitPois = useMemo(() => venue.data?.pois.filter((p) => p.kind === 'exit') ?? [], [venue.data]);
   const transportPois = useMemo(
     () => ({
