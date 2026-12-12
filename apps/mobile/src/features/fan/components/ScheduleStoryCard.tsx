@@ -59,7 +59,7 @@ export const ScheduleStoryCard = forwardRef<ComponentRef<typeof View>, ScheduleS
 const styles = StyleSheet.create({
   card: { position: 'absolute', left: -2 * STORY_W, top: 0, width: STORY_W, height: STORY_H, backgroundColor: colors.bg, overflow: 'hidden' },
   inner: { flex: 1, padding: spacing.xl, gap: spacing.md },
-  title: { color: colors.text, fontSize: 38, lineHeight: 42 },
+  title: { color: colors.text, fontSize: 38, lineHeight: 48, paddingTop: 4 },
   list: { flex: 1, gap: spacing.sm, justifyContent: 'center' },
   row: { gap: 4 },
   foot: { color: colors.text, opacity: 0.8, textAlign: 'center' },

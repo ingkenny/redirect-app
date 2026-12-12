@@ -79,6 +79,6 @@ export default function RecapStoryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, gap: spacing.lg },
-  cover: { color: colors.text, fontSize: 56, lineHeight: 62, textAlign: 'center' },
+  cover: { color: colors.text, fontSize: 56, lineHeight: 70, paddingTop: 4, textAlign: 'center' },
   moon: { fontSize: 72 },
 });
