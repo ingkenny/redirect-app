@@ -29,6 +29,9 @@ export const mockArtists: Artist[] = [
   artist(12, 'Electric Linden', 'Electro swing', 'Swing meets house.'),
   artist(13, 'Sora', 'Ambient', 'A calm set under the palms.'),
   artist(14, 'The Night Owls', 'Rock', 'Classic rock covers until late.'),
+  artist(15, 'Kora Lux', 'Disco', 'Mirror balls and nu-disco in the dome.'),
+  artist(16, 'Nightjar', 'Minimal techno', 'Deep, hypnotic sets until sunrise.'),
+  artist(17, 'Moss & Mirrors', 'Deep house', 'Warm deep house from Cluj.'),
 ];
 
 /**
@@ -56,6 +59,8 @@ export function buildMockPerformances(now: number): Performance[] {
     perf(5, 5, POI_IDS.stageSunrise, 10 * MIN, 70 * MIN, 15),
     perf(6, 6, POI_IDS.stagePalm, -90 * MIN, -30 * MIN),
     perf(7, 7, POI_IDS.stagePalm, -15 * MIN, 45 * MIN),
+    perf(15, 15, POI_IDS.stageDome, 1 * HOUR, 2 * HOUR),
+    perf(16, 16, POI_IDS.stageDome, 2.25 * HOUR, 3.5 * HOUR),
     // Night two
     perf(8, 8, POI_IDS.stageMain, night2 - 3 * HOUR, night2 - 2 * HOUR),
     perf(9, 9, POI_IDS.stageMain, night2 - 90 * MIN, night2 - 15 * MIN),
@@ -64,5 +69,6 @@ export function buildMockPerformances(now: number): Performance[] {
     perf(12, 12, POI_IDS.stageSunrise, night2 - 30 * MIN, night2 + 45 * MIN),
     perf(13, 13, POI_IDS.stagePalm, night2 - 105 * MIN, night2 - 45 * MIN),
     perf(14, 14, POI_IDS.stagePalm, night2 - 15 * MIN, night2 + 60 * MIN),
+    perf(17, 17, POI_IDS.stageDome, night2 + 1 * HOUR, night2 + 2.5 * HOUR),
   ];
 }

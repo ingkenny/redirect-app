@@ -1,40 +1,103 @@
-// PLACEHOLDER until step 5: shows the session so sign-in and redirects can be tested.
-import { useMutation } from '@tanstack/react-query';
-import { StyleSheet, Text, View } from 'react-native';
+import type { Task } from '@redirect/shared';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { Screen } from '@/components/Screen';
-import { useEventPhase } from '@/lib/phase';
+import { EmptyState } from '@/components/EmptyState';
+import { Overline } from '@/components/Overline';
+import { ActiveTaskCard } from '@/features/crew/components/ActiveTaskCard';
+import { BriefingCard } from '@/features/crew/components/BriefingCard';
+import { ErrorView } from '@/features/crew/components/ErrorView';
+import { LeadContactCard } from '@/features/crew/components/LeadContactCard';
+import { LoadingView } from '@/features/crew/components/LoadingView';
+import { PostMap } from '@/features/crew/components/PostMap';
+import { ShiftCard } from '@/features/crew/components/ShiftCard';
+import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
+import { useMyTasks } from '@/features/crew/hooks/useMyTasks';
+import { useNow } from '@/features/crew/hooks/useNow';
+import { compareTasks } from '@/features/crew/utils/format';
 import { useSession } from '@/lib/session';
 import { colors, spacing, typography } from '@/theme';
 
+/** In-progress first, then the most urgent to-do. */
+function pickActiveTask(tasks: Task[]): { task: Task | null; openCount: number } {
+  const open = tasks.filter((t) => t.status !== 'done');
+  const inProgress = open.filter((t) => t.status === 'in_progress').sort(compareTasks);
+  const todo = open.filter((t) => t.status === 'todo').sort(compareTasks);
+  return { task: inProgress[0] ?? todo[0] ?? null, openCount: open.length };
+}
+
 export default function NowScreen() {
-  const { user, membership, event, signOut } = useSession();
-  const phase = useEventPhase();
-  const logout = useMutation({ mutationFn: signOut });
+  const { user, event, signOut } = useSession();
+  const now = useNow();
+  const shiftQuery = useCurrentShift();
+  const tasksQuery = useMyTasks();
+
+  const active = useMemo(() => pickActiveTask(tasksQuery.data ?? []), [tasksQuery.data]);
+  const current = shiftQuery.data;
+
+  const refresh = () => {
+    void shiftQuery.refetch();
+    void tasksQuery.refetch();
+  };
 
   return (
-    <Screen edges={['top', 'bottom']} style={styles.content}>
-      <View style={styles.info}>
-        <Text style={[typography.title, styles.title]}>{event?.name ?? 'Festival'}</Text>
-        <Text style={[typography.body, styles.line]}>Signed in as {user?.email ?? 'guest crew'}</Text>
-        <Text style={[typography.body, styles.line]}>Role: {membership?.role ?? '-'}</Text>
-        <Text style={[typography.body, styles.line]}>Phase: {phase}</Text>
-      </View>
-      <Button
-        title="Sign out"
-        variant="secondary"
-        fullWidth
-        onPress={() => logout.mutate()}
-        loading={logout.isPending}
-      />
-    </Screen>
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={shiftQuery.isRefetching} onRefresh={refresh} tintColor={colors.primary} />
+        }
+      >
+        <View style={styles.header}>
+          <Overline color={colors.textMuted}>{event?.name ?? 'Festival'}</Overline>
+          <Text style={[typography.display, styles.title]}>Now</Text>
+        </View>
+
+        <Button
+          title="🚨 Report incident"
+          variant="danger"
+          size="lg"
+          fullWidth
+          onPress={() => router.push('/crew/report')}
+          accessibilityLabel="Report an incident"
+        />
+
+        {shiftQuery.isPending ? (
+          <LoadingView label="Loading your shift…" />
+        ) : shiftQuery.isError ? (
+          <ErrorView error={shiftQuery.error} onRetry={() => void shiftQuery.refetch()} title="Could not load your shift" />
+        ) : !current ? (
+          <EmptyState
+            emoji="🌙"
+            title="No shift right now"
+            message="You have no shift scheduled for the rest of today. Pull down to refresh."
+          />
+        ) : (
+          <>
+            <ShiftCard current={current} now={now} />
+            <PostMap highlightPoiId={current.post?.id ?? null} />
+            {tasksQuery.isError ? (
+              <ErrorView error={tasksQuery.error} onRetry={() => void tasksQuery.refetch()} title="Could not load tasks" />
+            ) : tasksQuery.isPending ? null : (
+              <ActiveTaskCard task={active.task} openCount={active.openCount} />
+            )}
+            <LeadContactCard lead={current.lead} isMe={current.lead?.id === user?.id} />
+            <BriefingCard shiftId={current.shift.id} />
+          </>
+        )}
+
+        <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { justifyContent: 'space-between' },
-  info: { gap: spacing.sm, marginTop: spacing.xl },
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
+  header: { gap: spacing.xs },
   title: { color: colors.primary },
-  line: { color: colors.textMuted },
 });

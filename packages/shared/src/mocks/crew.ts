@@ -66,13 +66,13 @@ export function buildMockShifts(now: number): Shift[] {
     id, event_id, team_id, post_poi_id, title, starts_at: at(now, from), ends_at: at(now, to),
   });
   return [
-    s(SHIFT_IDS.northGate, TEAM_IDS.entrance, POI_IDS.postNorthGate, 'North Gate – evening', -2 * HOUR, 3.5 * HOUR),
+    s(SHIFT_IDS.northGate, TEAM_IDS.entrance, POI_IDS.postNorthGate, 'North Entrance – evening', -2 * HOUR, 3.5 * HOUR),
     // The staff demo account stands at an exit, so the exit-gate screen has data.
     s(SHIFT_IDS.exitNorth, TEAM_IDS.entrance, POI_IDS.exitNorth, 'Exit A gate', -1 * HOUR, 3 * HOUR),
     s(SHIFT_IDS.barrier, TEAM_IDS.stageCrew, POI_IDS.postBarrier, 'Main Stage barrier', -3 * HOUR, 2 * HOUR),
     s(SHIFT_IDS.infoWater, TEAM_IDS.infoWater, POI_IDS.postInfo, 'Info & water point', -2 * HOUR, 2 * HOUR),
     s(SHIFT_IDS.lifeguard, TEAM_IDS.medical, POI_IDS.postLifeguard, 'Lifeguard & first aid', -4 * HOUR, 4 * HOUR),
-    s(SHIFT_IDS.northGateLate, TEAM_IDS.entrance, POI_IDS.postNorthGate, 'North Gate – late', 3.5 * HOUR, 7 * HOUR),
+    s(SHIFT_IDS.northGateLate, TEAM_IDS.entrance, POI_IDS.postNorthGate, 'North Entrance – late', 3.5 * HOUR, 7 * HOUR),
   ];
 }
 
@@ -109,13 +109,13 @@ export function buildMockTasks(now: number): Task[] {
     due_at: dueIn === null ? null : at(now, dueIn),
   });
   return [
-    t(1, 'Hand out wristbands at North Gate', TEAM_IDS.entrance, USER_IDS.volunteer, SHIFT_IDS.northGate, 'in_progress', 'high', POI_IDS.postNorthGate, 'Check the ticket QR first, then the wristband colour for the day.'),
+    t(1, 'Hand out wristbands at North Entrance', TEAM_IDS.entrance, USER_IDS.volunteer, SHIFT_IDS.northGate, 'in_progress', 'high', POI_IDS.postNorthGate, 'Check the ticket QR first, then the wristband colour for the day.'),
     t(2, 'Check queue barriers every 30 min', TEAM_IDS.entrance, USER_IDS.volunteer, SHIFT_IDS.northGate, 'todo', 'normal', POI_IDS.entranceNorth, null, 30 * MIN),
     t(3, 'Report the Exit A queue every 30 min', TEAM_IDS.entrance, USER_IDS.staff, SHIFT_IDS.exitNorth, 'todo', 'normal', POI_IDS.exitNorth, 'Use the gate screen: Free / Busy / Packed + minutes.', 20 * MIN),
     t(4, 'Keep the Exit A lane clear of bikes', TEAM_IDS.entrance, USER_IDS.staff, SHIFT_IDS.exitNorth, 'todo', 'low', POI_IDS.exitNorth),
-    t(5, 'Brief the late North Gate shift', TEAM_IDS.entrance, USER_IDS.lead, SHIFT_IDS.northGate, 'todo', 'normal', POI_IDS.postNorthGate, null, 3 * HOUR),
+    t(5, 'Brief the late North Entrance shift', TEAM_IDS.entrance, USER_IDS.lead, SHIFT_IDS.northGate, 'todo', 'normal', POI_IDS.postNorthGate, null, 3 * HOUR),
     t(6, 'Collect lost & found from the Info Point', TEAM_IDS.entrance, USER_IDS.lead, SHIFT_IDS.northGate, 'done', 'low', POI_IDS.info),
     t(7, 'Restock water at the barrier', TEAM_IDS.stageCrew, USER_IDS.vlad, SHIFT_IDS.barrier, 'todo', 'high', POI_IDS.postBarrier),
-    t(8, 'Replace the torn banner at North Gate', TEAM_IDS.entrance, null, null, 'todo', 'low', POI_IDS.entranceNorth),
+    t(8, 'Replace the torn banner at North Entrance', TEAM_IDS.entrance, null, null, 'todo', 'low', POI_IDS.entranceNorth),
   ];
 }

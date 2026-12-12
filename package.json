@@ -5,6 +5,10 @@
     "dev:mobile": "pnpm --filter mobile start",
     "dev:web": "pnpm --filter web dev",
     "typecheck": "pnpm -r --if-present run typecheck",
-    "db:types": "supabase gen types --lang=typescript --remote --schema public > packages/shared/src/types/database.ts"
+    "db:types": "supabase gen types --lang=typescript --remote --schema public > packages/shared/src/types/database.ts",
+    "db:seed:gen": "tsx supabase/scripts/generate-seed.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }
