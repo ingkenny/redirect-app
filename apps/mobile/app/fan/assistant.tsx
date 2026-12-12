@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatView } from '../../src/components/chat/ChatView';
 import { useAssistant } from '../../src/features/assistant/useAssistant';
+import { ParticleField } from '../../src/components/ParticleField';
 import { FanHeader } from '../../src/features/fan/components/FanHeader';
 import { PLAN_CHIP, usePlanPrompt } from '../../src/features/fan/hooks/usePlanPrompt';
 import { colors, hitSlop, minTouch, typography } from '../../src/theme';
@@ -27,6 +28,7 @@ export default function FanAssistantScreen() {
 
   return (
     <View style={styles.root}>
+      <ParticleField />
       <FanHeader
         overline="Festival guide"
         title="Ask Redirect"

@@ -30,7 +30,7 @@ export default function RecapStoryScreen() {
         key: 'cover',
         durationMs: 4000,
         render: () => (
-          <GradientBackground variant="sunset" style={styles.center}>
+          <GradientBackground variant="sunset" animated style={styles.center}>
             <Overline color={colors.text}>{`Echo Fields 2026 · ${dateLabel}`}</Overline>
             <Text style={[typography.display, styles.cover]}>{published.recap.title.toUpperCase()}</Text>
           </GradientBackground>

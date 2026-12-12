@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { ParticleField } from '../../src/components/ParticleField';
+import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { walkMinutes, type Point } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
 import { Card } from '../../src/components/Card';
@@ -22,6 +25,7 @@ const TRANSPORT = [
 ];
 
 export default function LeavingScreen() {
+  const header = useCollapsingHeader();
   const venue = useVenue();
   const [where, setWhere] = useState<WhereAmI | undefined>();
   const [mapPoint, setMapPoint] = useState<Point | undefined>();
@@ -46,11 +50,12 @@ export default function LeavingScreen() {
 
   return (
     <View style={styles.root}>
-      <FanHeader title="Leaving" overline="Getting home" right={<Badge label="Live gates" tone="success" dot />} />
+      <ParticleField scrollY={header.scrollY} />
+      <FanHeader title="Leaving" overline="Getting home" right={<Badge label="Live gates" tone="success" dot />} collapse={header} />
       {!venue.data ? (
         <LoadState isLoading={venue.isLoading} error={venue.error} onRetry={venue.refetch} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <Animated.ScrollView onScroll={header.scrollHandler} scrollEventThrottle={16} contentContainerStyle={styles.content}>
           <Overline>Where are you?</Overline>
           <WhereAmIPicker stages={stages} value={where} onChange={setWhere} />
 
@@ -95,7 +100,7 @@ export default function LeavingScreen() {
               );
             })}
           </Card>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
     </View>
   );
