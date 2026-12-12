@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` needs the `join-event` Edge Function, not deployed yet) |
-| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
+| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport`, `activations` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
 | everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -143,7 +143,7 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | Function | Returns |
 | --- | --- |
 | `listActivations(eventId)` | `Activation[]` |
-| `updateQueueLevel(activationId, level)` | `Activation` |
+| `updateQueueLevel(activationId, level)` | `Activation` (any crew member of the event, or organizer) |
 | `subscribeToActivations(eventId, cb)` | `Unsubscribe` |
 
 ### `api.recap`
@@ -211,3 +211,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | Line-up data (mock + seed): the real Beach, Please! 2026 artists (6 headliners, 5 international, 8 Romanian), 19 artists and 19 sets on 4 stages over 2 nights, bios written by us, `image_url: null` (show initials or a placeholder). Night one: 3 sets done, Don Toliver and Ski Mask the Slump God live, Tyla delayed 15 min. Performance ids are the same as before. No signature changes. |
 | 2026-12-12 | Added zone crowd (for Maria): type `ZoneCrowd`, schema `zoneCrowdInputSchema`, `map.listZoneCrowd`, `map.updateZoneCrowd` (organizer / lead, so the dashboard can set it), `map.subscribeToZoneCrowd`. Mock + Supabase (table `zone_crowd`, migration 0009). |
 | 2026-12-12 | Added `api.transport` (for Maria and Luca): types `ShuttleLine`, `ShuttleDeparture`, enum `DepartureStatus` (`on_time`, `delayed`, `cancelled`), schema `departureUpdateSchema`, ids `SHUTTLE_LINE_IDS`. Functions `listLines` (extra, so the app can show line names and colors), `listDepartures`, `updateDeparture`, `subscribeToDepartures`. Lines Gara Costinești (every 15 min), Constanța (20), Olimp (18), from 20 min ago to 2.5 h ahead, both ways; the next Constanța bus from the festival is 10 min late. Mock + Supabase (tables `shuttle_lines`, `shuttle_departures`, migration 0010). |
+| 2026-12-12 | `activations` live on Supabase with Realtime (no signature changes). Any crew member of the event can set the queue level; fans get `forbidden`. Crew can change `queue_level` only, other columns are for the organizer (migration 0011). |
