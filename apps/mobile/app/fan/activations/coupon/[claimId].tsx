@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 72, lineHeight: 80, alignSelf: 'stretch', textAlign: 'center' },
   dimmed: { opacity: 0.15 },
   qr: { alignItems: 'center', justifyContent: 'center' },
-  usedOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  usedOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   codeBox: { gap: spacing.md, backgroundColor: '#fff', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignSelf: 'stretch', alignItems: 'center' },
   code: { fontSize: 56, fontWeight: '900', letterSpacing: 10, color: '#0B0620', fontVariant: ['tabular-nums'] },
   used: { backgroundColor: '#0B0620', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.xxl },
