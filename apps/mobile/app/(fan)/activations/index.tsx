@@ -1,10 +1,5 @@
-// TODO (Maria)
-import { Text, View } from 'react-native';
+import { FanPlaceholder } from '../../../src/features/fan/components/FanPlaceholder';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/(fan)/activations/index.tsx</Text>
-    </View>
-  );
+export default function ActivationsScreen() {
+  return <FanPlaceholder title="Activations" emoji="🎁" message="Brand activations with live queue times." />;
 }

@@ -1,10 +1,5 @@
-// TODO (Maria)
-import { Text, View } from 'react-native';
+import { FanPlaceholder } from '../../../src/features/fan/components/FanPlaceholder';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/(fan)/lineup/index.tsx</Text>
-    </View>
-  );
+export default function LineupScreen() {
+  return <FanPlaceholder title="Lineup" emoji="🎤" message="Full lineup by day and stage lands here next." />;
 }

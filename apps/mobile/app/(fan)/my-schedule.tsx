@@ -1,10 +1,5 @@
-// TODO (Maria)
-import { Text, View } from 'react-native';
+import { FanPlaceholder } from '../../src/features/fan/components/FanPlaceholder';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/(fan)/my-schedule.tsx</Text>
-    </View>
-  );
+export default function MyScheduleScreen() {
+  return <FanPlaceholder title="My schedule" emoji="⭐" message="Favorite sets will show here, sorted by time, with clash warnings." />;
 }

@@ -1,10 +1,5 @@
-// TODO (Maria)
-import { Text, View } from 'react-native';
+import { FanPlaceholder } from '../../src/features/fan/components/FanPlaceholder';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/(fan)/news.tsx</Text>
-    </View>
-  );
+export default function NewsScreen() {
+  return <FanPlaceholder title="News" emoji="📣" message="Live updates from the festival team." />;
 }
