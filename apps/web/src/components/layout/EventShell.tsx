@@ -9,6 +9,7 @@ import { EventProvider } from '@/lib/event-context';
 import { keys } from '@/lib/keys';
 import { useSession } from '@/lib/session';
 import { useRealtime } from '@/lib/use-realtime';
+import { useCrowdAutopilot } from '@/lib/use-crowd-autopilot';
 import { ErrorState, Loading } from '@/components/ui/States';
 import { Button } from '@/components/ui/Button';
 import { Sidebar } from './Sidebar';
@@ -31,6 +32,8 @@ export function EventShell({ slug, children }: { slug: string; children: ReactNo
     enabled: !!event && !!user,
   });
   useRealtime(memberQ.data?.role === 'organizer' ? event : undefined);
+  // Crowd heatmap + exit queue estimates every 30 s (organizers only; one tab writes).
+  useCrowdAutopilot(memberQ.data?.role === 'organizer' && event?.phase !== 'cleanup' && event?.phase !== 'ended' ? event : undefined);
 
   const overviewQ = useQuery({
     queryKey: keys.overview(event?.id ?? ''),

@@ -7,6 +7,7 @@ import { keys } from '@/lib/keys';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/States';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { AutopilotToggle } from '@/components/live/AutopilotToggle';
 import { CoverageCard } from '@/components/live/CoverageCard';
 import { ExitsPanel } from '@/components/live/ExitsPanel';
 import { StatTile } from '@/components/live/StatTile';
@@ -29,7 +30,7 @@ export default function LiveOpsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Tonight" title="Live ops" subtitle="Coverage, check-ins, incidents and alerts, updating live." />
+      <PageHeader eyebrow="Tonight" title="Live ops" subtitle="Coverage, check-ins, incidents and alerts, updating live." actions={<AutopilotToggle />} />
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <CoverageCard overview={o} />
         <StatTile

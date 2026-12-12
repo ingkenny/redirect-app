@@ -1,5 +1,5 @@
 'use client';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isPointInPolygon, type Point, type Poi, type PoiKind, type QueueLevel, type Zone, type ZoneCrowd } from '@redirect/shared';
 import { centroid, MAP_H, MAP_W } from '@/components/map/VenueCanvas';
 
@@ -167,7 +167,13 @@ function renderHeat(field: CrowdField): string | null {
 /** SVG layer for VenueCanvas' `underlay`: the heatmap image, smoothed. */
 export function CrowdHeat({ field }: { field: CrowdField }) {
   const url = useMemo(() => renderHeat(field), [field]);
-  if (!url) return null;
+  // Keep the previous image under the new one while it fades in (no hard jumps every 30 s).
+  const [layers, setLayers] = useState<{ url: string; n: number }[]>([]);
+  useEffect(() => {
+    if (!url) return;
+    setLayers((l) => (l.at(-1)?.url === url ? l : [...l, { url, n: (l.at(-1)?.n ?? 0) + 1 }].slice(-2)));
+  }, [url]);
+  if (!layers.length) return null;
   return (
     <g pointerEvents="none">
       <defs>
@@ -175,7 +181,11 @@ export function CrowdHeat({ field }: { field: CrowdField }) {
           <feGaussianBlur stdDeviation="9" />
         </filter>
       </defs>
-      <image href={url} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" filter="url(#heat-smooth)" />
+      {layers.map((layer, i) => (
+        <image key={layer.n} href={layer.url} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" filter="url(#heat-smooth)" opacity={i === 0 && layers.length > 1 ? 1 : undefined}>
+          {i === layers.length - 1 && layers.length > 1 && <animate attributeName="opacity" from="0" to="1" dur="2.5s" fill="freeze" />}
+        </image>
+      ))}
     </g>
   );
 }
