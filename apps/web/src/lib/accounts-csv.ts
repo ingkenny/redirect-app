@@ -1,4 +1,4 @@
-import { accountInputSchema, ROLES, type AccountInput, type AccountResult, type Role, type Team } from '@redirect/shared';
+import { accountInputSchema, ROLES, type AccountInput, type AccountResult, type CrewMember, type Role, type Team } from '@redirect/shared';
 import { ROLE_NAME } from './alerts';
 
 /** One line of an uploaded list, ready to send (when `errors` is empty). */
@@ -146,6 +146,15 @@ export function resultsToCsv(results: AccountResult[], teams: Team[]): string {
     [r.display_name, r.email, ROLE_NAME[r.role], teamName(r.team_id), r.password ?? '', r.status, r.error ?? ''].map(csvCell).join(','),
   );
   return ['name,email,role,team,password,status,note', ...lines].join('\n') + '\n';
+}
+
+/** Everyone in the event with their role and team, sorted by role then name. */
+export function membersToCsv(members: CrewMember[], teams: Team[]): string {
+  const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? '';
+  const lines = [...members]
+    .sort((a, b) => ROLES.indexOf(a.membership.role) - ROLES.indexOf(b.membership.role) || a.profile.display_name.localeCompare(b.profile.display_name))
+    .map((m) => [m.profile.display_name, ROLE_NAME[m.membership.role], teamName(m.membership.team_id), m.profile.phone ?? ''].map(csvCell).join(','));
+  return ['name,role,team,phone', ...lines].join('\n') + '\n';
 }
 
 export function downloadText(filename: string, text: string) {
