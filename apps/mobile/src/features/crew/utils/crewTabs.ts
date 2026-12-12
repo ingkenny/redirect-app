@@ -1,5 +1,7 @@
 import type { EventPhase } from '@redirect/shared';
 
+import { ZONE_TEXT, zoneKindFor } from './zoneWork';
+
 export type CrewScreen =
   | 'now' | 'tasks' | 'map' | 'alerts' | 'info' | 'team'
   | 'exit-gate' | 'cleanup' | 'cleanup-team' | 'recap'
@@ -30,6 +32,9 @@ export function crewPhase(phase: EventPhase): Exclude<EventPhase, 'exit'> {
 export function crewTabsFor({ phase, isLead, atExitPost }: Who): CrewScreen[] {
   const lead = (screens: CrewScreen[]) => (isLead ? screens : []);
   switch (crewPhase(phase)) {
+    case 'setup':
+      // Same zone screens as cleanup, with kind 'setup'.
+      return ['cleanup', ...lead(['cleanup-team']), 'map', 'alerts', 'info'];
     case 'cleanup':
       return ['cleanup', ...lead(['cleanup-team']), 'now', 'map', 'alerts', 'info'];
     case 'ended':
@@ -38,4 +43,14 @@ export function crewTabsFor({ phase, isLead, atExitPost }: Who): CrewScreen[] {
       // live: exit-gate staff get the gate as first tab (exits run during the whole live phase).
       return [...(atExitPost ? (['exit-gate'] as const) : []), 'now', 'tasks', 'map', 'alerts', 'info', ...lead(['team'])];
   }
+}
+
+/** Tab/header title; the zone screen is named after the phase (Setup or Cleanup). */
+export function crewScreenTitle(screen: CrewScreen, phase: EventPhase): string {
+  return screen === 'cleanup' ? ZONE_TEXT[zoneKindFor(phase)].tab : CREW_SCREENS[screen].title;
+}
+
+/** Tab icon; the zone screen follows the phase too. */
+export function crewScreenEmoji(screen: CrewScreen, phase: EventPhase): string {
+  return screen === 'cleanup' ? ZONE_TEXT[zoneKindFor(phase)].emoji : CREW_SCREENS[screen].emoji;
 }

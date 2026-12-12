@@ -7,7 +7,7 @@ import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
 import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
-import { CREW_SCREENS, crewPhase, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
+import { CREW_SCREENS, crewPhase, crewScreenEmoji, crewScreenTitle, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
 import { openedFromNotification, registerPushToken } from '@/lib/notifications';
 import { useEventPhase } from '@/lib/phase';
 import { routes } from '@/lib/routes';
@@ -34,7 +34,7 @@ export default function CrewLayout() {
     if (userId) void registerPushToken();
   }, [userId]);
 
-  // Land on the phase's first tab: at launch for cleanup/ended (unless a notification url or a deep link
+  // Land on the phase's first tab: at launch for setup/cleanup/ended (unless a notification url or a deep link
   // decides), and on every phase change while the app is open. In live everyone lands on Now: for exit
   // staff the gate is only the first tab, never an automatic jump.
   const pathname = usePathname();
@@ -69,7 +69,9 @@ export default function CrewLayout() {
         }}
       >
         {screens.map((name) => {
-          const { title, emoji, ownHeader } = CREW_SCREENS[name];
+          const { ownHeader } = CREW_SCREENS[name];
+          const title = crewScreenTitle(name, phase);
+          const emoji = crewScreenEmoji(name, phase);
           const visible = tabs.includes(name);
           return (
             <Tabs.Screen
