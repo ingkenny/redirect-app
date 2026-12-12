@@ -8,7 +8,7 @@ import { mockAuth, realAuth, type AuthApi } from './auth';
 import { mockCleanup, type CleanupApi } from './cleanup';
 import { mockCrew, realCrew, type CrewApi } from './crew';
 import { mockEvents, realEvents, type EventsApi } from './events';
-import { mockExits, type ExitsApi } from './exits';
+import { mockExits, realExits, type ExitsApi } from './exits';
 import { notImplemented } from './helpers';
 import { mockIncidents, realIncidents, type IncidentsApi } from './incidents';
 import { mockInfo, realInfo, type InfoApi } from './info';
@@ -68,7 +68,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
     crew: realCrew(client),
     incidents: realIncidents(client),
     alerts: realAlerts(client),
-    exits: notImplemented<ExitsApi>('exits'),
+    exits: realExits(client),
     cleanup: notImplemented<CleanupApi>('cleanup'),
     lineup: realLineup(client),
     activations: realActivations(client),

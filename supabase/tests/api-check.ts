@@ -512,7 +512,51 @@ async function admin() {
   check('organizer', 'alerts in the last hour', overview.alerts_last_hour === lastHour, `${overview.alerts_last_hour}/${lastHour}`);
   check('lead', 'no overview', (await errorCode(lead.admin.getLiveOverview(EVENT))) === 'forbidden');
 }
+async function exits() {
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+  const list = await fan.exits.listExits(EVENT);
+  const mockList = await mock.exits.listExits(EVENT);
+  const gateKey = (items: { poi: { id: string }; gate: { is_open: boolean; queue_level: string; wait_min: number } }[]) =>
+    items.map((e) => `${e.poi.id}:${e.gate.is_open}:${e.gate.queue_level}:${e.gate.wait_min}`).join();
+  check('fan', 'exits like the mock (same order and status)', list.length > 0 && gateKey(list) === gateKey(mockList), list.length);
+  check('fan', 'coordinates are numbers', list.every((e) => typeof e.poi.x === 'number'));
+  const from = { x: 0.5, y: 0.5 };
+  const ranked = await fan.exits.recommendExit(EVENT, from);
+  check('fan', 'ranking like the mock', ranked.map((r) => r.poi.id).join() === (await mock.exits.recommendExit(EVENT, from)).map((r) => r.poi.id).join());
+  check('fan', 'closed gates last', ranked.findIndex((r) => r.total_min === null) === -1 || ranked.slice(ranked.findIndex((r) => r.total_min === null)).every((r) => r.total_min === null));
+  const stage = (await fan.map.listPois(EVENT)).find((p) => p.kind === 'stage')!;
+  check('fan', 'from a poi like the mock', (await fan.exits.recommendExit(EVENT, { poiId: stage.id })).map((r) => r.poi.id).join() === (await mock.exits.recommendExit(EVENT, { poiId: stage.id })).map((r) => r.poi.id).join());
+  check('fan', 'unknown starting poi', (await errorCode(fan.exits.recommendExit(EVENT, { poiId: '00000000-0000-4000-8005-000000000999' }))) === 'not_found');
+  // Who may update which gate: same answer as the mock, for every demo account.
+  const gate = list[0]!;
+  const received: string[] = [];
+  const stop = fan.exits.subscribeToExits(EVENT, (g) => received.push(`${g.poi_id}:${g.wait_min}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  for (const email of ['lead@redirect.demo', 'staff@redirect.demo', 'volunteer@redirect.demo']) {
+    const real = await as(email);
+    const m = await mockAs(email);
+    for (const e of list) {
+      const got = await errorCode(real.exits.updateGateStatus(e.poi.id, {}));
+      const expected = await errorCode(m.exits.updateGateStatus(e.poi.id, {}));
+      if (got !== expected) check(email.split('@')[0]!, `update ${e.poi.name} like the mock`, false, `${got} vs ${expected}`);
+    }
+  }
+  check('crew', 'gate permissions like the mock', true);
+  check('fan', 'cannot update a gate', (await errorCode(fan.exits.updateGateStatus(gate.poi.id, { wait_min: 1 }))) === 'forbidden');
+  check('organizer', 'invalid wait', (await errorCode(org.exits.updateGateStatus(gate.poi.id, { wait_min: 999 }))) === 'invalid_input');
+  const changed = await org.exits.updateGateStatus(gate.poi.id, { wait_min: 42, queue_level: 'high' });
+  const me = (await org.auth.getCurrentUser())!.id;
+  check('organizer', 'updates a gate', changed.wait_min === 42 && changed.queue_level === 'high' && changed.is_open === gate.gate.is_open && changed.updated_by === me);
+  const back = await org.exits.updateGateStatus(gate.poi.id, { wait_min: gate.gate.wait_min, queue_level: gate.gate.queue_level, is_open: gate.gate.is_open });
+  check('organizer', 'restored', back.wait_min === gate.gate.wait_min && back.queue_level === gate.gate.queue_level);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live gate updates', received.includes(`${gate.poi.id}:42`) && received.includes(`${gate.poi.id}:${gate.gate.wait_min}`), received);
+}
 async function main() {
+  await exits();
   await admin();
   await info();
   await activations();
