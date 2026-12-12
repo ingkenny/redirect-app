@@ -32,24 +32,23 @@ export function PhaseSwitcher({ event }: { event: Event }) {
 
   return (
     <>
-      <div role="radiogroup" aria-label="Event phase" className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-1">
+      <div role="radiogroup" aria-label="Event phase" className="flex items-center rounded-full border-[1.5px] border-line/70 bg-night/70 p-1">
         {EVENT_PHASES.map((p, i) => {
           const active = p === event.phase;
           const meta = PHASE_META[p];
           return (
-            <button
-              key={p}
-              role="radio"
-              aria-checked={active}
-              onClick={() => !active && setPending(p)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
-                active ? 'text-night' : 'text-dim hover:text-ink'
-              }`}
-              style={active ? { background: meta.color } : undefined}
-            >
-              <span className="text-[10px] opacity-60">{i + 1}</span>
-              {meta.label}
-            </button>
+            <div key={p} className="flex items-center">
+              {i > 0 && <span aria-hidden className="tri mx-0.5 text-[10px] opacity-80" />}
+              <button
+                role="radio"
+                aria-checked={active}
+                onClick={() => !active && setPending(p)}
+                className={`font-display rounded-full px-3.5 py-1 text-lg transition-colors ${active ? 'text-night' : 'text-dim hover:text-ink'}`}
+                style={active ? { background: meta.color, boxShadow: `0 0 18px -4px ${meta.color}` } : undefined}
+              >
+                {meta.label}
+              </button>
+            </div>
           );
         })}
       </div>

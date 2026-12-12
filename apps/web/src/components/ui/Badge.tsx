@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
 import type { Tone } from '@/lib/format';
 
+// Solid "sticker" pills, like the stage labels on the posters.
 const TONE: Record<Tone, string> = {
-  neutral: 'bg-raised text-muted border-line',
-  info: 'bg-info/12 text-info border-info/35',
-  ok: 'bg-ok/12 text-ok border-ok/35',
-  warn: 'bg-warn/12 text-warn border-warn/35',
-  bad: 'bg-bad/12 text-bad border-bad/40',
-  accent: 'bg-magenta/12 text-magenta border-magenta/40',
+  neutral: 'bg-raised text-muted ring-line',
+  info: 'bg-info/15 text-info ring-info/50',
+  ok: 'bg-ok/15 text-ok ring-ok/50',
+  warn: 'bg-warn/15 text-warn ring-warn/50',
+  bad: 'bg-bad/15 text-bad ring-bad/55',
+  accent: 'bg-magenta/15 text-magenta ring-magenta/55',
 };
 
 export function Badge({ tone = 'neutral', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap capitalize ${TONE[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase ring-1 ${TONE[tone]} ${className}`}
     >
       {children}
     </span>
@@ -22,5 +23,5 @@ export function Badge({ tone = 'neutral', children, className = '' }: { tone?: T
 
 /** Small colored dot, e.g. a team color. */
 export function Dot({ color, className = '' }: { color: string; className?: string }) {
-  return <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-full ${className}`} style={{ background: color }} />;
+  return <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-full ${className}`} style={{ background: color, boxShadow: `0 0 8px ${color}` }} />;
 }

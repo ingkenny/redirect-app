@@ -23,15 +23,15 @@ export function Topbar({ event }: { event: Event }) {
   const { user, signOut } = useSession();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-line/60 bg-night/85 px-6 backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b-[1.5px] border-line/50 bg-night/70 px-6 backdrop-blur-md lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="relative flex size-2.5">
+        <span className="relative flex size-3">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-neon opacity-60" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-neon" />
+          <span className="relative inline-flex size-3 rounded-full bg-neon" />
         </span>
-        <h1 className="truncate text-lg font-semibold">{event.name}</h1>
+        <h1 className="font-display truncate text-3xl text-ink">{event.name}</h1>
         {USE_MOCKS && (
-          <span className="rounded border border-warn/40 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-warn uppercase" title="NEXT_PUBLIC_USE_MOCKS=true">
+          <span className="rounded-full bg-warn/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-warn uppercase ring-1 ring-warn/50" title="NEXT_PUBLIC_USE_MOCKS=true">
             Mock data
           </span>
         )}
@@ -39,14 +39,12 @@ export function Topbar({ event }: { event: Event }) {
 
       <div className="ml-auto flex items-center gap-5">
         <PhaseSwitcher event={event} />
-        <div className="hidden items-center gap-2 text-dim lg:flex">
+        <div className="hidden items-center gap-2 text-magenta lg:flex">
           <Radio className="size-4" aria-hidden />
-          <span className="font-mono text-xl font-semibold text-ink tabular-nums">
-            {now ? now.toLocaleTimeString('en-GB') : '--:--:--'}
-          </span>
+          <span className="font-display neon-text text-3xl tabular-nums">{now ? now.toLocaleTimeString('en-GB') : '--:--:--'}</span>
         </div>
-        <div className="flex items-center gap-2 border-l border-line/60 pl-5">
-          <span className="grid size-8 place-items-center rounded-full bg-raised text-sm font-bold uppercase">{user?.email?.[0] ?? '?'}</span>
+        <div className="flex items-center gap-2 border-l-[1.5px] border-line/50 pl-5">
+          <span className="grid size-8 place-items-center rounded-full bg-magenta text-sm font-black uppercase">{user?.email?.[0] ?? '?'}</span>
           <span className="hidden max-w-44 truncate text-sm text-muted xl:block">{user?.email}</span>
           <button
             onClick={async () => {

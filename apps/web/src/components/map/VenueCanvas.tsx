@@ -94,7 +94,7 @@ export function VenueCanvas({
   }
 
   return (
-    <div className={`relative w-full overflow-hidden rounded-xl border border-line/70 bg-[#140a2e] ${className}`}>
+    <div className={`relative w-full overflow-hidden rounded-3xl border-2 border-line/70 bg-[#140a2e] shadow-[0_0_40px_-12px] shadow-violet ${className}`}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${MAP_W} ${MAP_H}`}
