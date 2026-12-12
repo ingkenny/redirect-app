@@ -409,7 +409,24 @@ async function activations() {
   stop();
   check('fan', 'live queue updates', received.includes(`${a.id}:${other}`) && received.includes(`${a.id}:${a.queue_level}`), received);
 }
+async function info() {
+  const vol = await as('volunteer@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('volunteer@redirect.demo');
+  const order = (items: { id: string }[]) => items.map((i) => i.id).join();
+  for (const audience of ['public', 'crew'] as const) {
+    const pages = await vol.info.listInfoPages(EVENT, audience);
+    check('volunteer', `${audience} pages like the mock (same order)`, pages.length > 0 && order(pages) === order(await mock.info.listInfoPages(EVENT, audience)) && pages.every((p) => p.audience === audience && p.body_md), pages.length);
+    const contacts = await vol.info.listContacts(EVENT, audience);
+    check('volunteer', `${audience} contacts like the mock (same order)`, contacts.length > 0 && order(contacts) === order(await mock.info.listContacts(EVENT, audience)), contacts.length);
+  }
+  check('fan', 'public pages', (await fan.info.listInfoPages(EVENT, 'public')).length > 0);
+  check('fan', 'public contacts', (await fan.info.listContacts(EVENT, 'public')).length > 0);
+  check('fan', 'no crew pages', (await errorCode(fan.info.listInfoPages(EVENT, 'crew'))) === 'forbidden');
+  check('fan', 'no crew contacts', (await errorCode(fan.info.listContacts(EVENT, 'crew'))) === 'forbidden');
+}
 async function main() {
+  await info();
   await activations();
   await transport();
   await map();
