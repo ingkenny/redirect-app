@@ -10,16 +10,26 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 
 const PHASE_META: Record<EventPhase, { label: string; color: string; effect: string }> = {
-  live: { label: 'Live', color: '#39FF14', effect: 'Crew see their shifts, fans see the line-up and the map.' },
-  exit: { label: 'Exit', color: '#FFC53D', effect: 'Exit staff get the gate screen; fans get “Leaving” with the recommended exit.' },
+  live: {
+    label: 'Live',
+    color: '#39FF14',
+    effect: 'Crew see their shifts, fans see the line-up and the map. Exit gates stay live all night, since people leave at different times.',
+  },
+  // Kept only because the shared enum still has it; no longer offered (exits are part of Live).
+  exit: { label: 'Live', color: '#39FF14', effect: 'Exits are part of the Live phase.' },
   cleanup: { label: 'Cleanup', color: '#1EC8FF', effect: 'Volunteers open straight on their cleanup zone and checklist.' },
   ended: { label: 'Ended', color: '#FF2BD6', effect: 'Crew get their shift recap; fans get About Last Night once you publish it.' },
 };
 
-/** live -> exit -> cleanup -> ended. Every phone switches screens when this changes. */
+/** Phases offered on the dashboard. 'exit' is left out on purpose: exits run during Live. */
+const PHASES = EVENT_PHASES.filter((p) => p !== 'exit');
+
+/** live -> cleanup -> ended. Every phone switches screens when this changes. */
 export function PhaseSwitcher({ event }: { event: Event }) {
   const qc = useQueryClient();
   const [pending, setPending] = useState<EventPhase | null>(null);
+  // An event still on the old 'exit' phase shows as Live; picking Live moves it there for real.
+  const shown: EventPhase = event.phase === 'exit' ? 'live' : event.phase;
   const change = useMutation({
     mutationFn: (p: EventPhase) => api.admin.setEventPhase(event.id, p),
     onSuccess: (updated) => {
@@ -33,8 +43,8 @@ export function PhaseSwitcher({ event }: { event: Event }) {
   return (
     <>
       <div role="radiogroup" aria-label="Event phase" className="flex items-center rounded-full border-[1.5px] border-line/70 bg-night/70 p-1">
-        {EVENT_PHASES.map((p, i) => {
-          const active = p === event.phase;
+        {PHASES.map((p, i) => {
+          const active = p === shown;
           const meta = PHASE_META[p];
           return (
             <div key={p} className="flex items-center">
@@ -42,7 +52,7 @@ export function PhaseSwitcher({ event }: { event: Event }) {
               <button
                 role="radio"
                 aria-checked={active}
-                onClick={() => !active && setPending(p)}
+                onClick={() => p !== event.phase && setPending(p)}
                 className={`font-display rounded-full px-3.5 py-1 text-lg transition-colors ${active ? 'text-night' : 'text-dim hover:text-ink'}`}
                 style={active ? { background: meta.color, boxShadow: `0 0 18px -4px ${meta.color}` } : undefined}
               >
