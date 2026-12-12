@@ -2,21 +2,23 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, typography } from '../theme';
 
-export type StageTone = 'main' | 'sunrise' | 'palm' | 'neutral';
+export type StageTone = 'main' | 'sunrise' | 'palm' | 'dome' | 'neutral';
 
 const stageStyles: Record<StageTone, { colors: readonly [string, string]; fg: string; tail: string }> = {
   main: { colors: ['#C42AB0', colors.violet], fg: colors.text, tail: '#4A1E9E' },
   sunrise: { colors: [colors.orange, colors.yellow], fg: colors.onPrimary, tail: '#C8601F' },
   palm: { colors: [colors.sea, colors.primary], fg: colors.onPrimary, tail: '#0E7FA8' },
+  dome: { colors: [colors.primary, colors.success], fg: colors.onPrimary, tail: '#1F8A3A' },
   neutral: { colors: [colors.surfaceRaised, colors.border], fg: colors.text, tail: colors.surface },
 };
 
-/** Best-effort tone from a stage name ("Main Stage" -> main). Pass `tone` to override. */
+/** Tone from a stage name: Main Stage, Sunrise Stage, Palm Stage, Driftwood Dome. Pass `tone` to override. */
 export function stageToneFor(name: string): StageTone {
   const n = name.toLowerCase();
   if (n.includes('main')) return 'main';
   if (n.includes('sunrise') || n.includes('sunset') || n.includes('beach')) return 'sunrise';
   if (n.includes('palm')) return 'palm';
+  if (n.includes('dome') || n.includes('driftwood')) return 'dome';
   return 'neutral';
 }
 
