@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
+import { ParticleField } from '../../../src/components/ParticleField';
+import { StaggerItem } from '../../../src/components/StaggerItem';
+import { useCollapsingHeader } from '../../../src/features/fan/hooks/useCollapsingHeader';
 import { EmptyState } from '../../../src/components/EmptyState';
 import { Overline } from '../../../src/components/Overline';
 import { StageTag } from '../../../src/components/StageTag';
@@ -27,6 +31,7 @@ export default function LineupScreen() {
   const [day, setDay] = useState<string | null>(null);
   const [stageId, setStageId] = useState<string | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
+  const header = useCollapsingHeader();
 
   const days = useMemo(() => lineupDays(data?.performances ?? []), [data]);
   const selectedDay = day ?? defaultDay(days, now);
@@ -42,12 +47,13 @@ export default function LineupScreen() {
 
   return (
     <View style={styles.root}>
-      <FanHeader title="Lineup" onTitleLongPress={isMockMode ? () => setDemoOpen(true) : undefined} />
+      <ParticleField scrollY={header.scrollY} />
+      <FanHeader title="Lineup" onTitleLongPress={isMockMode ? () => setDemoOpen(true) : undefined} collapse={header} />
       {isMockMode ? <DemoControlsSheet visible={demoOpen} onClose={() => setDemoOpen(false)} /> : null}
       {!data ? (
         <LoadState isLoading={isLoading} error={error} onRetry={refetch} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <Animated.ScrollView onScroll={header.scrollHandler} scrollEventThrottle={16} contentContainerStyle={styles.content}>
           <Overline style={styles.section}>Now playing</Overline>
           <NowPlaying stages={data.stages} performances={data.performances} artistsById={data.artistsById} now={now} onPressArtist={openArtist} />
 
@@ -59,12 +65,12 @@ export default function LineupScreen() {
           {groups.length === 0 ? (
             <EmptyState emoji="🎧" title="No sets here" message="Nothing scheduled for this stage on this day." />
           ) : (
-            groups.map(({ stage, sets }) => (
+            groups.map(({ stage, sets }, gi) => (
               <View key={stage.id} style={styles.group}>
                 <StageTag name={stage.name} />
-                {sets.map((p) => (
+                {sets.map((p, si) => (
+                  <StaggerItem key={p.id} index={groups.slice(0, gi).reduce((a, g) => a + g.sets.length, 0) + si}>
                   <PerformanceCard
-                    key={p.id}
                     performance={p}
                     artist={data.artistsById[p.artist_id]}
                     now={now}
@@ -72,11 +78,12 @@ export default function LineupScreen() {
                     onToggleFavorite={() => toggle(p.id)}
                     onPress={() => openArtist(p.artist_id)}
                   />
+                  </StaggerItem>
                 ))}
               </View>
             ))
           )}
-        </ScrollView>
+        </Animated.ScrollView>
       )}
     </View>
   );
