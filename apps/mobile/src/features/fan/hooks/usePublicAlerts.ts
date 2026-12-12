@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Alert } from '@redirect/shared';
 import { api, isMockMode } from '../../../lib/api';
-import { FAN_FEED_INTERVAL_MS, buildFanMockAlerts, fanAlertFeed, subscribeDemoAlerts } from '../mocks/alerts';
-import { notifyAlert } from '../notifications';
+import { buildFanMockAlerts } from '../mocks/alerts';
+import { getLiveAlerts, subscribeLiveAlerts } from '../realtime/liveAlerts';
 import { useFanEventId } from './useFanEventId';
 
 /**
@@ -21,35 +20,7 @@ export function usePublicAlerts() {
       return isMockMode ? [...list, ...buildFanMockAlerts(Date.now())] : list;
     },
   });
-  const [incoming, setIncoming] = useState<Alert[]>([]);
-
-  useEffect(() => {
-    if (!eventId) return;
-    const add = (alert: Alert) => {
-      if (!alert.audience.is_public) return;
-      void notifyAlert(alert);
-      setIncoming((prev) => [alert, ...prev.filter((x) => x.id !== alert.id)]);
-    };
-    const unsubscribe = api.alerts.subscribeToAlerts(eventId, add, { publicOnly: true });
-
-    // TEMP: local 45 s feed of public alerts for the demo (mock mode only).
-    let i = 0;
-    const timer = isMockMode
-      ? setInterval(() => {
-          const t = fanAlertFeed[i++ % fanAlertFeed.length]!;
-          const now = Date.now();
-          add({ ...t, id: `fan-feed-${now}`, event_id: eventId, author_id: null, audience: { is_public: true }, created_at: new Date(now).toISOString() });
-        }, FAN_FEED_INTERVAL_MS)
-      : undefined;
-
-    const unsubscribeDemo = isMockMode ? subscribeDemoAlerts(add) : undefined;
-
-    return () => {
-      unsubscribe();
-      unsubscribeDemo?.();
-      if (timer) clearInterval(timer);
-    };
-  }, [eventId]);
+  const incoming = useSyncExternalStore(subscribeLiveAlerts, getLiveAlerts);
 
   const data = useMemo(() => {
     if (!q.data) return undefined;
