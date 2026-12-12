@@ -1,8 +1,11 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { Event } from '@redirect/shared';
 import { api } from './api';
+import { titleCase } from './format';
 import { keys } from './keys';
 
 /**
@@ -11,6 +14,8 @@ import { keys } from './keys';
  */
 export function useRealtime(event: Event | undefined) {
   const qc = useQueryClient();
+  const router = useRouter();
+  const announced = useRef(new Set<string>());
   const eventId = event?.id;
   const slug = event?.slug;
 
@@ -24,7 +29,19 @@ export function useRealtime(event: Event | undefined) {
 
     const unsubs = [
       api.alerts.subscribeToAlerts(eventId, refresh(keys.alerts(eventId), keys.overview(eventId))),
-      api.incidents.subscribeToIncidents(eventId, refresh(keys.incidents(eventId), keys.overview(eventId))),
+      api.incidents.subscribeToIncidents(eventId, (incident) => {
+        refresh(keys.incidents(eventId), keys.overview(eventId))();
+        // Toast once per new report (updates such as the AI triage arrive on the same channel).
+        const fresh = Date.now() - new Date(incident.created_at).getTime() < 60_000;
+        if (fresh && !announced.current.has(incident.id)) {
+          announced.current.add(incident.id);
+          toast.warning(`New incident: ${titleCase(incident.category)}`, {
+            description: incident.description,
+            duration: 10_000,
+            action: { label: 'Open', onClick: () => router.push(`/events/${slug}/incidents?id=${incident.id}`) },
+          });
+        }
+      }),
       api.crew.subscribeToCheckIns(eventId, refresh(keys.assignments(eventId), keys.overview(eventId))),
       api.exits.subscribeToExits(eventId, refresh(keys.exits(eventId))),
       api.cleanup.subscribeToCleanup(eventId, refresh(keys.cleanup(eventId), keys.cleanupZones(eventId))),
@@ -37,5 +54,5 @@ export function useRealtime(event: Event | undefined) {
       }),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [eventId, slug, qc]);
+  }, [eventId, slug, qc, router]);
 }
