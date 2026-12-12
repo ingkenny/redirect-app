@@ -65,6 +65,9 @@ export type CleanupPhotoKind = (typeof CLEANUP_PHOTO_KINDS)[number];
 export const RECAP_STATUSES = ['draft', 'published'] as const;
 export type RecapStatus = (typeof RECAP_STATUSES)[number];
 
+export const DEPARTURE_STATUSES = ['on_time', 'delayed', 'cancelled'] as const;
+export type DepartureStatus = (typeof DEPARTURE_STATUSES)[number];
+
 /** Who an info page or contact is for. */
 export const INFO_AUDIENCES = ['crew', 'public'] as const;
 export type InfoAudience = (typeof INFO_AUDIENCES)[number];

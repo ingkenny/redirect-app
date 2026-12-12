@@ -6,6 +6,7 @@ export {
   EVENT_ID,
   POI_IDS,
   SHIFT_IDS,
+  SHUTTLE_LINE_IDS,
   TEAM_IDS,
   USER_IDS,
   ZONE_IDS,

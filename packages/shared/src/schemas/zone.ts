@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ZONE_KINDS } from '../types/enums';
+import { QUEUE_LEVELS, ZONE_KINDS } from '../types/enums';
 
 export const pointSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
@@ -13,3 +13,7 @@ export const zoneInputSchema = z.object({
   area_weight: z.number().positive().default(1),
 });
 export type ZoneInput = z.input<typeof zoneInputSchema>;
+
+/** Organizer or lead sets how crowded a zone is. */
+export const zoneCrowdInputSchema = z.object({ level: z.enum(QUEUE_LEVELS) });
+export type ZoneCrowdInput = z.input<typeof zoneCrowdInputSchema>;

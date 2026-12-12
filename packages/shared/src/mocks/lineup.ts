@@ -5,38 +5,45 @@ const event_id = EVENT_ID;
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 
+// Artists from the Beach, Please! 2026 posters; short bios written by the team. No photos.
 const artist = (n: number, name: string, genre: string, bio: string): Artist => ({
   id: artistId(n),
   event_id,
   name,
   genre,
-  image_url: `https://picsum.photos/seed/echo-artist-${n}/600/600`,
+  image_url: null,
   bio,
 });
 
 export const mockArtists: Artist[] = [
-  artist(1, 'Neon Tides', 'Synth pop', 'Glittery synth pop from Constanța.'),
-  artist(2, 'Mara Vey', 'Indie', 'Soft vocals, loud guitars.'),
-  artist(3, 'Static Bloom', 'Electronic', 'Live electronic set with modular synths.'),
-  artist(4, 'Kairo', 'Afro house', 'Sunset grooves straight from the beach.'),
-  artist(5, 'Luna Park Collective', 'Funk', 'A ten-piece funk band with a brass section.'),
-  artist(6, 'DJ Ferro', 'Techno', 'Warm-up techno for the Palm Garden.'),
-  artist(7, 'Velvet Echo', 'Dream pop', 'Reverb-heavy dream pop duo.'),
-  artist(8, 'Bucharest Brass Club', 'Balkan brass', 'Brass, drums and a lot of dancing.'),
-  artist(9, 'Polar Frames', 'Post-rock', 'Long songs, big crescendos.'),
-  artist(10, 'Iris Moon', 'Pop', 'The headliner of night two.'),
-  artist(11, 'Low Orbit', 'Drum & bass', 'Fast breaks by the sea.'),
-  artist(12, 'Electric Linden', 'Electro swing', 'Swing meets house.'),
-  artist(13, 'Sora', 'Ambient', 'A calm set under the palms.'),
-  artist(14, 'The Night Owls', 'Rock', 'Classic rock covers until late.'),
-  artist(15, 'Kora Lux', 'Disco', 'Mirror balls and nu-disco in the dome.'),
-  artist(16, 'Nightjar', 'Minimal techno', 'Deep, hypnotic sets until sunrise.'),
-  artist(17, 'Moss & Mirrors', 'Deep house', 'Warm deep house from Cluj.'),
+  // Headliners
+  artist(1, 'Don Toliver', 'Melodic rap', 'Houston singer and rapper with dreamy, psychedelic hooks. Back in Costinești for the second time.'),
+  artist(2, 'Future', 'Trap', 'Atlanta trap pioneer with one of the deepest catalogs in modern hip-hop.'),
+  artist(3, 'Playboi Carti', 'Rage', 'Atlanta rapper behind the rage sound. Expect a dark stage and a nonstop mosh pit.'),
+  artist(4, 'Quavo', 'Trap', 'Atlanta rapper and Migos co-founder, the voice behind a decade of triplet-flow hits.'),
+  artist(5, 'Tyla', 'Amapiano pop', 'South African singer who took amapiano pop around the world. Bring your dancing shoes.'),
+  artist(6, 'Yeat', 'Rage', 'Distorted bells, huge 808s and a cult following. His third Beach, Please! in a row.'),
+  // International
+  artist(7, 'Ski Mask the Slump God', 'Hip-hop', 'Florida rapper with rapid-fire flows and cartoon-level energy.'),
+  artist(8, 'Nemzzz', 'UK rap', 'Manchester rapper with a laid-back flow and melodic beats.'),
+  artist(9, 'Sheck Wes', 'Hip-hop', 'Harlem rapper behind the stadium chant everyone knows the words to.'),
+  artist(10, 'Che', 'Rage', 'Young underground rage rapper with fast, distorted beats.'),
+  artist(11, 'Homixide Gang', 'Rage', 'Atlanta duo with raw, high-energy punk-rap shows.'),
+  // Romanian
+  artist(12, 'Albert NBN', 'Rap', 'Romanian rapper with sharp storytelling and a loyal crowd that knows every line.'),
+  artist(13, 'Alex Velea', 'Urban pop', 'Romanian singer and producer with years of radio hits. A sunset singalong.'),
+  artist(14, 'B.U.G. Mafia', 'Hip-hop', 'The Bucharest group that built Romanian rap in the 90s. A history lesson you can jump to.'),
+  artist(15, 'Ian', 'Trap', 'One of the leading voices of Romanian trap\'s new generation.'),
+  artist(16, 'Killa Fonic', 'Melodic trap', 'Romanian rapper known for melodic trap and big festival singalongs.'),
+  artist(17, 'Oscar', 'Trap', 'Romanian rapper with fast flows and heavy, club-ready beats.'),
+  artist(18, 'Satra B.E.N.Z.', 'Trap', 'Romanian rapper with dark, hard-hitting trap and a wild live show.'),
+  artist(19, 'Deliric', 'Rap', 'Romanian rap veteran with clever lyrics and a crowd that raps along.'),
 ];
 
 /**
- * Night one is happening now (some sets done, two live, one delayed);
- * night two starts ~21 h from now. Status is recomputed from the clock in mock mode.
+ * Night one is happening now (some sets done, two live, Tyla delayed 15 min);
+ * night two starts ~21 h from now. Status is recomputed from the clock.
+ * Performance ids 1, 2, 4, 6, 7 are used by the night-one moments and recap.
  */
 export function buildMockPerformances(now: number): Performance[] {
   const perf = (n: number, artistN: number, stage: string, from: number, to: number, delay_min = 0): Performance => ({
@@ -52,23 +59,25 @@ export function buildMockPerformances(now: number): Performance[] {
   const night2 = 24 * HOUR;
   return [
     // Night one
-    perf(1, 1, POI_IDS.stageMain, -3 * HOUR, -2 * HOUR),
-    perf(2, 2, POI_IDS.stageMain, -50 * MIN, 20 * MIN),
-    perf(3, 3, POI_IDS.stageMain, 45 * MIN, 2 * HOUR),
-    perf(4, 4, POI_IDS.stageSunrise, -2 * HOUR, -1 * HOUR),
-    perf(5, 5, POI_IDS.stageSunrise, 10 * MIN, 70 * MIN, 15),
-    perf(6, 6, POI_IDS.stagePalm, -90 * MIN, -30 * MIN),
-    perf(7, 7, POI_IDS.stagePalm, -15 * MIN, 45 * MIN),
-    perf(15, 15, POI_IDS.stageDome, 1 * HOUR, 2 * HOUR),
-    perf(16, 16, POI_IDS.stageDome, 2.25 * HOUR, 3.5 * HOUR),
+    perf(1, 12, POI_IDS.stageMain, -3 * HOUR, -2 * HOUR), // Albert NBN
+    perf(2, 1, POI_IDS.stageMain, -50 * MIN, 20 * MIN), // Don Toliver, live
+    perf(3, 2, POI_IDS.stageMain, 45 * MIN, 2 * HOUR), // Future
+    perf(4, 13, POI_IDS.stageSunrise, -2 * HOUR, -1 * HOUR), // Alex Velea
+    perf(5, 5, POI_IDS.stageSunrise, 10 * MIN, 70 * MIN, 15), // Tyla, delayed
+    perf(6, 15, POI_IDS.stagePalm, -90 * MIN, -30 * MIN), // Ian
+    perf(7, 7, POI_IDS.stagePalm, -15 * MIN, 45 * MIN), // Ski Mask the Slump God, live
+    perf(18, 16, POI_IDS.stagePalm, 1 * HOUR, 2 * HOUR), // Killa Fonic
+    perf(15, 11, POI_IDS.stageDome, 1 * HOUR, 2 * HOUR), // Homixide Gang
+    perf(16, 10, POI_IDS.stageDome, 2.25 * HOUR, 3.5 * HOUR), // Che
     // Night two
-    perf(8, 8, POI_IDS.stageMain, night2 - 3 * HOUR, night2 - 2 * HOUR),
-    perf(9, 9, POI_IDS.stageMain, night2 - 90 * MIN, night2 - 15 * MIN),
-    perf(10, 10, POI_IDS.stageMain, night2 + 15 * MIN, night2 + 90 * MIN),
-    perf(11, 11, POI_IDS.stageSunrise, night2 - 2 * HOUR, night2 - 1 * HOUR),
-    perf(12, 12, POI_IDS.stageSunrise, night2 - 30 * MIN, night2 + 45 * MIN),
-    perf(13, 13, POI_IDS.stagePalm, night2 - 105 * MIN, night2 - 45 * MIN),
-    perf(14, 14, POI_IDS.stagePalm, night2 - 15 * MIN, night2 + 60 * MIN),
-    perf(17, 17, POI_IDS.stageDome, night2 + 1 * HOUR, night2 + 2.5 * HOUR),
+    perf(8, 14, POI_IDS.stageMain, night2 - 3 * HOUR, night2 - 2 * HOUR), // B.U.G. Mafia
+    perf(9, 4, POI_IDS.stageMain, night2 - 90 * MIN, night2 - 15 * MIN), // Quavo
+    perf(10, 3, POI_IDS.stageMain, night2 + 15 * MIN, night2 + 90 * MIN), // Playboi Carti
+    perf(11, 19, POI_IDS.stageSunrise, night2 - 2 * HOUR, night2 - 1 * HOUR), // Deliric
+    perf(12, 6, POI_IDS.stageSunrise, night2 - 30 * MIN, night2 + 45 * MIN), // Yeat
+    perf(13, 17, POI_IDS.stagePalm, night2 - 105 * MIN, night2 - 45 * MIN), // Oscar
+    perf(14, 9, POI_IDS.stagePalm, night2 - 15 * MIN, night2 + 60 * MIN), // Sheck Wes
+    perf(19, 18, POI_IDS.stageDome, night2 - 1 * HOUR, night2 + 30 * MIN), // Satra B.E.N.Z.
+    perf(17, 8, POI_IDS.stageDome, night2 + 1 * HOUR, night2 + 2.5 * HOUR), // Nemzzz
   ];
 }

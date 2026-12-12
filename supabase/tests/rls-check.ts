@@ -56,7 +56,7 @@ async function main() {
   // Festival-goer (anonymous sign-in).
   const fan = await as(null);
   check('fan', 'public pois only', (await count(fan, 'pois')) === 29 && (await count(fan, 'pois', (q) => q.eq('is_public', false))) === 0);
-  check('fan', 'line-up', (await count(fan, 'performances')) === 17 && (await count(fan, 'artists')) === 17);
+  check('fan', 'line-up', (await count(fan, 'performances')) === 19 && (await count(fan, 'artists')) === 19);
   check('fan', 'public alerts only', (await count(fan, 'alerts')) === 2);
   check('fan', 'public info only', (await count(fan, 'info_pages')) === 3 && (await count(fan, 'contacts')) === 2);
   check('fan', 'no crew data', (await count(fan, 'shifts')) === 0 && (await count(fan, 'tasks')) === 0 && (await count(fan, 'incidents')) === 0 && (await count(fan, 'event_members')) === 0);

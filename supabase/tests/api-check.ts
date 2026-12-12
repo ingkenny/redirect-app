@@ -76,6 +76,27 @@ async function map() {
   check('organizer', 'deleting a zone keeps its pois', after?.zone_id === null);
   await org.map.deletePoi(poi.id);
   check('organizer', 'deletes a poi', (await org.map.listPois(EVENT)).length === 33);
+
+  // Zone crowd
+  const crowd = await fan.map.listZoneCrowd(EVENT);
+  const mockCrowd = await (await mockAs('organizer@redirect.demo')).map.listZoneCrowd(EVENT);
+  const levels = (list: typeof crowd) => list.map((c) => `${c.zone_id}:${c.level}`).sort().join(',');
+  check('fan', 'zone crowd like the mock', crowd.length === 7 && levels(crowd) === levels(mockCrowd), crowd.length);
+  const target = crowd[0]!;
+  const received: string[] = [];
+  const stop = fan.map.subscribeToZoneCrowd(EVENT, (c) => received.push(`${c.zone_id}:${c.level}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  const other = target.level === 'high' ? 'low' : 'high';
+  const updated = await lead.map.updateZoneCrowd(target.zone_id, { level: other });
+  check('lead', 'sets zone crowd', updated.level === other && updated.updated_at > target.updated_at);
+  check('volunteer', 'cannot set zone crowd', (await errorCode(vol.map.updateZoneCrowd(target.zone_id, { level: 'low' }))) === 'forbidden');
+  check('fan', 'cannot set zone crowd', (await errorCode(fan.map.updateZoneCrowd(target.zone_id, { level: 'low' }))) === 'forbidden');
+  check('organizer', 'invalid level', (await errorCode(org.map.updateZoneCrowd(target.zone_id, { level: 'huge' as never }))) === 'invalid_input');
+  check('organizer', 'unknown zone', (await errorCode(org.map.updateZoneCrowd('00000000-0000-4000-8004-000000000999', { level: 'low' }))) !== 'none');
+  await org.map.updateZoneCrowd(target.zone_id, { level: target.level });
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live zone crowd', received.includes(`${target.zone_id}:${other}`) && received.includes(`${target.zone_id}:${target.level}`), received);
 }
 
 // The seed is generated from the mocks, so the mock api is the expected answer.
@@ -304,7 +325,47 @@ async function lineup() {
   check('fan', 'live updates', received.some((r) => r.endsWith(':15')), received);
 }
 
+async function transport() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+
+  const lines = await fan.transport.listLines(EVENT);
+  check('fan', 'shuttle lines like the mock', lines.length === 3 && ids(lines) === ids(await mock.transport.listLines(EVENT)) && lines.every((l) => l.stops.length >= 2));
+  const deps = await fan.transport.listDepartures(EVENT);
+  check('fan', 'departures like the mock', deps.length > 0 && ids(deps) === ids(await mock.transport.listDepartures(EVENT)), deps.length);
+  check('fan', 'sorted by time', deps.every((d, i) => i === 0 || deps[i - 1]!.scheduled_at <= d.scheduled_at));
+  check('fan', 'one delayed bus', deps.filter((d) => d.status === 'delayed').length === 1);
+
+  const d = deps.find((x) => x.status === 'on_time' && Date.parse(x.scheduled_at) > Date.now())!;
+  const received: string[] = [];
+  const stop = fan.transport.subscribeToDepartures(EVENT, (x) => received.push(`${x.id}:${x.status}:${x.delay_min}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('fan', 'cannot update', (await errorCode(fan.transport.updateDeparture(d.id, { delay_min: 5 }))) === 'forbidden');
+  check('lead', 'cannot update', (await errorCode(lead.transport.updateDeparture(d.id, { delay_min: 5 }))) === 'forbidden');
+  check('organizer', 'empty update', (await errorCode(org.transport.updateDeparture(d.id, {}))) === 'invalid_input');
+  const late = await org.transport.updateDeparture(d.id, { delay_min: 5 });
+  check('organizer', 'delay sets delayed', late.status === 'delayed' && late.delay_min === 5);
+  const cancelled = await org.transport.updateDeparture(d.id, { status: 'cancelled' });
+  check('organizer', 'cancel keeps the delay', cancelled.status === 'cancelled' && cancelled.delay_min === 5);
+  const back = await org.transport.updateDeparture(d.id, { status: 'on_time' });
+  check('organizer', 'on time clears the delay', back.status === 'on_time' && back.delay_min === 0);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live departures', received.includes(`${d.id}:delayed:5`) && received.includes(`${d.id}:on_time:0`), received);
+
+  // Mock rules match the real ones.
+  const mockOrg = mock.transport;
+  const md = (await mockOrg.listDepartures(EVENT)).find((x) => x.id === d.id)!;
+  const m1 = await mockOrg.updateDeparture(md.id, { delay_min: 5 });
+  const m2 = await mockOrg.updateDeparture(md.id, { status: 'cancelled' });
+  const m3 = await mockOrg.updateDeparture(md.id, { status: 'on_time' });
+  check('mock', 'same update rules', `${m1.status}${m1.delay_min}${m2.status}${m2.delay_min}${m3.status}${m3.delay_min}` === 'delayed5cancelled5on_time0');
+}
+
 async function main() {
+  await transport();
   await map();
   await crew();
   await incidents();

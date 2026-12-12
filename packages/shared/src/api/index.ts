@@ -15,6 +15,7 @@ import { mockInfo, type InfoApi } from './info';
 import { mockLineup, realLineup, type LineupApi } from './lineup';
 import { mockMap, realMap, type MapApi } from './map';
 import { mockRecap, type RecapApi } from './recap';
+import { mockTransport, realTransport, type TransportApi } from './transport';
 
 export type CreateRedirectApiOptions = { client: SupabaseClient } | { mock: true };
 
@@ -34,6 +35,7 @@ export interface RedirectApi {
   info: InfoApi;
   admin: AdminApi;
   ai: AiApi;
+  transport: TransportApi;
 }
 
 export function createRedirectApi(options: CreateRedirectApiOptions): RedirectApi {
@@ -54,6 +56,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
       info: mockInfo(store),
       admin: mockAdmin(store),
       ai: mockAi(store),
+      transport: mockTransport(store),
     };
   }
   const { client } = options;
@@ -73,6 +76,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
     info: notImplemented<InfoApi>('info'),
     admin: notImplemented<AdminApi>('admin'),
     ai: notImplemented<AiApi>('ai'),
+    transport: realTransport(client),
   };
 }
 
@@ -90,4 +94,5 @@ export type { InfoApi } from './info';
 export type { LineupApi } from './lineup';
 export type { MapApi } from './map';
 export type { RecapApi } from './recap';
+export type { TransportApi } from './transport';
 export { RedirectApiError, isRedirectApiError, type RedirectApiErrorCode } from './errors';

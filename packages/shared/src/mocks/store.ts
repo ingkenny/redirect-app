@@ -28,7 +28,10 @@ import type {
   ShiftAssignment,
   Task,
   Team,
+  ShuttleDeparture,
+  ShuttleLine,
   Zone,
+  ZoneCrowd,
 } from '../types/domain';
 import type { EventPhase } from '../types/enums';
 import { buildMockActivations } from './activations';
@@ -48,8 +51,9 @@ import { buildMockGateStatuses } from './exits';
 import { buildMockIncidents } from './incidents';
 import { mockContacts, mockInfoPages } from './info';
 import { mockArtists, buildMockPerformances } from './lineup';
-import { mockPois, mockZones } from './map';
+import { buildMockZoneCrowd, mockPois, mockZones } from './map';
 import { buildMockMoments, buildMockRecaps } from './recap';
+import { buildMockDepartures, mockShuttleLines } from './transport';
 
 // structuredClone is not available on every React Native engine.
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -65,6 +69,8 @@ export interface MockChannels {
   exits: GateStatus;
   cleanup: CleanupChange;
   checkIns: ShiftAssignment;
+  zoneCrowd: ZoneCrowd;
+  departures: ShuttleDeparture;
 }
 
 type Listeners = { [K in keyof MockChannels]: Set<(value: MockChannels[K]) => void> };
@@ -78,6 +84,7 @@ export interface MockStore {
   inviteCodes: InviteCode[];
   zones: Zone[];
   pois: Poi[];
+  zoneCrowd: ZoneCrowd[];
   gateStatuses: GateStatus[];
   shifts: Shift[];
   assignments: ShiftAssignment[];
@@ -96,6 +103,8 @@ export interface MockStore {
   cleanupAssignments: CleanupAssignment[];
   moments: Moment[];
   recaps: Recap[];
+  shuttleLines: ShuttleLine[];
+  departures: ShuttleDeparture[];
   currentUser: AuthUser | null;
   listeners: Listeners;
 }
@@ -111,6 +120,7 @@ function createMockStore(): MockStore {
     inviteCodes: clone(mockInviteCodes),
     zones: clone(mockZones),
     pois: clone(mockPois),
+    zoneCrowd: buildMockZoneCrowd(now),
     gateStatuses: buildMockGateStatuses(now),
     shifts: buildMockShifts(now),
     assignments: buildMockAssignments(now),
@@ -128,6 +138,8 @@ function createMockStore(): MockStore {
     cleanupAssignments: buildMockCleanupAssignments(now),
     moments: buildMockMoments(now),
     recaps: buildMockRecaps(now),
+    shuttleLines: clone(mockShuttleLines),
+    departures: buildMockDepartures(now),
     currentUser: null,
     listeners: {
       auth: new Set(),
@@ -139,6 +151,8 @@ function createMockStore(): MockStore {
       exits: new Set(),
       cleanup: new Set(),
       checkIns: new Set(),
+      zoneCrowd: new Set(),
+      departures: new Set(),
     },
   };
 }

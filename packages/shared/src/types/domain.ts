@@ -6,6 +6,7 @@
 import type {
   AlertPriority,
   CleanupStatus,
+  DepartureStatus,
   EventPhase,
   IncidentCategory,
   IncidentSeverity,
@@ -92,6 +93,32 @@ export interface Zone {
   color: string;
   /** Relative size, used by the AI cleanup plan. */
   area_weight: number;
+}
+
+/** A shuttle bus line between the festival and a town. `stops` in driving order, festival first. */
+export interface ShuttleLine {
+  id: string;
+  event_id: string;
+  name: string;
+  color: string;
+  stops: string[];
+}
+
+/** One bus leaving `stop_name` at `scheduled_at` (+ delay_min). */
+export interface ShuttleDeparture {
+  id: string;
+  line_id: string;
+  stop_name: string;
+  scheduled_at: string;
+  delay_min: number;
+  status: DepartureStatus;
+}
+
+/** How crowded a zone is right now. One per zone. */
+export interface ZoneCrowd {
+  zone_id: string;
+  level: QueueLevel;
+  updated_at: string;
 }
 
 export interface Poi {

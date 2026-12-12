@@ -110,6 +110,12 @@ export const CLEANUP_ZONE_IDS = {
 export const cleanupAssignmentId = (n: number) => id('016', n);
 export const momentId = (n: number) => id('017', n);
 export const recapId = (n: number) => id('018', n);
+export const SHUTTLE_LINE_IDS = {
+  costinesti: id('019', 1),
+  constanta: id('019', 2),
+  olimp: id('019', 3),
+} as const;
+export const departureId = (n: number) => id('020', n);
 
 /** Ids created at runtime in mock mode (not in the seed). */
 export function newMockId(): string {
