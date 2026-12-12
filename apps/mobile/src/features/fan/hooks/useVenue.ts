@@ -1,7 +1,6 @@
 import type { Poi, Zone } from '@redirect/shared';
 import { useQuery } from '@tanstack/react-query';
-import { api, isMockMode } from '../../../lib/api';
-import { mockPublicPois, mockZones } from '../mocks/venue';
+import { api } from '../../../lib/api';
 import { useFanEventId } from './useFanEventId';
 
 export type VenueData = { pois: Poi[]; zones: Zone[] };
@@ -14,8 +13,6 @@ export function useVenue() {
     enabled: !!eventId,
     staleTime: Infinity,
     queryFn: async (): Promise<VenueData> => {
-      // TEMP: the shared map mock still has the old layout; in mock mode use the local beach layout (Robert).
-      if (isMockMode) return { pois: mockPublicPois, zones: mockZones };
       const [pois, zones] = await Promise.all([
         api.map.listPois(eventId, { publicOnly: true }),
         api.map.listZones(eventId),

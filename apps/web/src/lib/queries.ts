@@ -1,0 +1,78 @@
+'use client';
+// Shared read queries, so every page uses the same keys and caches.
+import { useQuery } from '@tanstack/react-query';
+import { api, USE_MOCKS } from './api';
+import { useEvent } from './event-context';
+import { keys } from './keys';
+
+/** Local copy of the shared venue plan, used in mock mode or until Robert uploads venue.png. */
+export const LOCAL_VENUE_MAP = '/venue-map.svg';
+
+export function useVenueMapUrl() {
+  const { event } = useEvent();
+  return useQuery({
+    queryKey: keys.venueUrl(event.id),
+    queryFn: async () => (USE_MOCKS ? LOCAL_VENUE_MAP : ((await api.events.getVenueMapUrl(event)) ?? LOCAL_VENUE_MAP)),
+    staleTime: Infinity,
+  });
+}
+
+export function usePois() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.pois(event.id), queryFn: () => api.map.listPois(event.id) });
+}
+
+export function useZones() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.zones(event.id), queryFn: () => api.map.listZones(event.id) });
+}
+
+export function useTeams() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.teams(event.id), queryFn: () => api.admin.teams.list(event.id) });
+}
+
+export function useMembers() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.members(event.id), queryFn: () => api.admin.listMembers(event.id) });
+}
+
+export function useShifts() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.shifts(event.id), queryFn: () => api.admin.shifts.list(event.id) });
+}
+
+export function useAssignments() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.assignments(event.id), queryFn: () => api.admin.assignments.list(event.id) });
+}
+
+export function useIncidents() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.incidents(event.id), queryFn: () => api.incidents.listIncidents(event.id) });
+}
+
+export function useExits() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.exits(event.id), queryFn: () => api.exits.listExits(event.id) });
+}
+
+export function useArtists() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.artists(event.id), queryFn: () => api.lineup.listArtists(event.id) });
+}
+
+export function usePerformances() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.performances(event.id), queryFn: () => api.lineup.listPerformances(event.id) });
+}
+
+export function useCleanupProgress() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.cleanup(event.id), queryFn: () => api.cleanup.listCleanupProgress(event.id) });
+}
+
+/** id -> item lookup, memo-free (lists here are small). */
+export function byId<T extends { id: string }>(items: T[] | undefined): Map<string, T> {
+  return new Map((items ?? []).map((i) => [i.id, i]));
+}

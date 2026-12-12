@@ -1,12 +1,6 @@
-import type { ReactNode } from 'react';
-import { Toaster } from 'sonner';
-import { QueryProvider } from '@/lib/query-provider';
+import { EventShell } from '@/components/layout/EventShell';
 
-export default function EventLayout({ children }: { children: ReactNode }) {
-  return (
-    <QueryProvider>
-      {children}
-      <Toaster theme="dark" />
-    </QueryProvider>
-  );
+export default async function EventLayout({ children, params }: LayoutProps<'/events/[slug]'>) {
+  const { slug } = await params;
+  return <EventShell slug={slug}>{children}</EventShell>;
 }

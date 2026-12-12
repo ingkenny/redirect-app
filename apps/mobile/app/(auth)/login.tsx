@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-na
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { DemoAccountPicker } from '@/features/crew/components/DemoAccountPicker';
-import { TempTextField } from '@/features/crew/components/TempTextField';
+import { TextField } from '@/components/TextField';
 import { isMockMode } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { routes } from '@/lib/routes';
@@ -28,7 +28,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen scroll edges={['bottom']} style={styles.content}>
-        <TempTextField
+        <TextField
           label="Email"
           value={email}
           onChangeText={setEmail}
@@ -39,7 +39,7 @@ export default function LoginScreen() {
           textContentType="emailAddress"
           returnKeyType="next"
         />
-        <TempTextField
+        <TextField
           label="Password"
           value={password}
           onChangeText={setPassword}

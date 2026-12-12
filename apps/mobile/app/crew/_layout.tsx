@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
 
+import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
 import { useSession } from '@/lib/session';
@@ -20,56 +21,75 @@ export default function CrewLayout() {
   const isLead = membership?.role === 'lead';
 
   return (
-    <Tabs
-      backBehavior="history"
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        headerTitleStyle: typography.heading,
-        headerShadowVisible: false,
-        sceneStyle: { backgroundColor: colors.bg },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textDim,
-        tabBarLabelStyle: typography.caption,
-      }}
-    >
-      <Tabs.Screen
-        name="now"
-        options={{ title: 'Now', headerShown: false, tabBarIcon: ({ focused }) => <TabIcon emoji="⚡" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="tasks"
-        options={{ title: 'Tasks', headerShown: false, tabBarIcon: ({ focused }) => <TabIcon emoji="✅" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="map"
-        options={{ title: 'Map', tabBarIcon: ({ focused }) => <TabIcon emoji="🗺️" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="alerts"
-        options={{ title: 'Alerts', tabBarIcon: ({ focused }) => <TabIcon emoji="📣" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="info"
-        options={{ title: 'Info', tabBarIcon: ({ focused }) => <TabIcon emoji="ℹ️" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="team"
-        options={{
-          title: 'Team',
-          // Leads only; `href: null` removes the tab without removing the route.
-          href: isLead ? undefined : null,
-          tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} />,
+    <CrewAlertsProvider>
+      <Tabs
+        backBehavior="history"
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          headerTitleStyle: typography.heading,
+          headerShadowVisible: false,
+          sceneStyle: { backgroundColor: colors.bg },
+          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textDim,
+          tabBarLabelStyle: typography.caption,
         }}
-      />
-      {HIDDEN_SCREENS.map(({ name, title }) => (
+      >
         <Tabs.Screen
-          key={name}
-          name={name}
-          options={{ title, href: null, headerLeft: () => <HeaderBackButton /> }}
+          name="now"
+          options={{
+            title: 'Now',
+            headerShown: false,
+            tabBarIcon: ({ focused }) => <TabIcon emoji="⚡" focused={focused} />,
+          }}
         />
-      ))}
-    </Tabs>
+        <Tabs.Screen
+          name="tasks"
+          options={{
+            title: 'Tasks',
+            headerShown: false,
+            tabBarIcon: ({ focused }) => <TabIcon emoji="✅" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="map"
+          options={{
+            title: 'Map',
+            tabBarIcon: ({ focused }) => <TabIcon emoji="🗺️" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="alerts"
+          options={{
+            title: 'Alerts',
+            tabBarIcon: ({ focused }) => <TabIcon emoji="📣" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="info"
+          options={{
+            title: 'Info',
+            tabBarIcon: ({ focused }) => <TabIcon emoji="ℹ️" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="team"
+          options={{
+            title: 'Team',
+            // Leads only; `href: null` removes the tab without removing the route.
+            href: isLead ? undefined : null,
+            tabBarIcon: ({ focused }) => <TabIcon emoji="👥" focused={focused} />,
+          }}
+        />
+        {HIDDEN_SCREENS.map(({ name, title }) => (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{ title, href: null, headerLeft: () => <HeaderBackButton /> }}
+          />
+        ))}
+      </Tabs>
+    </CrewAlertsProvider>
   );
 }
