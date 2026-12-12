@@ -512,7 +512,179 @@ async function admin() {
   check('organizer', 'alerts in the last hour', overview.alerts_last_hour === lastHour, `${overview.alerts_last_hour}/${lastHour}`);
   check('lead', 'no overview', (await errorCode(lead.admin.getLiveOverview(EVENT))) === 'forbidden');
 }
+async function exits() {
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+  const list = await fan.exits.listExits(EVENT);
+  const mockList = await mock.exits.listExits(EVENT);
+  const gateKey = (items: { poi: { id: string }; gate: { is_open: boolean; queue_level: string; wait_min: number } }[]) =>
+    items.map((e) => `${e.poi.id}:${e.gate.is_open}:${e.gate.queue_level}:${e.gate.wait_min}`).join();
+  check('fan', 'exits like the mock (same order and status)', list.length > 0 && gateKey(list) === gateKey(mockList), list.length);
+  check('fan', 'coordinates are numbers', list.every((e) => typeof e.poi.x === 'number'));
+  const from = { x: 0.5, y: 0.5 };
+  const ranked = await fan.exits.recommendExit(EVENT, from);
+  check('fan', 'ranking like the mock', ranked.map((r) => r.poi.id).join() === (await mock.exits.recommendExit(EVENT, from)).map((r) => r.poi.id).join());
+  check('fan', 'closed gates last', ranked.findIndex((r) => r.total_min === null) === -1 || ranked.slice(ranked.findIndex((r) => r.total_min === null)).every((r) => r.total_min === null));
+  const stage = (await fan.map.listPois(EVENT)).find((p) => p.kind === 'stage')!;
+  check('fan', 'from a poi like the mock', (await fan.exits.recommendExit(EVENT, { poiId: stage.id })).map((r) => r.poi.id).join() === (await mock.exits.recommendExit(EVENT, { poiId: stage.id })).map((r) => r.poi.id).join());
+  check('fan', 'unknown starting poi', (await errorCode(fan.exits.recommendExit(EVENT, { poiId: '00000000-0000-4000-8005-000000000999' }))) === 'not_found');
+  // Who may update which gate: same answer as the mock, for every demo account.
+  const gate = list[0]!;
+  const received: string[] = [];
+  const stop = fan.exits.subscribeToExits(EVENT, (g) => received.push(`${g.poi_id}:${g.wait_min}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  for (const email of ['lead@redirect.demo', 'staff@redirect.demo', 'volunteer@redirect.demo']) {
+    const real = await as(email);
+    const m = await mockAs(email);
+    for (const e of list) {
+      const got = await errorCode(real.exits.updateGateStatus(e.poi.id, {}));
+      const expected = await errorCode(m.exits.updateGateStatus(e.poi.id, {}));
+      if (got !== expected) check(email.split('@')[0]!, `update ${e.poi.name} like the mock`, false, `${got} vs ${expected}`);
+    }
+  }
+  check('crew', 'gate permissions like the mock', true);
+  check('fan', 'cannot update a gate', (await errorCode(fan.exits.updateGateStatus(gate.poi.id, { wait_min: 1 }))) === 'forbidden');
+  check('organizer', 'invalid wait', (await errorCode(org.exits.updateGateStatus(gate.poi.id, { wait_min: 999 }))) === 'invalid_input');
+  const changed = await org.exits.updateGateStatus(gate.poi.id, { wait_min: 42, queue_level: 'high' });
+  const me = (await org.auth.getCurrentUser())!.id;
+  check('organizer', 'updates a gate', changed.wait_min === 42 && changed.queue_level === 'high' && changed.is_open === gate.gate.is_open && changed.updated_by === me);
+  const back = await org.exits.updateGateStatus(gate.poi.id, { wait_min: gate.gate.wait_min, queue_level: gate.gate.queue_level, is_open: gate.gate.is_open });
+  check('organizer', 'restored', back.wait_min === gate.gate.wait_min && back.queue_level === gate.gate.queue_level);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live gate updates', received.includes(`${gate.poi.id}:42`) && received.includes(`${gate.poi.id}:${gate.gate.wait_min}`), received);
+}
+async function cleanup() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const vol = await as('volunteer@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('lead@redirect.demo');
+  const raw = async (email: string) => {
+    const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    await c.auth.signInWithPassword({ email, password: 'echofields2026' });
+    return c;
+  };
+  const progress = await lead.cleanup.listCleanupProgress(EVENT);
+  const expected = await mock.cleanup.listCleanupProgress(EVENT);
+  const shape = (p: typeof progress) => p.zones.map((z) => `${z.cleanup_zone.id}:${z.cleanup_zone.status}:${z.zone.name}:${z.assignments.map((a) => a.id).join('+')}`).sort().join();
+  check('lead', 'cleanup progress like the mock', shape(progress) === shape(expected) && progress.percent_done === expected.percent_done, progress.percent_done);
+  check('lead', 'placeholder photos kept as URLs', progress.zones.flatMap((z) => z.assignments).some((a) => a.after_photo_url?.startsWith('https://placehold.co')));
+  check('volunteer', 'sees only own assignments', (await vol.cleanup.listCleanupProgress(EVENT)).zones.flatMap((z) => z.assignments).length === 1);
+  check('fan', 'no cleanup progress', (await errorCode(fan.cleanup.listCleanupProgress(EVENT))) === 'forbidden');
+  check('fan', 'no cleanup assignment', (await fan.cleanup.getMyCleanupAssignment(EVENT)) === null);
+  const mine = await vol.cleanup.getMyCleanupAssignment(EVENT);
+  const mockMine = await (await mockAs('volunteer@redirect.demo')).cleanup.getMyCleanupAssignment(EVENT);
+  check('volunteer', 'my assignment like the mock', !!mine && mine.assignment.id === mockMine?.assignment.id && mine.zone.name === mockMine.zone.name && mine.cleanup_zone.checklist.length === mockMine.cleanup_zone.checklist.length, mine?.zone.name);
+  if (!mine) return;
+  const a = mine.assignment;
+  const items = mine.cleanup_zone.checklist;
+  const received: string[] = [];
+  const stop = org.cleanup.subscribeToCleanup(EVENT, (c) => received.push(`${c.table}:${c.id}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  check('lead', "cannot edit someone's checklist", (await errorCode(lead.cleanup.updateCleanupChecklist(a.id, {}))) === 'forbidden');
+  const half = await vol.cleanup.updateCleanupChecklist(a.id, { [items[0]!.id]: true });
+  check('volunteer', 'checks an item (starts the zone)', half.status === 'in_progress' && half.checklist_state[items[0]!.id] === true);
+  check('volunteer', 'zone in progress (trigger)', (await lead.cleanup.listCleanupProgress(EVENT)).zones.find((z) => z.cleanup_zone.id === a.cleanup_zone_id)?.cleanup_zone.status === 'in_progress');
+  check('volunteer', 'not done: checklist', (await errorCode(vol.cleanup.markAssignmentDone(a.id))) === 'invalid_input');
+  await vol.cleanup.updateCleanupChecklist(a.id, Object.fromEntries(items.map((i) => [i.id, true])));
+  check('volunteer', 'not done: no after photo', (await errorCode(vol.cleanup.markAssignmentDone(a.id))) === 'invalid_input');
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const withPhoto = await vol.cleanup.uploadCleanupPhoto(a.id, 'after', new Blob([png], { type: 'image/png' }));
+  const photoRes = withPhoto.after_photo_url ? await fetch(withPhoto.after_photo_url) : null;
+  check('volunteer', 'after photo uploaded (signed URL works)', !!withPhoto.after_photo_path?.startsWith(EVENT) && photoRes?.status === 200, photoRes?.status);
+  // The database guards (0014), straight through the table.
+  const volRaw = await raw('volunteer@redirect.demo');
+  const r1 = await volRaw.from('cleanup_assignments').update({ status: 'verified' }).eq('id', a.id);
+  check('volunteer', 'cannot self-verify', r1.error?.code === '42501', r1.error?.code);
+  const r2 = await volRaw.from('cleanup_assignments').update({ cleanup_zone_id: progress.zones[0]!.cleanup_zone.id }).eq('id', a.id);
+  check('volunteer', 'cannot move to another zone', r2.error?.code === '42501', r2.error?.code);
+  const r3 = await volRaw.from('cleanup_assignments').update({ status: 'done', checklist_state: {} }).eq('id', a.id);
+  check('volunteer', 'cannot skip the checklist', r3.error?.code === '23514', r3.error?.code);
+  const done = await vol.cleanup.markAssignmentDone(a.id);
+  check('volunteer', 'marks it done', done.status === 'done' && !!done.done_at);
+  const zoneAfter = (await lead.cleanup.listCleanupProgress(EVENT)).zones.find((z) => z.cleanup_zone.id === a.cleanup_zone_id)!;
+  check('lead', 'zone done (only assignment there)', zoneAfter.cleanup_zone.status === 'done');
+  check('volunteer', 'cannot verify', (await errorCode(vol.cleanup.verifyCleanupZone(a.cleanup_zone_id))) === 'forbidden');
+  const leadRaw = await raw('lead@redirect.demo');
+  const r4 = await leadRaw.from('cleanup_zones').update({ required_volunteers: 99 }).eq('id', a.cleanup_zone_id);
+  check('lead', 'cannot edit the zone', r4.error?.code === '42501', r4.error?.code);
+  const verified = await lead.cleanup.verifyCleanupZone(a.cleanup_zone_id);
+  const leadId = (await lead.auth.getCurrentUser())!.id;
+  check('lead', 'verifies the zone', verified.status === 'verified' && verified.verified_by === leadId);
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('organizer', 'live cleanup changes', received.includes(`cleanup_assignments:${a.id}`) && received.includes(`cleanup_zones:${a.cleanup_zone_id}`), received.length);
+  // Put everything back as in the seed.
+  const orgRaw = await raw('organizer@redirect.demo');
+  const resetA = await orgRaw.from('cleanup_assignments').update({ checklist_state: a.checklist_state, before_photo_path: a.before_photo_path, after_photo_path: a.after_photo_path, status: a.status, done_at: a.done_at }).eq('id', a.id).select('id');
+  const resetZ = await orgRaw.from('cleanup_zones').update({ status: mine.cleanup_zone.status, verified_by: mine.cleanup_zone.verified_by }).eq('id', a.cleanup_zone_id).select('status');
+  const delPhoto = await orgRaw.storage.from('cleanup-photos').remove([withPhoto.after_photo_path!]);
+  check('organizer', 'cleanup restored', resetA.data?.length === 1 && resetZ.data?.[0]?.status === mine.cleanup_zone.status && delPhoto.data?.length === 1, resetA.error?.message ?? resetZ.error?.message ?? delPhoto.error?.message);
+}
+async function recap() {
+  const org = await as('organizer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const fan = await as(null);
+  const mock = await mockAs('organizer@redirect.demo');
+  const raw = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await raw.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const published = await fan.recap.listPublishedRecaps(EVENT);
+  check('fan', 'published recaps like the mock', published.length > 0 && ids(published) === ids(await mock.recap.listPublishedRecaps(EVENT)), published.length);
+  const r = published[0]!;
+  const full = await fan.recap.getPublishedRecap(EVENT, r.day);
+  const mockFull = await mock.recap.getPublishedRecap(EVENT, (await mock.recap.listPublishedRecaps(EVENT))[0]!.day);
+  const slideKey = (p: typeof full) => p?.slides.map((s) => `${s.moment.id}:${s.artist?.name ?? '-'}:${s.stage?.name ?? '-'}`).join();
+  check('fan', 'slides like the mock (artist, stage)', !!full && full.slides.length > 0 && slideKey(full) === slideKey(mockFull), full?.slides.length);
+  check('fan', 'slide photos are URLs', !!full?.slides.every((s) => /^https?:\/\//.test(s.moment.photo_url)));
+  check('fan', 'no recap on another day', (await fan.recap.getPublishedRecap(EVENT, '2001-01-01')) === null);
+  const stats = await fan.recap.getMyRecapStats(EVENT, r.day);
+  const mockFan = createRedirectApi({ mock: true });
+  await mockFan.auth.signInAnonymously();
+  const mockStats = await mockFan.recap.getMyRecapStats(EVENT, (await mock.recap.listPublishedRecaps(EVENT))[0]!.day);
+  await mock.auth.signIn('organizer@redirect.demo', 'x'); // the mock store is shared: back to the organizer
+  check('fan', 'my stats like the mock', stats.favorites_total === 0 && stats.most_visited_stage === mockStats.most_visited_stage && stats.hours_at_festival >= 0, { stats, mockStats });
+  // Organizer side.
+  const recaps = await org.recap.listRecaps(EVENT);
+  check('organizer', 'all recaps like the mock', ids(recaps) === ids(await mock.recap.listRecaps(EVENT)));
+  const moments = await org.recap.listMoments(EVENT);
+  check('organizer', 'moments like the mock (by sort)', moments.length > 0 && moments.map((m) => m.id).join() === (await mock.recap.listMoments(EVENT)).map((m) => m.id).join(), moments.length);
+  check('fan', 'no moments list', (await errorCode(fan.recap.listMoments(EVENT))) === 'forbidden');
+  check('lead', 'cannot edit a recap', (await errorCode(lead.recap.updateRecap(r.id, { title: 'x' }))) === 'forbidden');
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const added = await org.recap.uploadMoment(EVENT, { taken_at: new Date().toISOString(), is_highlight: true, sort: 99, performance_id: full!.slides[0]!.moment.performance_id }, new Blob([png], { type: 'image/png' }));
+  const photo = await fetch(added.photo_url);
+  check('organizer', 'uploads a moment (public URL works)', added.photo_path.startsWith(EVENT) && photo.status === 200, photo.status);
+  const edited = await org.recap.updateMoment(added.id, { caption: 'API check' });
+  check('organizer', 'caption edit keeps highlight and sort', edited.caption === 'API check' && edited.is_highlight && edited.sort === 99);
+  const withSlide = await org.recap.updateRecap(r.id, { slides: [...r.slides, { moment_id: added.id, ai_caption: 'API check' }] });
+  check('organizer', 'adds a slide', withSlide.slides.length === r.slides.length + 1);
+  check('fan', 'sees the new slide', (await fan.recap.getPublishedRecap(EVENT, r.day))?.slides.some((s) => s.moment.id === added.id) === true);
+  await org.recap.deleteMoment(added.id);
+  const after = (await org.recap.listRecaps(EVENT)).find((x) => x.id === r.id)!;
+  const gone = await raw.storage.from('moments').list(EVENT, { search: added.photo_path.split('/')[1] });
+  check('organizer', 'delete removes slide, row and file', after.slides.length === r.slides.length && !(await org.recap.listMoments(EVENT)).some((m) => m.id === added.id) && gone.data?.length === 0);
+  const renamed = await org.recap.updateRecap(r.id, { title: 'API check title' });
+  await org.recap.updateRecap(r.id, { title: r.title });
+  check('organizer', 'edits the title (restored)', renamed.title === 'API check title');
+  // Publishing a new draft (another day): needs slides, then notifies once.
+  const { data: draft } = await raw.from('recaps').insert({ event_id: EVENT, day: '2001-01-02', title: 'API check draft' }).select('id').single();
+  check('organizer', 'cannot publish without slides', (await errorCode(org.recap.publishRecap(draft!.id))) === 'invalid_input');
+  check('fan', 'drafts are hidden', !(await fan.recap.listPublishedRecaps(EVENT)).some((x) => x.id === draft!.id));
+  await org.recap.updateRecap(draft!.id, { slides: [r.slides[0]!] });
+  const pub = await org.recap.publishRecap(draft!.id);
+  check('organizer', 'publishes', pub.status === 'published' && !!pub.published_at);
+  await new Promise((res) => setTimeout(res, 4000));
+  const { data: pushed } = await raw.from('recaps').select('pushed_at').eq('id', draft!.id).single();
+  check('organizer', 'fans notified (send-push ran)', !!pushed?.pushed_at);
+  const del = await raw.from('recaps').delete().eq('id', draft!.id).select('id');
+  check('organizer', 'cleanup', del.data?.length === 1);
+}
 async function main() {
+  await recap();
+  await cleanup();
+  await exits();
   await admin();
   await info();
   await activations();
