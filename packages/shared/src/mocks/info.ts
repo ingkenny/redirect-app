@@ -7,9 +7,10 @@ export const mockInfoPages: InfoPage[] = [
   {
     id: infoPageId(1), event_id, audience: 'public', sort: 1, title: 'Getting home',
     body_md:
-      '**Shuttle** from Exit A (North) to the city centre every 20 minutes until 04:00.\n\n' +
-      '**Taxi and ride-share** pick-up zone at Exit B (East).\n\n' +
-      '**Walking** to the old town: Exit C (Beach Path), about 25 minutes, lit all night.',
+      '**Train**: Exit A (North Road), then about 10 minutes on foot to Costinesti station.\n\n' +
+      '**Night shuttles** to Constanta and the resorts leave from the Shuttle stop every 20 minutes until 04:00.\n\n' +
+      '**Car park, taxis and drop-off**: Exit B (Car Park).\n\n' +
+      '**Walking** into the village: Exit C (Beach Path), south along the beach, lit all night.',
   },
   {
     id: infoPageId(2), event_id, audience: 'public', sort: 2, title: 'Festival rules',

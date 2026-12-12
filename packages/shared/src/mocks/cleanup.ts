@@ -22,6 +22,8 @@ export function buildMockCleanupZones(): CleanupZone[] {
     c(CLEANUP_ZONE_IDS.sunrise, ZONE_IDS.sunrise, 3, 'todo'),
     c(CLEANUP_ZONE_IDS.food, ZONE_IDS.food, 2, 'todo'),
     c(CLEANUP_ZONE_IDS.brands, ZONE_IDS.brands, 1, 'todo'),
+    c(CLEANUP_ZONE_IDS.dome, ZONE_IDS.dome, 1, 'todo'),
+    c(CLEANUP_ZONE_IDS.camping, ZONE_IDS.camping, 3, 'todo'),
   ];
 }
 

@@ -39,6 +39,8 @@ export const ZONE_IDS = {
   sunrise: id('004', 3),
   food: id('004', 4),
   brands: id('004', 5),
+  dome: id('004', 6),
+  camping: id('004', 7),
 } as const;
 
 export const POI_IDS = {
@@ -69,6 +71,12 @@ export const POI_IDS = {
   postBarrier: id('005', 25),
   postLifeguard: id('005', 26),
   postInfo: id('005', 27),
+  stageDome: id('005', 28),
+  wcCamping: id('005', 29),
+  water3: id('005', 30),
+  medicCamping: id('005', 31),
+  trainStation: id('005', 32),
+  shuttleStop: id('005', 33),
 } as const;
 
 export const SHIFT_IDS = {
@@ -95,6 +103,8 @@ export const CLEANUP_ZONE_IDS = {
   sunrise: id('015', 3),
   food: id('015', 4),
   brands: id('015', 5),
+  dome: id('015', 6),
+  camping: id('015', 7),
 } as const;
 
 export const cleanupAssignmentId = (n: number) => id('016', n);
