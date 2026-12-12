@@ -21,17 +21,21 @@ export const CREW_SCREENS: Record<CrewScreen, { title: string; emoji: string; ow
 
 type Who = { phase: EventPhase; isLead: boolean; atExitPost: boolean };
 
+/** The dashboard no longer sets 'exit' (exits run during the whole live phase); treat a stray 'exit' as 'live'. */
+export function crewPhase(phase: EventPhase): Exclude<EventPhase, 'exit'> {
+  return phase === 'exit' ? 'live' : phase;
+}
+
 /** Tabs shown in the tab bar, in order; the first one is where a phase change lands. Others stay reachable by link. */
 export function crewTabsFor({ phase, isLead, atExitPost }: Who): CrewScreen[] {
   const lead = (screens: CrewScreen[]) => (isLead ? screens : []);
-  switch (phase) {
-    case 'exit':
-      return [...(atExitPost ? (['exit-gate'] as const) : []), 'now', 'map', 'alerts', 'info', ...lead(['team'])];
+  switch (crewPhase(phase)) {
     case 'cleanup':
       return ['cleanup', ...lead(['cleanup-team']), 'now', 'map', 'alerts', 'info'];
     case 'ended':
       return ['recap', 'now', 'alerts', 'info'];
     default:
-      return ['now', 'tasks', 'map', 'alerts', 'info', ...lead(['team'])];
+      // live: exit-gate staff get the gate as first tab (exits run during the whole live phase).
+      return [...(atExitPost ? (['exit-gate'] as const) : []), 'now', 'tasks', 'map', 'alerts', 'info', ...lead(['team'])];
   }
 }
