@@ -14,7 +14,9 @@ export function CleanupZoneTable({
   onEdit,
   onAssign,
   onRemove,
+  noun = 'cleanup',
 }: {
+  noun?: string;
   rows: CleanupZoneProgress[];
   selectedId: string | null;
   onSelect: (cleanupZoneId: string) => void;
@@ -82,7 +84,7 @@ export function CleanupZoneTable({
                     <Button size="sm" variant="ghost" aria-label={`Edit ${zone.name}`} onClick={() => onEdit(row)}>
                       <Pencil className="size-3.5" />
                     </Button>
-                    <Button size="sm" variant="ghost" aria-label={`Remove ${zone.name} from the cleanup`} onClick={() => onRemove(row)}>
+                    <Button size="sm" variant="ghost" aria-label={`Remove ${zone.name} from the ${noun}`} onClick={() => onRemove(row)}>
                       <Trash2 className="size-3.5" />
                     </Button>
                   </div>

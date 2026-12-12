@@ -1,15 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Plus, Wand2, X } from 'lucide-react';
-import { cleanupZoneInputSchema, type ChecklistItem, type CleanupZone, type CleanupZoneInput, type Zone } from '@redirect/shared';
+import { cleanupZoneInputSchema, type ChecklistItem, type CleanupZone, type CleanupZoneInput, type Zone, type CleanupKind } from '@redirect/shared';
 import { fieldErrors } from '@/lib/crud';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field, Input, Select } from '@/components/ui/Field';
-import { defaultChecklist, newChecklistId } from './cleanupMeta';
+import { defaultChecklist, newChecklistId, WORK_COPY } from './cleanupMeta';
 
-/** Create or edit a cleanup zone: which map zone, how many volunteers, the checklist. */
+/** Create or edit a setup or cleanup zone: which map zone, how many volunteers, the checklist. */
 export function CleanupZoneDialog({
+  kind = 'cleanup',
   open,
   eventId,
   editing,
@@ -20,11 +21,12 @@ export function CleanupZoneDialog({
   onClose,
   onSave,
 }: {
+  kind?: CleanupKind;
   open: boolean;
   eventId: string;
   editing: CleanupZone | null;
   zones: Zone[];
-  /** Zones that already have a cleanup zone (not offered when creating). */
+  /** Zones that already have a zone of this kind (not offered when creating). */
   takenZoneIds: Set<string>;
   /** Local suggestion for a zone (area-based, no AI). */
   suggest: (zoneId: string) => number;
@@ -44,7 +46,7 @@ export function CleanupZoneDialog({
     const first = editing?.zone_id ?? free[0]?.id ?? '';
     setZoneId(first);
     setVolunteers(String(editing?.required_volunteers ?? (first ? suggest(first) : 1)));
-    setChecklist(editing?.checklist ?? defaultChecklist());
+    setChecklist(editing?.checklist ?? defaultChecklist(kind));
     setNewItem('');
     setErrors({});
     // Reset only when the dialog opens or switches target.
@@ -63,6 +65,7 @@ export function CleanupZoneDialog({
       ...(editing ? { id: editing.id } : {}),
       event_id: eventId,
       zone_id: zoneId,
+      kind,
       required_volunteers: Number(volunteers || 0),
       checklist: checklist.map((c) => ({ ...c, label: c.label.trim() })),
     };
@@ -81,7 +84,7 @@ export function CleanupZoneDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={editing ? 'Edit cleanup zone' : 'Add zone to cleanup'}
+      title={editing ? `Edit ${WORK_COPY[kind].noun} zone` : `Add zone to ${WORK_COPY[kind].noun}`}
       description="Set how many volunteers it needs and what they must tick off before the zone counts as done."
       footer={
         <>
@@ -97,7 +100,7 @@ export function CleanupZoneDialog({
       <div className="space-y-5">
         <Field label="Map zone" error={errors.zone_id}>
           <Select value={zoneId} disabled={!!editing} onChange={(e) => setZoneId(e.target.value)}>
-            {free.length === 0 && <option value="">Every zone is already in the cleanup</option>}
+            {free.length === 0 && <option value="">Every zone is already in the {WORK_COPY[kind].noun}</option>}
             {free.map((z) => (
               <option key={z.id} value={z.id}>
                 {z.name}
