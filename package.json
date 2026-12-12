@@ -4,6 +4,7 @@
   "scripts": {
     "dev:mobile": "pnpm --filter mobile start",
     "dev:web": "pnpm --filter web dev",
-    "typecheck": "pnpm -r --if-present run typecheck"
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "db:types": "supabase gen types --lang=typescript --remote --schema public > packages/shared/src/types/database.ts"
   }
 }
