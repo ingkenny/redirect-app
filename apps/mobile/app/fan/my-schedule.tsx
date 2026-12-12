@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
+import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
 import { Overline } from '../../src/components/Overline';
 import { ClashWarning } from '../../src/features/fan/components/ClashWarning';
@@ -91,6 +92,7 @@ export default function MyScheduleScreen() {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
+          <Button title="✨ Plan my night with AI" onPress={() => router.push({ pathname: '/fan/assistant', params: { plan: '1' } })} />
           {days.map(({ day, sets }) => (
             <View key={day.key} style={styles.day}>
               <Overline>{`${day.label} · ${day.sublabel ?? ''}`}</Overline>
