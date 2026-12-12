@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { EVENT_PHASES, withDelay, type EventPhase, type Performance } from '@redirect/shared';
+import { EVENT_PHASES, withDelay, type Performance } from '@redirect/shared';
 import { Button } from '../../../components/Button';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { useDemoSetPhase } from '../hooks/useDemoPhaseCycle';
@@ -54,8 +54,6 @@ export function DemoControlsSheet({ visible, onClose }: { visible: boolean; onCl
           {EVENT_PHASES.filter((p) => p !== 'exit').map((ph) => (
             <Button key={ph} title={ph} variant="secondary" onPress={() => { setPhase(ph); setMsg(`Phase: ${ph}`); }} style={styles.flex} />
           ))}
-          {/* 'setup' is not in EVENT_PHASES yet: set as a string. */}
-          <Button title="setup" variant="secondary" onPress={() => { setPhase('setup' as EventPhase); setMsg('Phase: setup'); }} style={styles.flex} />
         </View>
         <Button title="Send public alert" variant="danger" onPress={sendAlert} />
         <Button title="Delay a set +15 min" variant="secondary" onPress={delaySet} />
