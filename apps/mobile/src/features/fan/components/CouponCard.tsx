@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   dim: { opacity: 0.55 },
   top: { padding: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm, alignItems: 'flex-start' },
-  value: { color: colors.primary },
+  value: { color: colors.primary, paddingTop: 4 },
   perf: { height: NOTCH, justifyContent: 'center' },
   dash: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.border, marginHorizontal: NOTCH },
   notch: { position: 'absolute', width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: colors.bg, top: 0 },

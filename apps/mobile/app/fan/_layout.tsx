@@ -41,6 +41,7 @@ export default function FanLayout() {
   return (
     <View style={styles.root}>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.primary,
