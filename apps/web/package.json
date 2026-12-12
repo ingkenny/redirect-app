@@ -11,9 +11,14 @@
   },
   "dependencies": {
     "@redirect/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-query": "^5.108.7",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.90.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
