@@ -15,7 +15,7 @@ import { colors, radius, spacing, typography } from '../../theme';
 import { MapPin, PIN_SIZE } from './MapPin';
 import { VenueGround } from './VenueGround';
 import { ZoneOverlay } from './ZoneOverlay';
-import type { Poi, PoiKind, RelPoint, Zone } from './types';
+import type { Poi, PoiKind, Point, Zone } from './types';
 import { useVenueMapUrl } from './useVenueMapUrl';
 
 export type VenueMapProps = {
@@ -26,7 +26,7 @@ export type VenueMapProps = {
   highlightPoiId?: string;
   onPoiPress?: (poi: Poi) => void;
   /** Tap on empty map area; coords relative to the venue image (0..1). */
-  onMapPress?: (point: RelPoint) => void;
+  onMapPress?: (point: Point) => void;
   /** If set and non-empty, only POIs of these kinds are shown. */
   filterKinds?: PoiKind[];
   style?: StyleProp<ViewStyle>;
