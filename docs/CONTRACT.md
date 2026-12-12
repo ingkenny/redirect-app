@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` needs the `join-event` Edge Function, not deployed yet) |
-| `map` | ✅ | ✅ |
+| `map`, `crew` | ✅ | ✅ |
 | everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -192,3 +192,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | v1: all enums and domain types; `auth` and `events` with mock + real implementations. Added `auth.getCurrentUser` and `auth.onAuthStateChange` (needed by `SessionProvider`). |
 | 2026-12-12 | v2: every namespace with mocks (real ones throw `not_implemented`), zod schemas, utils. Differences from the team plan: `info.listInfoPages/listContacts` take `eventId` first; `updateGateStatus` input is snake_case (`is_open`, `queue_level`, `wait_min`); `recommendExit` returns the ranked list; admin CRUD is grouped per table (`admin.teams.list/upsert/remove`...). Added: `auth.savePushToken`, `crew.reassignTask`, `crew.subscribeToCheckIns`, `incidents.subscribeToIncidents`, `lineup.subscribeToPerformances`, `activations.subscribeToActivations`, `recap.listPublishedRecaps`, `recap.listRecaps`, `recap.updateRecap`, `admin.listMembers`. `ZoneKind` gained `activation` and `beach`; `*_url` fields on Incident, CleanupAssignment and Moment. |
 | 2026-12-12 | `map` live on Supabase (no signature changes). A write the user may not do (RLS) throws `forbidden`. |
+| 2026-12-12 | `crew` live on Supabase (no signature changes). `getMyCurrentShift` returns null for non-crew instead of throwing. `listTeamStatus.open_tasks` counts only tasks the caller can see (lead: own team's). |
