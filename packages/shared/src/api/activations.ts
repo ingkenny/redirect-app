@@ -2,8 +2,9 @@ import type { Activation, Unsubscribe } from '../types/domain';
 import type { QueueLevel } from '../types/enums';
 import { QUEUE_LEVELS } from '../types/enums';
 import { delay, emit, listen, mockStore, type MockStore } from '../mocks/store';
-import { RedirectApiError } from './errors';
-import { findOrThrow, requireMockMember } from './helpers';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { RedirectApiError, toApiError } from './errors';
+import { findOrThrow, requireMockMember, requireWritten } from './helpers';
 
 export interface ActivationsApi {
   /** Sorted by start time. */
@@ -14,6 +15,44 @@ export interface ActivationsApi {
   subscribeToActivations(eventId: string, callback: (activation: Activation) => void): Unsubscribe;
 }
 
+const ACTIVATION_COLUMNS = 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url';
+export function realActivations(client: SupabaseClient): ActivationsApi {
+  return {
+    async listActivations(eventId) {
+      const { data, error } = await client
+        .from('activations')
+        .select(ACTIVATION_COLUMNS)
+        .eq('event_id', eventId)
+        .order('starts_at');
+      if (error) throw toApiError(error, 'Could not load the activations');
+      return (data ?? []) as Activation[];
+    },
+    // RLS: crew members of the event and organizers. Migration 0011 lets crew change queue_level only.
+    async updateQueueLevel(activationId, level) {
+      if (!QUEUE_LEVELS.includes(level)) throw new RedirectApiError('Unknown queue level.', 'invalid_input');
+      const { data: rows, error } = await client
+        .from('activations')
+        .update({ queue_level: level })
+        .eq('id', activationId)
+        .select(ACTIVATION_COLUMNS);
+      if (error) throw toApiError(error, 'Could not update the queue');
+      return requireWritten(rows as Activation[] | null, 'Activation');
+    },
+    subscribeToActivations(eventId, callback) {
+      const channel = client
+        .channel(`activations:${eventId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'activations', filter: `event_id=eq.${eventId}` },
+          (payload) => callback(payload.new as Activation),
+        )
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+  };
+}
 export function mockActivations(store: MockStore = mockStore): ActivationsApi {
   return {
     async listActivations(eventId) {
