@@ -1,6 +1,8 @@
 import { Tabs, router, usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEventPhase } from '../../src/lib/phase';
 import { colors, minTouch, radius, spacing, typography, withAlpha } from '../../src/theme';
 
 const TAB_BAR_HEIGHT = 64;
@@ -18,7 +20,16 @@ const hidden = { href: null } as const;
 export default function FanLayout() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const phase = useEventPhase();
+  const leaving = phase === 'exit';
+  const ended = phase === 'ended';
   const showAsk = !pathname.includes('assistant') && !pathname.includes('recap');
+
+  // Jump to the phase's main tab when the organizer switches phase (and on open).
+  useEffect(() => {
+    if (phase === 'exit') router.navigate('/fan/leaving');
+    else if (phase === 'ended') router.navigate('/fan/recap');
+  }, [phase]);
 
   return (
     <View style={styles.root}>
@@ -37,6 +48,15 @@ export default function FanLayout() {
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >
+        {/* Declared first so they become the first tab when their phase is on. */}
+        <Tabs.Screen
+          name="leaving"
+          options={leaving ? { title: 'Leaving', tabBarIcon: icon('🚪'), tabBarBadge: '!', tabBarBadgeStyle: { backgroundColor: colors.accent } } : hidden}
+        />
+        <Tabs.Screen
+          name="recap/index"
+          options={ended ? { title: 'Last night', tabBarIcon: icon('🌙') } : { ...hidden, tabBarStyle: { display: 'none' } }}
+        />
         <Tabs.Screen name="lineup/index" options={{ title: 'Lineup', tabBarIcon: icon('🎤') }} />
         <Tabs.Screen name="my-schedule" options={{ title: 'My schedule', tabBarIcon: icon('⭐') }} />
         <Tabs.Screen name="map" options={{ title: 'Map', tabBarIcon: icon('🗺️') }} />
@@ -44,10 +64,8 @@ export default function FanLayout() {
         <Tabs.Screen name="news" options={{ title: 'News', tabBarIcon: icon('📣') }} />
 
         <Tabs.Screen name="assistant" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
-        <Tabs.Screen name="leaving" options={hidden} />
         <Tabs.Screen name="lineup/[artistId]" options={hidden} />
         <Tabs.Screen name="activations/[id]" options={hidden} />
-        <Tabs.Screen name="recap/index" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
         <Tabs.Screen name="recap/[day]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
       </Tabs>
 
