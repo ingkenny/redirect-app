@@ -24,7 +24,9 @@ export interface CrewApi {
   listMyTasks(eventId: string): Promise<Task[]>;
   /** The assignee, their lead or an organizer. */
   updateTaskStatus(taskId: string, status: TaskStatus): Promise<Task>;
-  /** Leads (own team) and organizers. `null` unassigns. */
+  /** Every task of the team (any assignee, or none), by due time. Leads (own team) and organizers. */
+  listTeamTasks(teamId: string): Promise<Task[]>;
+  /** Leads (any task of their team) and organizers. `null` unassigns. */
   reassignTask(taskId: string, assigneeId: string | null): Promise<Task>;
   /** `scannedPoiId` is the QR payload; if given it must be the shift's post. */
   checkIn(shiftId: string, scannedPoiId?: string): Promise<ShiftAssignment>;
@@ -127,6 +129,22 @@ export function realCrew(client: SupabaseClient): CrewApi {
         .eq('assignee_id', userId)
         .order('due_at', { ascending: true, nullsFirst: false });
       if (error) throw toApiError(error, 'Could not load your tasks');
+      return (data ?? []) as Task[];
+    },
+
+    async listTeamTasks(teamId) {
+      const { data: team, error } = await client.from('teams').select('event_id').eq('id', teamId).maybeSingle();
+      if (error) throw toApiError(error, 'Could not load the team');
+      if (!team || !(await canManageTeam(team.event_id as string, teamId))) {
+        throw new RedirectApiError('Only the team lead can see this.', 'forbidden');
+      }
+      const { data, error: tasksError } = await client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('team_id', teamId)
+        .order('due_at', { ascending: true, nullsFirst: false })
+        .order('id');
+      if (tasksError) throw toApiError(tasksError, 'Could not load the team tasks');
       return (data ?? []) as Task[];
     },
 
@@ -309,6 +327,15 @@ export function mockCrew(store: MockStore = mockStore): CrewApi {
       await delay();
       const me = requireMockMember(store);
       return store.tasks.filter((t) => t.event_id === eventId && t.assignee_id === me.user_id);
+    },
+
+    async listTeamTasks(teamId) {
+      await delay();
+      if (!canManageTeam(teamId)) throw new RedirectApiError('Only the team lead can see this.', 'forbidden');
+      const due = (t: Task) => t.due_at ?? '\uffff';
+      return store.tasks
+        .filter((t) => t.team_id === teamId)
+        .sort((a, b) => due(a).localeCompare(due(b)) || a.id.localeCompare(b.id));
     },
 
     async updateTaskStatus(taskId, status) {

@@ -90,7 +90,8 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | `getMyCurrentShift(eventId)` | `CurrentShift \| null` (now, else next) |
 | `listMyTasks(eventId)` | `Task[]` |
 | `updateTaskStatus(taskId, status)` | `Task` |
-| `reassignTask(taskId, assigneeId \| null)` | `Task` (lead / organizer) |
+| `listTeamTasks(teamId)` | `Task[]` every task of the team, by `due_at` (lead of that team / organizer) |
+| `reassignTask(taskId, assigneeId \| null)` | `Task` (lead: any task of their team / organizer) |
 | `checkIn(shiftId, scannedPoiId?)` / `checkOut(shiftId)` | `ShiftAssignment` |
 | `listTeamStatus(teamId)` | `TeamStatus` (lead / organizer) |
 | `getMyShiftRecap(eventId)` | `ShiftRecap` |
@@ -213,3 +214,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | Added `api.transport` (for Maria and Luca): types `ShuttleLine`, `ShuttleDeparture`, enum `DepartureStatus` (`on_time`, `delayed`, `cancelled`), schema `departureUpdateSchema`, ids `SHUTTLE_LINE_IDS`. Functions `listLines` (extra, so the app can show line names and colors), `listDepartures`, `updateDeparture`, `subscribeToDepartures`. Lines Gara Costinești (every 15 min), Constanța (20), Olimp (18), from 20 min ago to 2.5 h ahead, both ways; the next Constanța bus from the festival is 10 min late. Mock + Supabase (tables `shuttle_lines`, `shuttle_departures`, migration 0010). |
 | 2026-12-12 | `activations` live on Supabase with Realtime (no signature changes). Any crew member of the event can set the queue level; fans get `forbidden`. Crew can change `queue_level` only, other columns are for the organizer (migration 0011). |
 | 2026-12-12 | `Artist` gained `spotify_url` and `youtube_url` (official pages, `null` = use a search link). Filled for all 19 artists (Spotify) and 18 (YouTube; Che has none), mostly from Wikidata. Also in `artistInputSchema` (must be URLs). Mock + Supabase (migration 0012). |
+| 2026-12-12 | Added `crew.listTeamTasks(teamId)` (for Rareș): every task of the team, any assignee or none, sorted by `due_at` (no due time last). Lead of that team and organizers; others get `forbidden`. Mock + Supabase. |
