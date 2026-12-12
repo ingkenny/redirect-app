@@ -1,6 +1,8 @@
 'use client';
-import { MapPin } from 'lucide-react';
-import { QUEUE_LEVELS, type Activation, type QueueLevel } from '@redirect/shared';
+import { MapPin, Store, TicketPercent } from 'lucide-react';
+import { QUEUE_LEVELS, type Activation, type CrewMember, type OfferStats, type QueueLevel } from '@redirect/shared';
+import { OFFER_STATE, offerState } from '@/components/offers/CouponCard';
+import { Select } from '@/components/ui/Field';
 import { clock, QUEUE_META } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Segmented } from '@/components/ui/Segmented';
@@ -19,7 +21,7 @@ const PHASE_BADGE: Record<Phase, { label: string; tone: 'ok' | 'neutral' | 'info
   closed: { label: 'Closed', tone: 'neutral' },
 };
 
-/** Brand activation with its live queue level, changeable in one click. */
+/** Brand activation: live queue level, the seller who runs it and the coupons they publish. */
 export function ActivationCard({
   activation: a,
   place,
@@ -28,6 +30,10 @@ export function ActivationCard({
   saving,
   onSelect,
   onQueue,
+  sellers,
+  offers,
+  savingSeller,
+  onSeller,
 }: {
   activation: Activation;
   place: string | null;
@@ -36,6 +42,12 @@ export function ActivationCard({
   saving: boolean;
   onSelect: () => void;
   onQueue: (level: QueueLevel) => void;
+  /** Members with the seller role, for the picker. */
+  sellers: CrewMember[];
+  /** This stand's offers with activated / used counts. */
+  offers: OfferStats[];
+  savingSeller: boolean;
+  onSeller: (sellerId: string | null) => void;
 }) {
   const phase = activationPhase(a, now);
   const q = QUEUE_META[a.queue_level];
@@ -74,6 +86,54 @@ export function ActivationCard({
             onChange={onQueue}
             options={QUEUE_LEVELS.map((l) => ({ value: l, label: QUEUE_META[l].label, color: QUEUE_META[l].color }))}
           />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+            <Store className="size-3.5" aria-hidden /> Seller
+          </span>
+          <Select
+            aria-label={`Seller who runs ${a.title}`}
+            value={a.seller_id ?? ''}
+            disabled={savingSeller}
+            onChange={(e) => onSeller(e.target.value || null)}
+            className="h-8 max-w-56 text-sm"
+          >
+            <option value="">No seller</option>
+            {sellers.map((m) => (
+              <option key={m.profile.id} value={m.profile.id}>
+                {m.profile.display_name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1.5 border-t border-line/50 pt-3">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+            <TicketPercent className="size-3.5" aria-hidden /> Coupons
+          </p>
+          {offers.length ? (
+            <ul className="space-y-1.5">
+              {offers.map(({ offer: o, claimed, redeemed }) => {
+                const st = OFFER_STATE[offerState(o, now, claimed)];
+                return (
+                  <li key={o.id} className="flex items-center gap-2 rounded-xl bg-night/60 px-3 py-2 text-xs ring-1 ring-line/40">
+                    <span className="font-display w-16 shrink-0 text-lg leading-none text-magenta">{o.value_label}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink" title={o.title}>
+                        {o.title}
+                      </span>
+                      <span className="block text-dim tabular-nums">
+                        {claimed}
+                        {o.max_claims ? ` of ${o.max_claims}` : ''} activated · {redeemed} used
+                      </span>
+                    </span>
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.color }} title={st.label} />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-xs text-dim">{a.seller_id ? 'No coupons yet. The seller adds them from their dashboard.' : 'Pick a seller so they can publish coupons.'}</p>
+          )}
         </div>
       </div>
     </article>

@@ -10,12 +10,15 @@ import { useExits } from '@/lib/queries';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, QueryState } from '@/components/ui/States';
+import { WaitDelta } from '@/components/exits/WaitDelta';
+import { useRecentChanges } from '@/lib/use-recent-changes';
 
 /** Every exit gate with its live queue; the organizer can open or close a gate. */
 export function ExitsPanel() {
   const { event } = useEvent();
   const qc = useQueryClient();
   const exitsQ = useExits();
+  const waitChanges = useRecentChanges(exitsQ.data, (x) => x.poi.id, (x) => x.gate.wait_min);
   const toggle = useMutation({
     mutationFn: ({ poi, gate }: ExitWithStatus) => api.exits.updateGateStatus(poi.id, { is_open: !gate.is_open }),
     onSuccess: (gate) => {
@@ -39,9 +42,12 @@ export function ExitsPanel() {
                 <li key={x.poi.id} className={`rounded-2xl border-[1.5px] bg-night/60 p-4 ${open ? 'border-line/60' : 'border-line/30 opacity-70'}`}>
                   {/* Schedule-poster row: "12 MIN • EXIT A" */}
                   <p className="font-display text-2xl">
-                    <span style={{ color: open ? lvl.color : '#A08FD6' }}>{open ? `${x.gate.wait_min} min` : 'Closed'}</span>
+                    <span key={x.gate.wait_min} className={waitChanges.has(x.poi.id) ? 'wait-flash inline-block' : undefined} style={{ color: open ? lvl.color : '#A08FD6' }}>
+                      {open ? `${x.gate.wait_min} min` : 'Closed'}
+                    </span>
                     <span className="mx-2 text-magenta">•</span>
                     <span className="text-ink">{x.poi.name}</span>
+                    {open && <WaitDelta change={waitChanges.get(x.poi.id)} />}
                   </p>
                   <div className="mt-2 flex items-center justify-between gap-3">
                     <p className="text-xs text-dim">Updated {timeAgo(x.gate.updated_at)}</p>

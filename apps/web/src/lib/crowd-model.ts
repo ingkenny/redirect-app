@@ -68,7 +68,7 @@ export function targetZoneLevels(zones: Zone[], pois: Poi[], performances: Perfo
 
 /**
  * One gentle move for the heatmap: a single zone, a single level, towards its target.
- * When every zone is on target, nudge a random one so the map keeps breathing (it drifts back later).
+ * When every zone is on target, nudge a random one so something moves on every update (it drifts back later).
  */
 export function nextCrowdStep(
   zones: Zone[],
@@ -90,7 +90,7 @@ export function nextCrowdStep(
     return { zoneId: g.z.id, level: QUEUE_LEVELS[step(g.cur) + dir]! };
   }
   const calm = free.filter((z) => z.kind !== 'camping' && z.kind !== 'backstage');
-  if (!calm.length || rand() > 0.5) return null;
+  if (!calm.length) return null;
   const z = calm[Math.floor(rand() * calm.length)]!;
   const cur = step(current.get(z.id) ?? 'low');
   const dir = cur === 0 ? 1 : cur === QUEUE_LEVELS.length - 1 ? -1 : rand() < 0.5 ? -1 : 1;
@@ -125,8 +125,8 @@ export function targetWait(
   return Math.round(Math.min(45, Math.max(2, 2 + pressure * 6)));
 }
 
-/** At most ±3 minutes per update, so queues move but never jump. */
-export const MAX_WAIT_STEP = 3;
+/** At most ±2 minutes per update (every 10 s): visible movement, never a jump. */
+export const MAX_WAIT_STEP = 2;
 export function stepWait(current: number, target: number): number {
   return current + Math.max(-MAX_WAIT_STEP, Math.min(MAX_WAIT_STEP, target - current));
 }
