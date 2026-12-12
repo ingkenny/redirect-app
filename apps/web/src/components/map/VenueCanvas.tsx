@@ -10,7 +10,7 @@ export const MAP_W = 1600;
 export const MAP_H = 1000;
 
 export type ZoneStyle = { fill?: string; stroke?: string; opacity?: number; label?: string | null; dashed?: boolean };
-export type PoiStyle = { color?: string; pulse?: boolean; dim?: boolean; label?: string | null; size?: number };
+export type PoiStyle = { color?: string; pulse?: boolean; dim?: boolean; label?: string | null; size?: number; labelSize?: number };
 
 type Props = {
   pois?: Poi[];
@@ -202,7 +202,7 @@ export function VenueCanvas({
                 {meta.glyph}
               </text>
               {label && (
-                <text y={r + 22} textAnchor="middle" fontSize={20} fontWeight={600} fill="#FFFFFF" stroke="#0B0620" strokeWidth={5} paintOrder="stroke" pointerEvents="none">
+                <text y={r + (s.labelSize ?? 20) + 4} textAnchor="middle" fontSize={s.labelSize ?? 20} fontWeight={700} fill="#FFFFFF" stroke="#0B0620" strokeWidth={5} paintOrder="stroke" pointerEvents="none">
                   {label}
                 </text>
               )}

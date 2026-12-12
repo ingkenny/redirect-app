@@ -10,9 +10,12 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { CoverageCard } from '@/components/live/CoverageCard';
 import { ExitsPanel } from '@/components/live/ExitsPanel';
 import { StatTile } from '@/components/live/StatTile';
+import { CheckinTable } from '@/components/live/CheckinTable';
+import { IncidentFeed } from '@/components/live/IncidentFeed';
+import { LiveMap } from '@/components/live/LiveMap';
 
-// Live ops. Step 1: headline numbers + exits. Check-in table, incident feed and the
-// coverage mini map come in step 3.
+// Live ops: the screen on the projector. Headline numbers, exits (exit phase),
+// venue map with coverage and crowd, open incidents, check-ins. All live.
 export default function LiveOpsPage() {
   const { event } = useEvent();
   const overviewQ = useQuery({
@@ -54,11 +57,18 @@ export default function LiveOpsPage() {
       {event.phase === 'exit' && (
         <Card>
           <CardHeader title="Exit gates" subtitle="Live queues reported by the staff at each gate" icon={<DoorOpen className="size-4" />} />
-          <div className="p-5">
+          <div className="px-5 pb-5">
             <ExitsPanel />
           </div>
         </Card>
       )}
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <LiveMap />
+        <IncidentFeed />
+      </div>
+
+      <CheckinTable />
     </div>
   );
 }
