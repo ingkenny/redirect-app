@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InAppBanner } from '../../src/features/fan/components/InAppBanner';
+import { FanRealtime } from '../../src/features/fan/realtime/FanRealtime';
 import { ReminderToast } from '../../src/features/fan/components/ReminderToast';
 import { useEventPhase } from '../../src/lib/phase';
 import { colors, spacing } from '../../src/theme';
@@ -68,6 +69,7 @@ export default function FanLayout() {
         <Tabs.Screen name="recap/[day]" options={{ ...hidden, tabBarStyle: { display: 'none' } }} />
       </Tabs>
 
+      <FanRealtime />
       <InAppBanner />
       <ReminderToast bottom={TAB_BAR_HEIGHT + insets.bottom + spacing.lg + 8} />
 

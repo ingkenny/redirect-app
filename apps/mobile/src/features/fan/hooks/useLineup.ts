@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { isNow, withDelay, type Artist, type Performance, type Poi } from '@redirect/shared';
 import { api } from '../../../lib/api';
 import { useFanEventId } from './useFanEventId';
@@ -18,7 +18,6 @@ export type LineupData = {
 /** Artists + performances + stages. Live: performance changes (delays, live) are merged into the cache. */
 export function useLineup() {
   const eventId = useFanEventId();
-  const queryClient = useQueryClient();
   const artists = useQuery({
     queryKey: ['fan', 'artists', eventId],
     enabled: !!eventId,
@@ -30,15 +29,6 @@ export function useLineup() {
     queryFn: () => api.lineup.listPerformances(eventId),
   });
   const venue = useVenue();
-
-  useEffect(() => {
-    if (!eventId) return;
-    return api.lineup.subscribeToPerformances(eventId, (p) =>
-      queryClient.setQueryData<Performance[]>(['fan', 'lineup', eventId], (prev) =>
-        prev ? prev.map((x) => (x.id === p.id ? p : x)) : prev,
-      ),
-    );
-  }, [eventId, queryClient]);
 
   const data = useMemo<LineupData | undefined>(() => {
     if (!artists.data || !perfs.data || !venue.data) return undefined;
