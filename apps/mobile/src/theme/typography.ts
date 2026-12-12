@@ -31,13 +31,13 @@ function body(size: number, lineHeight: number, weight: 'regular' | 'semibold' |
 
 export const typography = {
   get display() {
-    return display(44, 46, 0.5);
+    return display(44, 55, 0.5);
   },
   get title() {
-    return display(32, 36);
+    return display(32, 40);
   },
   get heading() {
-    return display(22, 26);
+    return display(22, 28);
   },
   /** Small uppercase label, e.g. "A-Z ORDER". Color it with colors.primary. */
   get overline() {
@@ -57,7 +57,7 @@ export const typography = {
   },
   /** Condensed uppercase label for buttons and tags. */
   get buttonLabel() {
-    return display(18, 22, 0.8);
+    return display(18, 23, 0.8);
   },
 } satisfies Record<string, TextStyle>;
 
