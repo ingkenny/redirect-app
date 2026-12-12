@@ -1,13 +1,13 @@
-// TEMP: replace with @redirect/shared mocks (mocks/map.ts)
+// TEMP: replace with @redirect/shared mocks once packages/shared/src/mocks/map.ts has POIs and zones
+// (same ids as supabase/seed.sql). Until then this is the only map data for the demo.
 // Fictional seaside festival "Echo Fields 2026". Venue is landscape (~1600x1000, like the plan's map PNG):
 // road + gates along the top, festival grounds in the middle, beach and the sea along the bottom edge.
 // All brands and names are invented.
-import type { Poi, PoiKind, Zone } from '../../../components/map/types';
+import { EVENT_ID, type Poi, type PoiKind, type Zone, type ZoneKind } from '@redirect/shared';
 
-export const MOCK_EVENT_ID = 'evt-echo-fields-2026';
-const event_id = MOCK_EVENT_ID;
+const event_id = EVENT_ID;
 
-const z = (id: string, name: string, kind: string, area_weight: number, polygon: Zone['polygon'], color: string | null = null): Zone => ({
+const z = (id: string, name: string, kind: ZoneKind, area_weight: number, polygon: Zone['polygon'], color: string): Zone => ({
   id, event_id, name, kind, polygon, color, area_weight,
 });
 
@@ -16,11 +16,11 @@ export const mockZones: Zone[] = [
   z('zone-palm', 'Palm Garden', 'stage', 2, [{ x: 0.04, y: 0.2 }, { x: 0.24, y: 0.2 }, { x: 0.24, y: 0.54 }, { x: 0.04, y: 0.54 }], '#1EC8FF'),
   z('zone-sunrise', 'Sunrise Beach', 'stage', 3, [{ x: 0.62, y: 0.54 }, { x: 0.96, y: 0.5 }, { x: 0.96, y: 0.8 }, { x: 0.62, y: 0.8 }], '#FF8A3D'),
   z('zone-food', 'Food Court', 'food', 1.5, [{ x: 0.3, y: 0.42 }, { x: 0.56, y: 0.42 }, { x: 0.56, y: 0.62 }, { x: 0.3, y: 0.62 }], '#FFD23D'),
-  z('zone-brands', 'Brand Alley', 'activation', 1, [{ x: 0.7, y: 0.08 }, { x: 0.95, y: 0.08 }, { x: 0.95, y: 0.4 }, { x: 0.7, y: 0.4 }], '#6A2BD9'),
+  z('zone-brands', 'Brand Alley', 'general', 1, [{ x: 0.7, y: 0.08 }, { x: 0.95, y: 0.08 }, { x: 0.95, y: 0.4 }, { x: 0.7, y: 0.4 }], '#6A2BD9'),
 ];
 
 const p = (id: string, kind: PoiKind, name: string, x: number, y: number, zone_id: string | null = null, is_public = true): Poi => ({
-  id, event_id, name, kind, x, y, zone_id, is_public,
+  id, event_id, name, kind, description: null, x, y, zone_id, is_public,
 });
 
 export const mockPois: Poi[] = [

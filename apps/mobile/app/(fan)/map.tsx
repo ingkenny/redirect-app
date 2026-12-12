@@ -7,14 +7,14 @@ import { GradientBackground } from '../../src/components/GradientBackground';
 import { Overline } from '../../src/components/Overline';
 import { Screen } from '../../src/components/Screen';
 import { StageTag } from '../../src/components/StageTag';
-import { MapLegend, VenueMap, poiKindMeta, type Poi, type RelPoint } from '../../src/components/map';
+import { MapLegend, VenueMap, poiKindMeta, type Poi, type Point } from '../../src/components/map';
 import { mockPublicPois, mockZones } from '../../src/features/fan/mocks/venue';
 import { colors, spacing, typography } from '../../src/theme';
 
 // TEMP demo for step 2 (VenueMap) with the festival look. Full fan map (filters, bottom sheet, live data) is step 7.
 export default function FanMapScreen() {
   const [selected, setSelected] = useState<Poi | undefined>();
-  const [lastTap, setLastTap] = useState<RelPoint | undefined>();
+  const [lastTap, setLastTap] = useState<Point | undefined>();
 
   const stages = useMemo(() => mockPublicPois.filter((p) => p.kind === 'stage'), []);
   const kinds = useMemo(() => mockPublicPois.map((p) => p.kind).filter((k) => k !== 'stage'), []);
