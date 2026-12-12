@@ -2,23 +2,28 @@
 import { mockAccounts } from '@redirect/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { tempColors } from './tempTheme';
+import { Overline } from '@/components/Overline';
+import { colors, hitSlop, radius, spacing, typography } from '@/theme';
 
 type Props = { onPick: (email: string) => void };
 
 export function DemoAccountPicker({ onPick }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Demo accounts (mock mode)</Text>
+      <Overline color={colors.textDim} style={styles.center}>
+        Demo accounts (mock mode)
+      </Overline>
       <View style={styles.row}>
         {mockAccounts.map((account) => (
           <Pressable
             key={account.email}
             accessibilityRole="button"
+            accessibilityLabel={`Fill in the ${account.role} demo account`}
+            hitSlop={hitSlop}
             onPress={() => onPick(account.email)}
             style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
           >
-            <Text style={styles.chipText}>{account.role}</Text>
+            <Text style={[typography.label, styles.chipText]}>{account.role}</Text>
           </Pressable>
         ))}
       </View>
@@ -27,16 +32,16 @@ export function DemoAccountPicker({ onPick }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8, marginTop: 16 },
-  title: { color: tempColors.textMuted, fontSize: 13, textAlign: 'center' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  container: { gap: spacing.sm, marginTop: spacing.lg },
+  center: { textAlign: 'center' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: tempColors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
   },
-  pressed: { opacity: 0.6 },
-  chipText: { color: tempColors.text, fontSize: 14 },
+  pressed: { backgroundColor: colors.surfaceRaised },
+  chipText: { color: colors.text },
 });
