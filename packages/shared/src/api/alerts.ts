@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Alert, Unsubscribe } from '../types/domain';
 import { mockAlertFeed } from '../mocks/alerts';
 import { newMockId } from '../mocks/ids';
@@ -5,8 +6,8 @@ import { currentMembership, delay, emit, listen, mockStore, nowIso, type MockSto
 import { alertInputSchema, type AlertInput } from '../schemas/alert';
 import { matchesAudience } from '../utils/audience';
 import { isNow } from '../utils/time';
-import { RedirectApiError } from './errors';
-import { parseInput, requireMockRole } from './helpers';
+import { RedirectApiError, toApiError } from './errors';
+import { parseInput, requireMockRole, requireUserId } from './helpers';
 
 export interface AlertsApi {
   /**
@@ -21,6 +22,58 @@ export interface AlertsApi {
 }
 
 const FEED_INTERVAL_MS = 60 * 1000;
+
+const ALERT_COLUMNS = 'id, event_id, author_id, title, body, priority, audience, created_at';
+
+// Who sees what is decided by RLS (alert_visible in 0002), for the list and for Realtime alike.
+export function realAlerts(client: SupabaseClient): AlertsApi {
+  return {
+    async listAlerts(eventId, options) {
+      let query = client.from('alerts').select(ALERT_COLUMNS).eq('event_id', eventId);
+      if (options?.publicOnly) query = query.eq('audience->>is_public', 'true');
+      const { data, error } = await query.order('created_at', { ascending: false });
+      if (error) throw toApiError(error, 'Could not load the alerts');
+      return (data ?? []) as Alert[];
+    },
+
+    async sendAlert(eventId, input) {
+      const userId = await requireUserId(client);
+      const data = parseInput(alertInputSchema, input);
+      const { data: alert, error } = await client
+        .from('alerts')
+        .insert({ event_id: eventId, author_id: userId, ...data })
+        .select(ALERT_COLUMNS)
+        .single();
+      if (error) {
+        const apiError = toApiError(error, 'Could not send the alert');
+        if (apiError.code === 'forbidden') {
+          throw new RedirectApiError('Leads can only send alerts to their own team.', 'forbidden', error);
+        }
+        throw apiError;
+      }
+      // Push notifications; until the function is deployed this fails quietly.
+      void client.functions.invoke('send-push', { body: { alert_id: alert.id } }).catch(() => {});
+      return alert as Alert;
+    },
+
+    subscribeToAlerts(eventId, callback, options) {
+      const channel = client
+        .channel(`alerts:${eventId}:${options?.publicOnly ? 'public' : 'mine'}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'alerts', filter: `event_id=eq.${eventId}` },
+          (payload) => {
+            const alert = payload.new as Alert;
+            if (!options?.publicOnly || alert.audience?.is_public === true) callback(alert);
+          },
+        )
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+  };
+}
 
 export function mockAlerts(store: MockStore = mockStore): AlertsApi {
   /** Zone of the signed-in person's current post, for zone-targeted alerts. */

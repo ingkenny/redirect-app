@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` needs the `join-event` Edge Function, not deployed yet) |
-| `map`, `crew`, `incidents` | ✅ | ✅ (`ai_suggestion` stays null until the `triage-incident` function is deployed) |
+| `map`, `crew`, `incidents`, `alerts` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
 | everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -194,3 +194,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | `map` live on Supabase (no signature changes). A write the user may not do (RLS) throws `forbidden`. |
 | 2026-12-12 | `crew` live on Supabase (no signature changes). `getMyCurrentShift` returns null for non-crew instead of throwing. `listTeamStatus.open_tasks` counts only tasks the caller can see (lead: own team's). |
 | 2026-12-12 | `incidents` live on Supabase (no signature changes). Photos go to `incident-photos/<event_id>/...`; `photo_url` is a signed URL valid for 1 hour (reload the list to refresh). Leads also see incidents reported by their team members. `listIncidents` returns `[]` for non-crew instead of throwing. |
+| 2026-12-12 | `alerts` live on Supabase with Realtime (no signature changes). The database decides who receives what (same rules as `matchesAudience`). There is no 60 s fake feed on the real backend. |
