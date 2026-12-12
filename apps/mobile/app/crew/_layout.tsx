@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
 
 import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
+import { registerPushToken } from '@/lib/notifications';
 import { useSession } from '@/lib/session';
 import { colors, typography } from '@/theme';
 
@@ -19,6 +21,12 @@ const HIDDEN_SCREENS: { name: string; title: string }[] = [
 export default function CrewLayout() {
   const { membership } = useSession();
   const isLead = membership?.role === 'lead';
+  const userId = membership?.user_id;
+
+  // Crew get alert pushes: save this device's push token once per signed-in crew member.
+  useEffect(() => {
+    if (userId) void registerPushToken();
+  }, [userId]);
 
   return (
     <CrewAlertsProvider>
