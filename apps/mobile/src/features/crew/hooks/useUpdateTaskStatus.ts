@@ -17,10 +17,6 @@ export function useUpdateTaskStatus() {
       queryClient.setQueryData<Task[]>(crewKeys.tasks(eventId ?? ''), (prev) =>
         prev?.map((task) => (task.id === updated.id ? updated : task)),
       );
-      // The AI briefing mentions open tasks; let it refresh next time it's requested.
-      if (updated.shift_id) {
-        void queryClient.invalidateQueries({ queryKey: crewKeys.briefing(updated.shift_id), refetchType: 'none' });
-      }
     },
   });
 }
