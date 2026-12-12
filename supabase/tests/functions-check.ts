@@ -102,7 +102,42 @@ async function push() {
   check('organizer', 'cleanup', del.data?.length === 5);
 }
 
+async function joinEvent() {
+  const org = await client('organizer@redirect.demo');
+  const [guest1, guest2] = [await client(null), await client(null)];
+  const api1 = createRedirectApi({ client: guest1 });
+  const api2 = createRedirectApi({ client: guest2 });
+  const errorCode = (p: Promise<unknown>) => p.then(() => 'ok', (e) => e?.code ?? String(e));
+  const code = `FNCHECK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const { data: vol } = await org.from('invite_codes').select('team_id').eq('code', 'ECHO-VOL').single();
+  const made = await org.from('invite_codes').insert({ code, event_id: EVENT, role: 'volunteer', team_id: vol!.team_id, max_uses: 1 });
+  check('organizer', 'test code created', !made.error, made.error);
+  const usedCount = async (c: string) => (await org.from('invite_codes').select('used_count').eq('code', c).single()).data?.used_count;
+
+  const { data: g1 } = await guest1.auth.getUser();
+  const m = await api1.auth.joinEvent(`  ${code.toLowerCase()} `);
+  check('guest', 'joins with the code (trim + any case)', m.event_id === EVENT && m.user_id === g1.user!.id && m.role === 'volunteer' && m.team_id === vol!.team_id, m);
+  check('guest', 'membership is readable', (await api1.auth.getMyMembership(EVENT))?.role === 'volunteer');
+  check('guest', 'code used once', (await usedCount(code)) === 1);
+  const again = await api1.auth.joinEvent(code);
+  check('guest', 'joining again returns the same membership', again.role === 'volunteer' && (await usedCount(code)) === 1);
+  check('guest 2', 'used-up code', (await errorCode(api2.auth.joinEvent(code))) === 'invalid_invite_code');
+  check('guest 2', 'unknown code', (await errorCode(api2.auth.joinEvent('NOPE-NOPE'))) === 'invalid_invite_code');
+  check('guest 2', 'still not a member', (await api2.auth.getMyMembership(EVENT)) === null);
+
+  const volBefore = await usedCount('ECHO-VOL');
+  const orgJoin = await createRedirectApi({ client: org }).auth.joinEvent('ECHO-VOL');
+  check('organizer', 'existing member keeps the role', orgJoin.role === 'organizer' && (await usedCount('ECHO-VOL')) === volBefore, orgJoin);
+  const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  check('nobody', 'signed out is rejected', (await invoke(anon, 'join-event', { code })).status === 401);
+
+  const delMember = await org.from('event_members').delete().eq('event_id', EVENT).eq('user_id', g1.user!.id).select('user_id');
+  const delCode = await org.from('invite_codes').delete().eq('code', code).select('code');
+  check('organizer', 'cleanup', delMember.data?.length === 1 && delCode.data?.length === 1);
+}
+
 async function main() {
+  await joinEvent();
   await triage();
   await push();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
