@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { ParticleField } from '../../src/components/ParticleField';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { walkMinutes, type Point } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
+import { Pressable } from 'react-native';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
 import { Overline } from '../../src/components/Overline';
@@ -48,10 +50,11 @@ export default function LeavingScreen() {
   );
   const picking = where?.kind === 'map';
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/fan/map'));
   return (
     <View style={styles.root}>
       <ParticleField scrollY={header.scrollY} />
-      <FanHeader title="Leaving" overline="Getting home" right={<Badge label="Live gates" tone="success" dot />} collapse={header} />
+      <FanHeader left={<Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={[typography.title, { color: colors.text }]}>←</Text></Pressable>} title="Leaving" overline="Getting home" right={<Badge label="Live gates" tone="success" dot />} collapse={header} />
       {!venue.data ? (
         <LoadState isLoading={venue.isLoading} error={venue.error} onRetry={venue.refetch} />
       ) : (

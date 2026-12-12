@@ -1,11 +1,13 @@
 import Animated from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import type { Alert, AlertPriority } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
 import { ParticleField } from '../../src/components/ParticleField';
 import { StaggerItem } from '../../src/components/StaggerItem';
+import { isMockMode } from '../../src/lib/api';
 import { useCollapsingHeader } from '../../src/features/fan/hooks/useCollapsingHeader';
 import { FanHeader } from '../../src/features/fan/components/FanHeader';
 import { LoadState } from '../../src/features/fan/components/LoadState';
@@ -21,6 +23,8 @@ export default function NewsScreen() {
   const { data, liveIds, isLoading, error, refetch } = usePublicAlerts();
   const now = useNow(15_000);
   const header = useCollapsingHeader();
+  const hour = new Date(now).getHours();
+  const showHome = isMockMode || hour >= 20 || hour < 6;
 
   return (
     <View style={styles.root}>
@@ -35,6 +39,7 @@ export default function NewsScreen() {
           data={data}
           keyExtractor={(a) => a.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={showHome ? <HomeCard /> : undefined}
           ListEmptyComponent={<EmptyState emoji="📣" title="All quiet" message="Festival news and changes show up here live." />}
           renderItem={({ item, index }) => (
             <StaggerItem index={index}>
@@ -43,6 +48,16 @@ export default function NewsScreen() {
           )}
         />
       )}
+    </View>
+  );
+}
+
+function HomeCard() {
+  return (
+    <View style={styles.home}>
+      <Card onPress={() => router.push('/fan/leaving')} accessibilityLabel="Fastest exit and live queues">
+        <Text style={[typography.heading, { color: colors.text }]}>🚪 Heading home? See the fastest exit and live queues</Text>
+      </Card>
     </View>
   );
 }
@@ -65,6 +80,7 @@ function AlertCard({ alert, isNew, now }: { alert: Alert; isNew: boolean; now: n
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   list: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md, flexGrow: 1 },
+  home: { marginBottom: spacing.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
   time: { marginLeft: 'auto', color: colors.textDim },
 });

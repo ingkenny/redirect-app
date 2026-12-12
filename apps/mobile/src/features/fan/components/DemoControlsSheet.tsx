@@ -51,7 +51,7 @@ export function DemoControlsSheet({ visible, onClose }: { visible: boolean; onCl
         <Text style={[typography.title, { color: colors.text }]}>Demo controls</Text>
         <Text style={[typography.label, { color: colors.textMuted }]}>Phase</Text>
         <View style={styles.row}>
-          {EVENT_PHASES.map((ph) => (
+          {EVENT_PHASES.filter((p) => p !== 'exit').map((ph) => (
             <Button key={ph} title={ph} variant="secondary" onPress={() => { setPhase(ph); setMsg(`Phase: ${ph}`); }} style={styles.flex} />
           ))}
         </View>
