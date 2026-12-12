@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type {
+  AccountResult,
   Activation,
   Artist,
   CleanupAssignment,
@@ -18,10 +19,13 @@ import type {
 } from '../types/domain';
 import type { CleanupKind, EventPhase } from '../types/enums';
 import { EVENT_PHASES } from '../types/enums';
+import { allMockAccounts } from '../mocks/crew';
 import { newMockId } from '../mocks/ids';
 import { delay, emit, mockStore, type MockStore } from '../mocks/store';
 import {
   activationInputSchema,
+  createAccountsInputSchema,
+  type AccountInput,
   artistInputSchema,
   contactInputSchema,
   infoPageInputSchema,
@@ -80,6 +84,12 @@ export interface AdminApi {
   cleanupAssignments: CrudApi<CleanupAssignment, CleanupAssignmentInput>;
   /** Everyone with a crew role in the event, with their profile (pickers, assignment dialogs). */
   listMembers(eventId: string): Promise<CrewMember[]>;
+  /**
+   * Creates sign-in accounts (email + password) and adds them to the event with a role and team,
+   * no invite code needed. Emails that already have an account just join (or change role).
+   * One result per input row, in order; a bad row fails alone, the rest go through.
+   */
+  createAccounts(eventId: string, accounts: AccountInput[]): Promise<AccountResult[]>;
   /** live -> exit -> cleanup -> ended; every app switches screens via subscribeToPhase. */
   setEventPhase(eventId: string, phase: EventPhase): Promise<Event>;
   getLiveOverview(eventId: string): Promise<LiveOverview>;
@@ -348,6 +358,19 @@ export function realAdmin(client: SupabaseClient): AdminApi {
       );
     },
 
+    async createAccounts(eventId, accounts) {
+      const body = parseInput(createAccountsInputSchema, { event_id: eventId, accounts });
+      await requireOrganizer(eventId);
+      const { data, error } = await client.functions.invoke<{ results: AccountResult[] }>('create-accounts', { body });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        if (!ctx?.status) throw new RedirectApiError('No connection. Check your internet and try again.', 'network', error);
+        const detail = (await ctx.json().catch(() => null)) as { error?: string } | null;
+        throw new RedirectApiError(detail?.error ?? 'Could not create the accounts.', ctx.status === 403 ? 'forbidden' : 'unknown', error);
+      }
+      return data?.results ?? [];
+    },
+
     async setEventPhase(eventId, phase) {
       if (!EVENT_PHASES.includes(phase)) throw new RedirectApiError('Unknown phase.', 'invalid_input');
       await requireOrganizer(eventId);
@@ -542,6 +565,42 @@ export function mockAdmin(store: MockStore = mockStore): AdminApi {
           const p = store.profiles.find((x) => x.id === membership.user_id);
           return p ? [{ membership, profile: { id: p.id, display_name: p.display_name, phone: p.phone } }] : [];
         });
+    },
+
+    async createAccounts(eventId, accounts) {
+      await delay();
+      const me = requireMockRole(store, ['organizer']);
+      const { accounts: rows } = parseInput(createAccountsInputSchema, { event_id: eventId, accounts });
+      return rows.map((row): AccountResult => {
+        const team_id = row.role === 'organizer' ? null : (row.team_id ?? null);
+        const base = { email: row.email, display_name: row.display_name, role: row.role, team_id, user_id: null, password: null };
+        if (team_id && !store.teams.some((t) => t.id === team_id && t.event_id === eventId)) {
+          return { ...base, status: 'failed', error: 'Unknown team.' };
+        }
+        let account = allMockAccounts.find((a) => a.email === row.email);
+        const isNew = !account;
+        if (!account) {
+          const profile = { id: newMockId(), display_name: row.display_name, phone: row.phone ?? null, push_token: null };
+          account = { email: row.email, role: row.role, team_id, profile };
+          // Mock sign-in looks here, so the new account can log in right away (any password works).
+          allMockAccounts.push(account);
+          store.profiles = [...store.profiles, profile];
+        }
+        const userId = account.profile.id;
+        if (userId === me.user_id) return { ...base, user_id: userId, status: 'failed', error: "You can't change your own role here." };
+        const existing = store.memberships.find((m) => m.event_id === eventId && m.user_id === userId);
+        store.memberships = [
+          ...store.memberships.filter((m) => m !== existing),
+          { event_id: eventId, user_id: userId, role: row.role, team_id },
+        ];
+        return {
+          ...base,
+          user_id: userId,
+          status: isNew ? 'created' : existing ? 'updated' : 'added',
+          password: isNew ? (row.password ?? 'demo') : null,
+          error: null,
+        };
+      });
     },
 
     async setEventPhase(eventId, phase) {

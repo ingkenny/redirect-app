@@ -75,6 +75,22 @@ export interface InviteCode {
   used_count: number;
 }
 
+/**
+ * What admin.createAccounts did with one row.
+ * created: new account, `password` is set (shown once). added: the email already had an account,
+ * it now joins this event. updated: already in this event, role and team changed. failed: see `error`.
+ */
+export interface AccountResult {
+  email: string;
+  display_name: string;
+  role: Role;
+  team_id: string | null;
+  status: 'created' | 'added' | 'updated' | 'failed';
+  user_id: string | null;
+  password: string | null;
+  error: string | null;
+}
+
 export interface Team {
   id: string;
   event_id: string;
