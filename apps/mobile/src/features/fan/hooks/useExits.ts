@@ -1,8 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ExitWithStatus, GateStatus } from '@redirect/shared';
-import { api, isMockMode } from '../../../lib/api';
-import { mockPublicPois } from '../mocks/venue';
+import { api } from '../../../lib/api';
 import { useFanEventId } from './useFanEventId';
 
 /** Exit gates with live status (open/closed, queue, wait). */
@@ -13,12 +12,7 @@ export function useExits() {
   const q = useQuery({
     queryKey: key,
     enabled: !!eventId,
-    queryFn: async () => {
-      const exits = await api.exits.listExits(eventId);
-      // TEMP: shared mock exits sit on the old map layout; move them to the local beach layout (Robert).
-      if (!isMockMode) return exits;
-      return exits.map((e) => ({ ...e, poi: mockPublicPois.find((p) => p.id === e.poi.id) ?? e.poi }));
-    },
+    queryFn: () => api.exits.listExits(eventId),
   });
 
   useEffect(() => {
