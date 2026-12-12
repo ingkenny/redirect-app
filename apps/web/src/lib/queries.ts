@@ -27,6 +27,11 @@ export function useZones() {
   return useQuery({ queryKey: keys.zones(event.id), queryFn: () => api.map.listZones(event.id) });
 }
 
+export function useZoneCrowd() {
+  const { event } = useEvent();
+  return useQuery({ queryKey: keys.zoneCrowd(event.id), queryFn: () => api.map.listZoneCrowd(event.id) });
+}
+
 export function useTeams() {
   const { event } = useEvent();
   return useQuery({ queryKey: keys.teams(event.id), queryFn: () => api.admin.teams.list(event.id) });

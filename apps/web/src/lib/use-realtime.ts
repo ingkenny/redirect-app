@@ -30,6 +30,8 @@ export function useRealtime(event: Event | undefined) {
       api.cleanup.subscribeToCleanup(eventId, refresh(keys.cleanup(eventId), keys.cleanupZones(eventId))),
       api.lineup.subscribeToPerformances(eventId, refresh(keys.performances(eventId))),
       api.activations.subscribeToActivations(eventId, refresh(keys.activations(eventId))),
+      api.map.subscribeToZoneCrowd(eventId, refresh(keys.zoneCrowd(eventId))),
+      api.transport.subscribeToDepartures(eventId, refresh(keys.departures(eventId))),
       api.events.subscribeToPhase(eventId, (phase) => {
         qc.setQueryData<Event>(keys.event(slug), (old) => (old ? { ...old, phase } : old));
       }),
