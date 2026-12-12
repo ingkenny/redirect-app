@@ -26,6 +26,9 @@ export const recapDraftSchema = z.object({
   slides: z.array(z.object({ moment_id: z.string(), caption: z.string().max(160) })),
 });
 
+/** Recap day, `YYYY-MM-DD` (same as `dayKey`). */
+export const recapDaySchema = z.iso.date();
+
 export const recapUpdateSchema = z.object({
   title: z.string().trim().min(1).max(80).optional(),
   slides: z.array(z.object({ moment_id: z.string(), ai_caption: z.string().max(160) })).optional(),
