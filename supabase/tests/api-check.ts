@@ -78,8 +78,85 @@ async function map() {
   check('organizer', 'deletes a poi', (await org.map.listPois(EVENT)).length === 33);
 }
 
+// The seed is generated from the mocks, so the mock api is the expected answer.
+async function mockAs(email: string): Promise<RedirectApi> {
+  const api = createRedirectApi({ mock: true });
+  await api.auth.signIn(email, 'x');
+  return api;
+}
+const ids = (items: { id: string }[]) => items.map((i) => i.id).sort().join(',');
+
+async function crew() {
+  const ENTRANCE = '00000000-0000-4000-8003-000000000001';
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  const now = await vol.crew.getMyCurrentShift(EVENT);
+  const mockNow = await (await mockAs('volunteer@redirect.demo')).crew.getMyCurrentShift(EVENT);
+  check('volunteer', 'current shift', !!now && now.shift.id === mockNow?.shift.id, now?.shift.title);
+  check('volunteer', 'team, post and lead', now?.team.id === ENTRANCE && now.post?.id === mockNow?.post?.id && now.lead?.display_name === mockNow?.lead?.display_name, now?.lead);
+  check('fan', 'no current shift', (await fan.crew.getMyCurrentShift(EVENT)) === null);
+
+  const tasks = await vol.crew.listMyTasks(EVENT);
+  const mockTasks = await (await mockAs('volunteer@redirect.demo')).crew.listMyTasks(EVENT);
+  check('volunteer', 'my tasks', tasks.length > 0 && ids(tasks) === ids(mockTasks), tasks.length);
+
+  const task = tasks[0]!;
+  const next = task.status === 'done' ? 'todo' : 'done';
+  check('volunteer', 'updates own task status', (await vol.crew.updateTaskStatus(task.id, next)).status === next);
+  await vol.crew.updateTaskStatus(task.id, task.status);
+  check('volunteer', 'cannot reassign own task', (await errorCode(vol.crew.reassignTask(task.id, null))) === 'forbidden');
+  const leadReassign = await lead.crew.reassignTask(task.id, null).catch((e) => e);
+  check('lead', 'reassigns a team task', leadReassign?.assignee_id === null, leadReassign?.message);
+  await lead.crew.reassignTask(task.id, task.assignee_id);
+  check('lead', 'reassign restored', (await vol.crew.listMyTasks(EVENT)).length === tasks.length);
+
+  if (now) {
+    const shiftId = now.shift.id;
+    const before = now.assignment;
+    check('volunteer', 'wrong QR code', (await errorCode(vol.crew.checkIn(shiftId, '00000000-0000-4000-8005-000000000001'))) === 'invalid_input');
+    const received: string[] = [];
+    const stop = org.crew.subscribeToCheckIns(EVENT, (a) => received.push(a.user_id));
+    await new Promise((r) => setTimeout(r, 6000)); // let the channel join
+    const inn = await vol.crew.checkIn(shiftId, now.shift.post_poi_id ?? undefined);
+    check('volunteer', 'checks in', !!inn.checked_in_at && inn.checked_out_at === null);
+    const out = await vol.crew.checkOut(shiftId);
+    check('volunteer', 'checks out', !!out.checked_out_at);
+    await new Promise((r) => setTimeout(r, 2500));
+    check('organizer', 'realtime check-ins', received.filter((u) => u === inn.user_id).length >= 2, received.length);
+    stop();
+    check('fan', 'cannot check in', (await errorCode(fan.crew.checkIn(shiftId))) === 'not_found');
+    // Put the assignment back as it was (the organizer may edit any assignment).
+    const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+    const restore = await client
+      .from('shift_assignments')
+      .update({ checked_in_at: before.checked_in_at, checked_out_at: before.checked_out_at })
+      .eq('shift_id', shiftId)
+      .eq('user_id', before.user_id)
+      .select();
+    check('organizer', 'check-in restored', restore.data?.length === 1, restore.error?.message);
+  }
+
+  const team = await lead.crew.listTeamStatus(ENTRANCE);
+  const mockTeam = await (await mockAs('lead@redirect.demo')).crew.listTeamStatus(ENTRANCE);
+  check('lead', 'team status', team.members.length === mockTeam.members.length && team.members.every((m) => m.profile.display_name), team.members.length);
+  check('lead', 'who is on shift now', team.members.filter((m) => m.current_shift).length === mockTeam.members.filter((m) => m.current_shift).length);
+  check('lead', 'cannot see another team', (await errorCode(lead.crew.listTeamStatus(MEDICAL))) === 'forbidden');
+  check('volunteer', 'cannot see team status', (await errorCode(vol.crew.listTeamStatus(ENTRANCE))) === 'forbidden');
+  check('organizer', 'any team status', (await org.crew.listTeamStatus(MEDICAL)).members.length > 0);
+
+  const recap = await vol.crew.getMyShiftRecap(EVENT);
+  const mockRecap = await (await mockAs('volunteer@redirect.demo')).crew.getMyShiftRecap(EVENT);
+  check('volunteer', 'shift recap', recap.tasks_closed === mockRecap.tasks_closed && recap.incidents_reported === mockRecap.incidents_reported && recap.zone_cleaned === mockRecap.zone_cleaned, recap);
+}
+
 async function main() {
   await map();
+  await crew();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);
 }

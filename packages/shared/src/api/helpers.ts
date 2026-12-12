@@ -1,4 +1,5 @@
 // Small helpers shared by the api namespaces. Not exported from the package.
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import type { AuthUser, Membership, UploadFile } from '../types/domain';
 import { currentMembership, type MockStore } from '../mocks/store';
@@ -63,10 +64,22 @@ export function mockFileUrl(file: UploadFile, fallbackLabel: string): string {
  * RLS hides rows instead of failing, so an update/delete the user may not do changes 0 rows.
  * Call on the rows returned by `.select()` after a write.
  */
-export function requireWritten<T>(rows: T[] | null, what: string): T {
+export function requireWritten<T>(
+  rows: T[] | null,
+  what: string,
+  code: 'forbidden' | 'not_found' = 'forbidden',
+): T {
   const row = rows?.[0];
-  if (!row) throw new RedirectApiError(`${what} not found, or you don't have access to it.`, 'forbidden');
+  if (!row) throw new RedirectApiError(`${what} not found, or you don't have access to it.`, code);
   return row;
+}
+
+/** The signed-in user's id from the stored session. */
+export async function requireUserId(client: SupabaseClient): Promise<string> {
+  const { data } = await client.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new RedirectApiError('Please sign in first.', 'not_authenticated');
+  return id;
 }
 
 /**
