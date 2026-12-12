@@ -16,7 +16,7 @@ import type { Role, TaskStatus } from '../types/enums';
 import { delay, emit, listen, mockStore, nowIso, type MockStore } from '../mocks/store';
 import { isNow } from '../utils/time';
 import { RedirectApiError, toApiError } from './errors';
-import { findOrThrow, requireMockMember, requireUserId, requireWritten } from './helpers';
+import { channelName, findOrThrow, requireMockMember, requireUserId, requireWritten } from './helpers';
 
 export interface CrewApi {
   /** The shift happening now, or else the next one today; null if none. */
@@ -260,7 +260,7 @@ export function realCrew(client: SupabaseClient): CrewApi {
 
     subscribeToCheckIns(eventId, callback) {
       const channel = client
-        .channel(`shift_assignments:${eventId}`)
+        .channel(channelName(`shift_assignments:${eventId}`))
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'shift_assignments', filter: `event_id=eq.${eventId}` },

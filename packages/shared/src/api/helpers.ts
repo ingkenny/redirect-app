@@ -129,6 +129,15 @@ export async function requireUserId(client: SupabaseClient): Promise<string> {
 }
 
 /**
+ * Unique realtime channel name. `client.channel(name)` returns the existing channel for a
+ * name already in use, so two screens subscribing to the same table would clash
+ * ("cannot add postgres_changes callbacks ... after subscribe()").
+ */
+export function channelName(base: string): string {
+  return `${base}:${Math.random().toString(36).slice(2)}`;
+}
+
+/**
  * Stand-in for a namespace whose Supabase implementation is not written yet.
  * Async functions reject with `not_implemented`; `subscribe*` functions return a no-op unsubscribe.
  */

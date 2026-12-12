@@ -5,7 +5,7 @@ import { delay, emit, listen, mockStore, type MockStore } from '../mocks/store';
 import { performanceStatusInputSchema, type PerformanceStatusInput } from '../schemas/admin';
 import { dayKey, isNow, withDelay } from '../utils/time';
 import { RedirectApiError, toApiError } from './errors';
-import { findOrThrow, parseInput, requireMockRole, requireMockUser, requireUserId, requireWritten } from './helpers';
+import { channelName, findOrThrow, parseInput, requireMockRole, requireMockUser, requireUserId, requireWritten } from './helpers';
 
 export interface LineupApi {
   listArtists(eventId: string): Promise<Artist[]>;
@@ -112,7 +112,7 @@ export function realLineup(client: SupabaseClient): LineupApi {
 
     subscribeToPerformances(eventId, callback) {
       const channel = client
-        .channel(`performances:${eventId}`)
+        .channel(channelName(`performances:${eventId}`))
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'performances', filter: `event_id=eq.${eventId}` },
