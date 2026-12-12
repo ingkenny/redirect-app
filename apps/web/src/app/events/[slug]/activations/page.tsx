@@ -9,7 +9,8 @@ import { useEvent } from '@/lib/event-context';
 import { errorMessage, QUEUE_META } from '@/lib/format';
 import { keys } from '@/lib/keys';
 import { useNow } from '@/lib/use-now';
-import { byId, useActivations, usePois, useZones } from '@/lib/queries';
+import { byId, useActivations, useMembers, usePois, useZones } from '@/lib/queries';
+import { useOfferStats } from '@/lib/seller';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { BigStat } from '@/components/ui/BigStat';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -26,6 +27,33 @@ export default function ActivationsPage() {
   const zones = useZones().data ?? [];
   const poiMap = byId(pois);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const sellers = (useMembers().data ?? []).filter((m) => m.membership.role === 'seller');
+  const stats = useOfferStats().data ?? [];
+  const usedTotal = stats.reduce((n, s) => n + s.redeemed, 0);
+
+  // The upsert replaces the whole row, so send every field with the new seller.
+  const setSeller = useMutation({
+    mutationFn: ({ a, sellerId }: { a: Activation; sellerId: string | null }) =>
+      api.admin.activations.upsert({
+        id: a.id,
+        event_id: a.event_id,
+        brand: a.brand,
+        title: a.title,
+        description: a.description,
+        poi_id: a.poi_id,
+        starts_at: a.starts_at,
+        ends_at: a.ends_at,
+        queue_level: a.queue_level,
+        image_url: a.image_url,
+        seller_id: sellerId,
+      }),
+    onSuccess: (a) => {
+      qc.invalidateQueries({ queryKey: keys.activations(event.id) });
+      const name = sellers.find((m) => m.profile.id === a.seller_id)?.profile.display_name;
+      toast.success(name ? `${name} now runs ${a.title} and can publish coupons.` : `${a.title} has no seller now.`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
 
   // Optimistic: the queue changes on screen at once, rolls back if the api refuses.
   const setQueue = useMutation({
@@ -65,11 +93,12 @@ export default function ActivationsPage() {
       <PageHeader
         eyebrow="Fans"
         title="Activations"
-        subtitle="Brand experiences on site. Set the queue and fans see how long they would wait."
+        subtitle="Brand experiences on site. Set the queue, pick who runs each stand; sellers publish coupons fans activate in the app."
         actions={
           <div className="flex gap-6 text-right">
             <BigStat value={open.length} label="open now" color="#39FF14" />
             <BigStat value={packed} label="packed" color="#FF5A6E" />
+            <BigStat value={usedTotal} label="coupons used" color="#FF2BD6" />
           </div>
         }
       />
@@ -124,6 +153,10 @@ export default function ActivationsPage() {
                       saving={setQueue.isPending && setQueue.variables?.id === a.id}
                       onSelect={() => setSelectedId(a.id === selectedId ? null : a.id)}
                       onQueue={(level) => setQueue.mutate({ id: a.id, level })}
+                      sellers={sellers}
+                      offers={stats.filter((s) => s.offer.activation_id === a.id)}
+                      savingSeller={setSeller.isPending && setSeller.variables?.a.id === a.id}
+                      onSeller={(sellerId) => setSeller.mutate({ a, sellerId })}
                     />
                   </div>
                 ))}

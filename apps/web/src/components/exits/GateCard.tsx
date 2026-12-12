@@ -6,6 +6,8 @@ import { QUEUE_META, timeAgo } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
+import type { RecentChange } from '@/lib/use-recent-changes';
+import { WaitDelta } from './WaitDelta';
 
 const MAX_WAIT = 180;
 const clampWait = (n: number) => Math.min(MAX_WAIT, Math.max(0, Math.round(n)));
@@ -16,6 +18,7 @@ export function GateCard({
   selected,
   recommended,
   saving,
+  change,
   onSelect,
   onChange,
 }: {
@@ -23,6 +26,8 @@ export function GateCard({
   selected: boolean;
   recommended: boolean;
   saving: boolean;
+  /** Set for a few seconds after the wait changed (autopilot or staff), to flash it. */
+  change?: RecentChange;
   onSelect: () => void;
   onChange: (patch: GateStatusInput) => void;
 }) {
@@ -49,11 +54,16 @@ export function GateCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-display text-3xl leading-none">
-            <span style={{ color: open ? lvl.color : '#A08FD6', textShadow: open ? `0 0 16px ${lvl.color}90` : undefined }}>
+            <span
+              key={gate.wait_min}
+              className={change ? 'wait-flash inline-block' : undefined}
+              style={{ color: open ? lvl.color : '#A08FD6', textShadow: open ? `0 0 16px ${lvl.color}90` : undefined }}
+            >
               {open ? `${gate.wait_min} min` : 'Closed'}
             </span>
             <span className="mx-2 text-magenta">•</span>
             <span className="text-ink">{poi.name}</span>
+            {open && <WaitDelta change={change} />}
           </p>
           <p className="mt-2 text-xs text-dim">Updated {timeAgo(gate.updated_at)}</p>
         </div>

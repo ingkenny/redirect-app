@@ -167,7 +167,7 @@ function renderHeat(field: CrowdField): string | null {
 /** SVG layer for VenueCanvas' `underlay`: the heatmap image, smoothed. */
 export function CrowdHeat({ field }: { field: CrowdField }) {
   const url = useMemo(() => renderHeat(field), [field]);
-  // Keep the previous image under the new one while it fades in (no hard jumps every 30 s).
+  // Keep the previous image under the new one while it fades in (no hard jumps on every update).
   const [layers, setLayers] = useState<{ url: string; n: number }[]>([]);
   useEffect(() => {
     if (!url) return;
@@ -183,7 +183,7 @@ export function CrowdHeat({ field }: { field: CrowdField }) {
       </defs>
       {layers.map((layer, i) => (
         <image key={layer.n} href={layer.url} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" filter="url(#heat-smooth)" opacity={i === 0 && layers.length > 1 ? 1 : undefined}>
-          {i === layers.length - 1 && layers.length > 1 && <animate attributeName="opacity" from="0" to="1" dur="2.5s" fill="freeze" />}
+          {i === layers.length - 1 && layers.length > 1 && <animate attributeName="opacity" from="0" to="1" dur="1.5s" fill="freeze" />}
         </image>
       ))}
     </g>

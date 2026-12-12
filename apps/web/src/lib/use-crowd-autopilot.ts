@@ -7,13 +7,15 @@ import { claimAutopilotLock, isAutopilotOn, markAutopilotRun } from './autopilot
 import { levelForWait, nextCrowdStep, stepWait, targetWait, targetZoneLevels } from './crowd-model';
 import { keys } from './keys';
 
-export const AUTOPILOT_INTERVAL_MS = 30_000;
+export const AUTOPILOT_INTERVAL_MS = 10_000;
 /** A zone or gate someone changed by hand is left alone this long. */
 const MANUAL_HOLD_MS = 5 * 60_000;
+/** Zones moved per update (each by one level). */
+const ZONES_PER_TICK = 2;
 
 /**
- * Every 30 s, while the dashboard is open and the switch is on: moves the crowd heatmap
- * one small step (one zone, one level) and nudges every open gate's waiting time (±3 min)
+ * Every 10 s, while the dashboard is open and the switch is on: moves the crowd heatmap
+ * a small step (two zones, one level each) and nudges every open gate's waiting time (±2 min)
  * towards an estimate from the schedule and the crowd. Writes through the api, so phones
  * get it over realtime like any other change. Mounted once, in the event shell.
  */
@@ -51,17 +53,22 @@ export function useCrowdAutopilot(event: Event | undefined) {
         const now = Date.now();
         const crowd = new Map<string, QueueLevel>(crowdList.map((c) => [c.zone_id, c.level]));
 
-        // 1. Heatmap: one zone, one level.
+        // 1. Heatmap: up to two zones, one level each.
         const skip = new Set(crowdList.filter((c) => heldByHand(c.zone_id, c.updated_at)).map((c) => c.zone_id));
-        const move = nextCrowdStep(zones, crowd, targetZoneLevels(zones, pois, performances, now), skip);
-        if (move) {
+        const target = targetZoneLevels(zones, pois, performances, now);
+        let moved = false;
+        for (let i = 0; i < ZONES_PER_TICK; i++) {
+          const move = nextCrowdStep(zones, crowd, target, skip);
+          if (!move) break;
           const saved = await api.map.updateZoneCrowd(move.zoneId, { level: move.level });
           ours.current.set(move.zoneId, new Date(saved.updated_at).getTime());
           crowd.set(move.zoneId, move.level);
-          qc.invalidateQueries({ queryKey: keys.zoneCrowd(eventId) });
+          skip.add(move.zoneId);
+          moved = true;
         }
+        if (moved) qc.invalidateQueries({ queryKey: keys.zoneCrowd(eventId) });
 
-        // 2. Exits: each open gate drifts towards its estimate, at most ±3 min.
+        // 2. Exits: each open gate drifts towards its estimate, at most ±2 min.
         const writes = (exits as ExitWithStatus[])
           .filter((x) => x.gate.is_open && !heldByHand(x.poi.id, x.gate.updated_at))
           .map((x) => {

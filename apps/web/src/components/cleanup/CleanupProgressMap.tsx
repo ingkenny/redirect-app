@@ -11,7 +11,9 @@ export function CleanupProgressMap({
   zones,
   selectedId,
   onSelect,
+  noun = 'cleanup',
 }: {
+  noun?: string;
   progress: CleanupProgress;
   zones: Zone[];
   selectedId: string | null;
@@ -45,7 +47,7 @@ export function CleanupProgressMap({
           </li>
         ))}
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 rounded-full border border-dashed border-dim" /> Not in the cleanup
+          <span aria-hidden className="inline-block size-2.5 rounded-full border border-dashed border-dim" /> Not in the {noun}
         </li>
       </ul>
     </div>

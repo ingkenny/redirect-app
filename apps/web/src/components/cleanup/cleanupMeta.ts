@@ -1,4 +1,4 @@
-import type { ChecklistItem, CleanupStatus, CrewMember, Zone } from '@redirect/shared';
+import type { ChecklistItem, CleanupKind, CleanupStatus, CrewMember, Zone } from '@redirect/shared';
 
 export const CLEANUP_LABEL: Record<CleanupStatus, string> = {
   todo: 'To do',
@@ -7,19 +7,46 @@ export const CLEANUP_LABEL: Record<CleanupStatus, string> = {
   verified: 'Verified',
 };
 
-/** Roles that can be sent to clean a zone (organizers run the dashboard). */
+/** Roles that can be sent to work a zone (organizers run the dashboard). */
 export function cleanupCrew(members: CrewMember[]): CrewMember[] {
   return members.filter((m) => m.membership.role !== 'organizer');
 }
 
-export const DEFAULT_CHECKLIST = ['Pick up litter', 'Empty and bag the bins', 'Collect cups and bottles', 'Hand lost items to Info'];
+/** Words and starting checklist for each kind of zone work. Setup and cleanup share every screen and rule. */
+export const WORK_COPY: Record<
+  CleanupKind,
+  { noun: string; eyebrow: string; title: string; subtitle: string; zonesTitle: string; empty: string; emptyHint: string; done: string; checklist: string[] }
+> = {
+  setup: {
+    noun: 'setup',
+    eyebrow: 'Setup phase',
+    title: 'Setup',
+    subtitle: 'Send volunteers to build each zone before gates open. A zone turns green when its checklist is ticked and the “after” photo is in.',
+    zonesTitle: 'Zones to set up',
+    empty: 'No zones in the setup yet',
+    emptyHint: 'Add the zones that need building, then assign volunteers to each one.',
+    done: 'ready',
+    checklist: ['Put up fences and barriers', 'Place bins and signs', 'Set up water and info points', 'Test lights and power'],
+  },
+  cleanup: {
+    noun: 'cleanup',
+    eyebrow: 'Cleanup phase',
+    title: 'Cleanup',
+    subtitle: 'Send volunteers to each zone. A zone turns green when its checklist is ticked and the “after” photo is in.',
+    zonesTitle: 'Zones to clean',
+    empty: 'No zones in the cleanup yet',
+    emptyHint: 'Add the zones that need cleaning, then assign volunteers to each one.',
+    done: 'clean',
+    checklist: ['Pick up litter', 'Empty and bag the bins', 'Collect cups and bottles', 'Hand lost items to Info'],
+  },
+};
 
 export function newChecklistId(): string {
   return `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function defaultChecklist(): ChecklistItem[] {
-  return DEFAULT_CHECKLIST.map((label) => ({ id: newChecklistId(), label }));
+export function defaultChecklist(kind: CleanupKind = 'cleanup'): ChecklistItem[] {
+  return WORK_COPY[kind].checklist.map((label) => ({ id: newChecklistId(), label }));
 }
 
 /**

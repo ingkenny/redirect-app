@@ -10,6 +10,7 @@ import { useEvent } from '@/lib/event-context';
 import { errorMessage, QUEUE_META, timeAgo } from '@/lib/format';
 import { keys } from '@/lib/keys';
 import { useAssignments, useIncidents, usePois, useShifts, useZoneCrowd, useZones } from '@/lib/queries';
+import { useRecentChanges } from '@/lib/use-recent-changes';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Segmented } from '@/components/ui/Segmented';
 import { Toggle } from '@/components/ui/Field';
@@ -42,6 +43,8 @@ export function LiveMap() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  // Zones whose crowd level just changed (by the autopilot or a person): outlined for a few seconds.
+  const changed = useRecentChanges(crowdQ.data, (c) => c.zone_id, (c) => QUEUE_LEVELS.indexOf(c.level));
   const coverage = coverageByPost(shifts, assignments);
   const crowd = new Map((crowdQ.data ?? []).map((c) => [c.zone_id, c]));
   const pois = (poisQ.data ?? []).filter((p) => showAll || p.kind === 'post' || p.kind === 'stage');
@@ -80,6 +83,14 @@ export function LiveMap() {
             underlay={<CrowdHeat field={field} />}
             zoneStyle={(z) => {
               const c = crowd.get(z.id);
+              const ch = changed.get(z.id);
+              if (c && ch)
+                return {
+                  fill: QUEUE_META[c.level].color,
+                  stroke: '#FFFFFF',
+                  opacity: 0.14,
+                  label: `${ch.dir === 'up' ? '▲' : '▼'} ${CROWD_LABEL[c.level]}`,
+                };
               // The heatmap shows where people are; the zone itself is only a thin outline.
               return c
                 ? { fill: QUEUE_META[c.level].color, opacity: 0.02, label: null }

@@ -43,7 +43,7 @@ function LoginForm() {
       <div aria-hidden className="bg-sunset -mx-8 mb-6 h-2" />
       <div>
         <h2 className="tri font-display text-4xl">Sign in</h2>
-        <p className="mt-1 text-sm text-dim">Organizer dashboard. Crew and fans use the mobile app.</p>
+        <p className="mt-1 text-sm text-dim">For organizers, team leads, staff and sellers. Volunteers and fans use the mobile app.</p>
       </div>
       <Field label="Email">
         <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -56,7 +56,7 @@ function LoginForm() {
         Open dashboard <ArrowRight className="size-4" />
       </Button>
       <p className="text-xs text-dim">
-        Demo account: <code className="text-muted">{DEMO_ORGANIZER}</code>
+        Demo accounts: <code className="text-muted">{DEMO_ORGANIZER}</code>, <code className="text-muted">lead@redirect.demo</code>, <code className="text-muted">staff@redirect.demo</code>, <code className="text-muted">seller@redirect.demo</code>
         {USE_MOCKS ? ' (mock mode: any password works).' : ' with the shared demo password.'}
       </p>
     </form>

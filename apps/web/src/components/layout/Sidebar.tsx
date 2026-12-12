@@ -6,20 +6,24 @@ import {
   BellRing,
   Bus,
   CalendarClock,
+  ClipboardCheck,
   DoorOpen,
   Film,
+  Hammer,
   Info,
   ListChecks,
   Map,
   Music,
+  ScanLine,
   Siren,
   Sparkles,
   Ticket,
+  TicketPercent,
   Trash2,
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import type { EventPhase } from '@redirect/shared';
+import type { EventPhase, Role } from '@redirect/shared';
 
 type Item = { href: string; label: string; icon: LucideIcon; phase?: EventPhase };
 
@@ -27,6 +31,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Operate',
     items: [
+      { href: '/setup', label: 'Setup', icon: Hammer, phase: 'setup' },
       { href: '', label: 'Live ops', icon: Activity, phase: 'live' },
       { href: '/incidents', label: 'Incidents', icon: Siren },
       { href: '/alerts', label: 'Alerts', icon: BellRing },
@@ -35,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     ],
   },
   {
-    title: 'Set up',
+    title: 'Plan',
     items: [
       { href: '/map', label: 'Map', icon: Map },
       { href: '/teams', label: 'Teams', icon: Users },
@@ -62,19 +67,67 @@ const GROUPS: { title: string; items: Item[] }[] = [
   },
 ];
 
-export function Sidebar({ slug, phase, openIncidents }: { slug: string; phase: EventPhase; openIncidents?: number }) {
+/** Leads and staff: their own shift, tasks and incidents; leads also see their team. */
+function crewGroups(role: Role): { title: string; items: Item[] }[] {
+  return [
+    {
+      title: 'My work',
+      items: [
+        { href: '', label: 'My shift', icon: ClipboardCheck },
+        { href: '/tasks', label: 'Tasks', icon: ListChecks },
+        ...(role === 'lead' ? [{ href: '/team', label: 'My team', icon: Users }] : []),
+        { href: '/incidents', label: 'Incidents', icon: Siren },
+      ],
+    },
+    {
+      title: 'Festival',
+      items: [
+        { href: '/alerts', label: 'Alerts', icon: BellRing },
+        { href: '/exits', label: 'Exits', icon: DoorOpen },
+        { href: '/map', label: 'Map & info', icon: Map },
+      ],
+    },
+  ];
+}
+
+const ROLE_LABEL: Partial<Record<Role, string>> = { organizer: 'Organizer HQ', lead: 'Team lead', staff: 'Crew HQ', seller: 'Seller HQ' };
+
+/** Sellers: the coupons of their stands and the till (redeem codes). */
+const SELLER_GROUPS: { title: string; items: Item[] }[] = [
+  {
+    title: 'My stand',
+    items: [
+      { href: '', label: 'Offers', icon: TicketPercent },
+      { href: '/redeem', label: 'Redeem', icon: ScanLine },
+    ],
+  },
+];
+
+export function Sidebar({
+  slug,
+  phase,
+  role,
+  openIncidents,
+}: {
+  slug: string;
+  phase: EventPhase;
+  role: Role;
+  openIncidents?: number;
+}) {
   const pathname = usePathname();
-  const base = `/events/${slug}`;
+  const organizer = role === 'organizer';
+  const base = organizer ? `/events/${slug}` : role === 'seller' ? `/events/${slug}/seller` : `/events/${slug}/crew`;
+  const groups = organizer ? GROUPS : role === 'seller' ? SELLER_GROUPS : crewGroups(role);
 
   return (
     <nav aria-label="Dashboard" className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r-[1.5px] border-line/50 bg-night/55 backdrop-blur">
       <Link href={base} className="block px-6 pt-6 pb-4">
         <span className="font-display neon-text block text-4xl">Redirect</span>
-        <span className="mt-1.5 block text-[11px] font-bold tracking-[0.25em] text-magenta uppercase">Organizer HQ</span>
+        <span className="mt-1.5 block text-[11px] font-bold tracking-[0.25em] text-magenta uppercase">{ROLE_LABEL[role] ?? 'Crew'}</span>
       </Link>
       <div aria-hidden className="bg-sunset mx-6 mb-5 h-1 rounded-full" />
       <div className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
-        {GROUPS.map((g) => (
+        {groups.map((g) => (
           <div key={g.title}>
             <p className="tri font-display px-3 pb-2 text-base text-ink/90">{g.title}</p>
             <ul className="space-y-1">

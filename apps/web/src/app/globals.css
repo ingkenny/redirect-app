@@ -114,3 +114,23 @@ body {
 .pulse-ring {
   animation: pulse-ring 1.6s ease-out infinite;
 }
+
+/* A number that just changed: a quick pop and glow. */
+@keyframes wait-flash {
+  0% { transform: scale(1.35); filter: brightness(1.8); }
+  100% { transform: scale(1); filter: none; }
+}
+.wait-flash {
+  animation: wait-flash 0.9s ease-out;
+  transform-origin: left center;
+}
+/* "+2 min" badge: slides in, then fades out with the 4 s highlight. */
+@keyframes wait-delta {
+  0% { opacity: 0; transform: translateY(6px); }
+  12% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.wait-delta {
+  animation: wait-delta 4s ease-out forwards;
+}

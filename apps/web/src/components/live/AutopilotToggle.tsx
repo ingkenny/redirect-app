@@ -9,7 +9,7 @@ import { Toggle } from '@/components/ui/Field';
 export function AutopilotToggle() {
   const { event } = useEvent();
   const { on, lastRun } = useAutopilot(event.id);
-  const now = useNow(5_000);
+  const now = useNow(2_000);
   const ago = lastRun ? Math.max(0, Math.round((now - lastRun) / 1000)) : null;
 
   return (
@@ -22,7 +22,7 @@ export function AutopilotToggle() {
           <span className="text-xs leading-tight">
             <span className="block font-semibold text-ink">Auto crowd & queues</span>
             <span className="block text-dim">
-              {on ? (ago === null ? 'Estimates every 30 s · hand changes kept 5 min' : `Updated ${ago}s ago · every 30 s`) : 'Off: only hand changes'}
+              {on ? (ago === null ? 'Estimates every 10 s · hand changes kept 5 min' : `Updated ${ago}s ago · every 10 s`) : 'Off: only hand changes'}
             </span>
           </span>
         }
