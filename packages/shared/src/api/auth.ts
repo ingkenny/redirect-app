@@ -73,9 +73,13 @@ export function realAuth(client: SupabaseClient): AuthApi {
       const { data, error } = await client.functions.invoke<Membership>('join-event', {
         body: { code: code.trim().toUpperCase() },
       });
-      if (error || !data) {
-        throw new RedirectApiError('This invite code is not valid.', 'invalid_invite_code', error);
+      // 400 = bad code; anything else (offline, server error) must not look like a typo.
+      const status = (error as { context?: { status?: number } } | null)?.context?.status;
+      if (error && status !== 400) {
+        if (status === undefined) throw new RedirectApiError('No connection. Check your internet and try again.', 'network', error);
+        throw new RedirectApiError('Could not join the event. Please try again.', 'unknown', error);
       }
+      if (error || !data) throw new RedirectApiError('This invite code is not valid.', 'invalid_invite_code', error);
       return data;
     },
 
@@ -140,6 +144,9 @@ export function mockAuth(store: MockStore = mockStore): AuthApi {
       await delay();
       const user = requireUser();
       const invite = store.inviteCodes.find((c) => c.code === code.trim().toUpperCase());
+      // Same as join-event: an existing member keeps their role and the code is not used up.
+      const existing = invite && store.memberships.find((m) => m.event_id === invite.event_id && m.user_id === user.id);
+      if (existing) return existing;
       if (!invite || (invite.max_uses !== null && invite.used_count >= invite.max_uses)) {
         throw new RedirectApiError('This invite code is not valid.', 'invalid_invite_code');
       }
