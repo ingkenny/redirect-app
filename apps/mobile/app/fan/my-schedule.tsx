@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
@@ -32,6 +32,11 @@ export default function MyScheduleScreen() {
       .map((day) => ({ day, sets: favs.filter((p) => festivalDay(p.starts_at) === day.key) }))
       .filter((d) => d.sets.length > 0);
   }, [data, ids]);
+
+  // First visit: trigger the iOS "Allow notifications" prompt.
+  useEffect(() => {
+    void ensurePermission();
+  }, []);
 
   // Demo (mock mode): long-press the title -> test notification in 3 s + permission toast.
   const [toast, setToast] = useState<string | null>(null);

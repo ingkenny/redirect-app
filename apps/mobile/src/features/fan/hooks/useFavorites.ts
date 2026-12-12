@@ -95,11 +95,13 @@ export function useFavorites(): UseFavoritesResult {
       }
       // Local reminder (best effort: a denied permission changes nothing else).
       const perf = queryClient.getQueryData<Performance[]>(['fan', 'lineup', eventId])?.find((p) => p.id === id);
-      if (!perf) return;
+      if (!perf) {
+        void ensurePermission();
+        return;
+      }
       const artist = queryClient.getQueryData<Artist[]>(['fan', 'artists', eventId])?.find((a) => a.id === perf.artist_id);
       const stage = queryClient.getQueryData<VenueData>(['fan', 'venue', eventId])?.pois.find((p) => p.id === perf.stage_poi_id);
-      void ensurePermission().then(async (ok) => {
-        if (!ok) return;
+      void ensurePermission().then(async () => {
         await scheduleSetReminder(perf, artist?.name ?? 'Your set', stage?.name ?? 'Stage');
         showReminderHint();
       });

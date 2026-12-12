@@ -31,6 +31,30 @@ export function showReminderHint() {
   }, 3000);
 }
 
+// In-app banner fallback (used when permission is denied or scheduling fails) - shown by InAppBanner.
+export type BannerContent = { title: string; body: string; url?: string; critical?: boolean };
+let banner: (BannerContent & { key: number }) | null = null;
+let bannerTimer: ReturnType<typeof setTimeout> | undefined;
+const bannerListeners = new Set<() => void>();
+export const subscribeBanner = (l: () => void) => (bannerListeners.add(l), () => void bannerListeners.delete(l));
+export const getBanner = () => banner;
+export function dismissBanner() {
+  clearTimeout(bannerTimer);
+  banner = null;
+  bannerListeners.forEach((l) => l());
+}
+export function showBanner(content: BannerContent) {
+  banner = { ...content, key: Date.now() };
+  bannerListeners.forEach((l) => l());
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(dismissBanner, 4000);
+}
+const fallbackTimers = new Map<string, ReturnType<typeof setTimeout>>();
+function bannerLater(key: string, ms: number, content: BannerContent) {
+  clearTimeout(fallbackTimers.get(key));
+  fallbackTimers.set(key, setTimeout(() => showBanner(content), Math.max(0, ms)));
+}
+
 const KEY = 'fan:reminders';
 const LEAD_MS = 15 * 60 * 1000;
 const CHANNEL = 'fan-alerts';
@@ -61,13 +85,13 @@ export async function getPermissionStatus(): Promise<PermissionStatus> {
 export async function ensurePermission(): Promise<boolean> {
   try {
     const current = await Notifications.getPermissionsAsync();
-    console.log('[notif] permission', current.status, 'canAskAgain', current.canAskAgain);
+    console.log('[notif] permission (current)', JSON.stringify(current));
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
     const req = await Notifications.requestPermissionsAsync({
       ios: { allowAlert: true, allowBadge: true, allowSound: true },
     });
-    console.log('[notif] permission requested ->', req.status);
+    console.log('[notif] permission (requested)', JSON.stringify(req));
     return req.granted;
   } catch (e) {
     console.log('[notif] permission error', e);
@@ -76,7 +100,20 @@ export async function ensurePermission(): Promise<boolean> {
 }
 
 /** Fires a local notification in `seconds` s. Returns the notification id (or null). */
-async function fireIn(seconds: number, content: Notifications.NotificationContentInput): Promise<string | null> {
+async function fireIn(
+  seconds: number,
+  content: Notifications.NotificationContentInput,
+  fallbackKey = 'now',
+): Promise<string | null> {
+  const fallback: BannerContent = {
+    title: content.title ?? '',
+    body: content.body ?? '',
+    url: (content.data as { url?: string } | undefined)?.url,
+  };
+  if ((await getPermissionStatus()) !== 'granted') {
+    bannerLater(fallbackKey, seconds * 1000, fallback);
+    return null;
+  }
   try {
     await ensureChannel();
     const id = await Notifications.scheduleNotificationAsync({
@@ -92,6 +129,7 @@ async function fireIn(seconds: number, content: Notifications.NotificationConten
     return id;
   } catch (e) {
     console.log('[notif] schedule failed', e);
+    bannerLater(fallbackKey, seconds * 1000, fallback);
     return null;
   }
 }
@@ -112,6 +150,8 @@ async function readMap(): Promise<Record<string, string>> {
 }
 
 export async function cancelSetReminder(perfId: string): Promise<void> {
+  clearTimeout(fallbackTimers.get(perfId));
+  fallbackTimers.delete(perfId);
   const map = await readMap();
   const id = map[perfId];
   if (!id) return;
@@ -138,12 +178,14 @@ export async function scheduleSetReminder(perf: Performance, artistName: string,
 
   let id: string | null;
   if (startMs <= now) {
-    id = await fireIn(5, { title: `${artistName} is on now`, body: `${stageName} · since ${hhmm}`, data });
+    id = await fireIn(5, { title: `${artistName} is on now`, body: `${stageName} · since ${hhmm}`, data }, perf.id);
   } else if (triggerMs <= now) {
     const min = Math.max(1, Math.round((startMs - now) / 60000));
-    id = await fireIn(5, { title: `${artistName} in ${min} min`, body: `${stageName} · ${hhmm}`, data });
+    id = await fireIn(5, { title: `${artistName} in ${min} min`, body: `${stageName} · ${hhmm}`, data }, perf.id);
   } else {
+    const banner15: BannerContent = { title: `${artistName} in 15 min`, body: `${stageName} · ${hhmm}`, url: data.url };
     try {
+      if ((await getPermissionStatus()) !== 'granted') throw new Error('permission not granted');
       await ensureChannel();
       id = await Notifications.scheduleNotificationAsync({
         content: { title: `${artistName} in 15 min`, body: `${stageName} · ${hhmm}`, data, sound: true },
@@ -152,6 +194,7 @@ export async function scheduleSetReminder(perf: Performance, artistName: string,
       console.log('[notif] scheduled for', new Date(triggerMs).toISOString(), '->', id);
     } catch (e) {
       console.log('[notif] schedule failed', e);
+      bannerLater(perf.id, triggerMs - now, banner15); // only shows if the app is open then
       id = null;
     }
   }
@@ -163,7 +206,7 @@ export async function scheduleSetReminder(perf: Performance, artistName: string,
 
 export async function notifyAlert(alert: Alert): Promise<void> {
   try {
-    if (!(await ensurePermission())) return;
+    if (!(await ensurePermission())) throw new Error('permission not granted');
     await ensureChannel();
     const critical = alert.priority === 'critical';
     await Notifications.scheduleNotificationAsync({
@@ -179,5 +222,6 @@ export async function notifyAlert(alert: Alert): Promise<void> {
     console.log('[notif] alert shown', alert.id);
   } catch (e) {
     console.log('[notif] alert failed', e);
+    showBanner({ title: alert.title, body: alert.body, url: '/fan/news', critical: alert.priority === 'critical' });
   }
 }
