@@ -1,7 +1,5 @@
-import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Overline } from '@/components/Overline';
 import { ContactRow } from '@/features/crew/components/ContactRow';
@@ -33,8 +31,6 @@ export default function InfoScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={pages.isRefetching} onRefresh={refresh} tintColor={colors.primary} />}
     >
-      <Button title="💬 Ask the crew assistant" variant="secondary" fullWidth onPress={() => router.push('/crew/assistant')} />
-
       <Overline color={colors.textMuted}>Useful contacts</Overline>
       {contactList.length ? (
         <View>
