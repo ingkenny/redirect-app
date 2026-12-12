@@ -297,7 +297,7 @@ async function lineup() {
   const artists = await fan.lineup.listArtists(EVENT);
   check('fan', 'artists like the mock', ids(artists) === ids(await mock.lineup.listArtists(EVENT)), artists.length);
   const links = (list: typeof artists) => list.map((a) => `${a.id}:${a.spotify_url}:${a.youtube_url}`).sort().join();
-  check('fan', 'spotify / youtube links like the mock', links(artists) === links(await mock.lineup.listArtists(EVENT)) && artists.filter((a) => a.spotify_url).length === 19);
+  check('fan', 'spotify / youtube links like the mock', links(artists) === links(await mock.lineup.listArtists(EVENT)) && artists.every((a) => !a.spotify_url && !a.youtube_url));
   const perfs = await fan.lineup.listPerformances(EVENT);
   const mockPerfs = await mock.lineup.listPerformances(EVENT);
   check('fan', 'performances like the mock', ids(perfs) === ids(mockPerfs), perfs.length);
