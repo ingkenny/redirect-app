@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, Radio } from 'lucide-react';
-import type { Event } from '@redirect/shared';
+import type { Event, Role } from '@redirect/shared';
 import { USE_MOCKS } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { PhaseSwitcher } from './PhaseSwitcher';
+import { PhaseBadge, PhaseSwitcher } from './PhaseSwitcher';
 
 function useClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -17,7 +17,7 @@ function useClock() {
   return now;
 }
 
-export function Topbar({ event }: { event: Event }) {
+export function Topbar({ event, role }: { event: Event; role: Role }) {
   const now = useClock();
   const router = useRouter();
   const { user, signOut } = useSession();
@@ -38,7 +38,7 @@ export function Topbar({ event }: { event: Event }) {
       </div>
 
       <div className="ml-auto flex items-center gap-5">
-        <PhaseSwitcher event={event} />
+        {role === 'organizer' ? <PhaseSwitcher event={event} /> : <PhaseBadge phase={event.phase} />}
         <div className="hidden items-center gap-2 text-magenta lg:flex">
           <Radio className="size-4" aria-hidden />
           <span className="font-display neon-text text-3xl tabular-nums">{now ? now.toLocaleTimeString('en-GB') : '--:--:--'}</span>

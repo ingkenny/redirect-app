@@ -5,6 +5,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   lead: 'Team leads',
   staff: 'Staff',
   volunteer: 'Volunteers',
+  seller: 'Sellers',
 };
 
 /** "Public", "Whole crew" or "Team leads · Entrance · Main Field". */
@@ -44,4 +45,5 @@ export const ROLE_NAME: Record<Role, string> = {
   lead: 'Team lead',
   staff: 'Staff',
   volunteer: 'Volunteer',
+  seller: 'Seller',
 };
