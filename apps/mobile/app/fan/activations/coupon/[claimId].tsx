@@ -1,39 +1,22 @@
-import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Button } from '../../../../src/components/Button';
 import { LoadState } from '../../../../src/features/fan/components/LoadState';
-import { useFanEventId } from '../../../../src/features/fan/hooks/useFanEventId';
-import { useActivations } from '../../../../src/features/fan/hooks/useActivations';
-import { useMyClaims, useOffers, type OfferClaim } from '../../../../src/features/fan/hooks/useOffers';
-import { mockOffers } from '../../../../src/features/fan/mocks/offers';
+import { useMyClaims } from '../../../../src/features/fan/hooks/useOffers';
 import { colors, radius, spacing, typography } from '../../../../src/theme';
 
 export default function CouponUseScreen() {
   const { claimId } = useLocalSearchParams<{ claimId: string }>();
-  const eventId = useFanEventId();
-  const qc = useQueryClient();
   const claims = useMyClaims();
-  const offers = useOffers();
-  const acts = useActivations(Date.now());
   const claim = claims.data?.find((c) => c.id === claimId);
-  const offer = offers.data?.find((o) => o.id === claim?.offer_id);
-  const brand = acts.data?.find((a) => a.id === offer?.activation_id)?.brand ?? '';
+  const offer = claim?.offer;
+  const brand = claim?.activation.brand ?? '';
   const redeemed = !!claim?.redeemed_at;
 
-  // TEMP mock: the "seller" validates the code 20 s after this screen opens.
-  useEffect(() => {
-    if (!claimId || !eventId || redeemed) return;
-    return mockOffers.scheduleRedeem(eventId, claimId, (next: OfferClaim) =>
-      qc.setQueryData<OfferClaim[]>(['fan', 'claims', eventId], (prev) => prev?.map((c) => (c.id === next.id ? next : c))),
-    );
-  }, [claimId, eventId, redeemed, qc]);
-
-  if (!claim || !offer) return <LoadState isLoading={claims.isLoading || offers.isLoading} error={claims.error ?? offers.error} />;
+  if (!claim || !offer) return <LoadState isLoading={claims.isLoading} error={claims.error} />;
 
   const bg = redeemed ? colors.success : colors.primary;
   return (

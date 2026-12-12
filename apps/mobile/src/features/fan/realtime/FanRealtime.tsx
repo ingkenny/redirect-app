@@ -53,6 +53,10 @@ export function FanRealtime() {
           prev.map((e) => (e.poi.id === gate.poi_id ? { ...e, gate: { ...e.gate, ...gate } } : e)),
         );
       }),
+      api.offers.subscribeToOffers(eventId, () => {
+        void qc.invalidateQueries({ queryKey: ['fan', 'offers'] });
+        void qc.invalidateQueries({ queryKey: ['fan', 'claims'] });
+      }),
       api.alerts.subscribeToAlerts(eventId, addAlert, { publicOnly: true }),
     ];
 
