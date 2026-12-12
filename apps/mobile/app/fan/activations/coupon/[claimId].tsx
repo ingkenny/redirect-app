@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Button } from '../../../../src/components/Button';
 import { LoadState } from '../../../../src/features/fan/components/LoadState';
 import { useFanEventId } from '../../../../src/features/fan/hooks/useFanEventId';
@@ -42,18 +43,23 @@ export default function CouponUseScreen() {
         <Text style={[typography.heading, styles.dark, styles.center]}>{offer.title}</Text>
         <Text style={[typography.display, styles.dark, styles.value]} adjustsFontSizeToFit numberOfLines={1}>{offer.value_label}</Text>
 
-        {redeemed ? (
-          <Animated.View entering={ZoomIn.springify()} style={styles.used}>
-            <Text style={styles.usedText}>Used ✓</Text>
-          </Animated.View>
-        ) : (
-          <Animated.View entering={FadeIn} style={styles.codeBox}>
-            <Text style={styles.code} adjustsFontSizeToFit numberOfLines={1} accessibilityLabel={`Code ${claim.code.split('').join(' ')}`}>
-              {claim.code}
-            </Text>
-            {/* TODO: QR of the code once react-native-qrcode-svg is added to apps/mobile (owner: Rares). */}
-          </Animated.View>
-        )}
+        <View style={styles.codeBox}>
+          <Text style={[styles.code, redeemed && styles.dimmed]} adjustsFontSizeToFit numberOfLines={1} accessibilityLabel={`Code ${claim.code.split('').join(' ')}`}>
+            {claim.code}
+          </Text>
+          <View style={styles.qr}>
+            <View style={redeemed ? styles.dimmed : undefined}>
+              <QRCode value={claim.code} size={220} backgroundColor="#fff" color="#0B0620" quietZone={12} />
+            </View>
+            {redeemed ? (
+              <Animated.View entering={ZoomIn.springify()} style={styles.usedOverlay}>
+                <View style={styles.used}>
+                  <Text style={styles.usedText}>Used ✓</Text>
+                </View>
+              </Animated.View>
+            ) : null}
+          </View>
+        </View>
 
         <Text style={[typography.body, styles.dark, styles.center]}>
           {redeemed ? 'Enjoy! This coupon has been redeemed.' : 'Show this screen at the stand'}
@@ -70,7 +76,10 @@ const styles = StyleSheet.create({
   dark: { color: '#0B0620' },
   center: { textAlign: 'center' },
   value: { fontSize: 72, lineHeight: 80, alignSelf: 'stretch', textAlign: 'center' },
-  codeBox: { backgroundColor: '#fff', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignSelf: 'stretch', alignItems: 'center' },
+  dimmed: { opacity: 0.15 },
+  qr: { alignItems: 'center', justifyContent: 'center' },
+  usedOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  codeBox: { gap: spacing.md, backgroundColor: '#fff', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignSelf: 'stretch', alignItems: 'center' },
   code: { fontSize: 56, fontWeight: '900', letterSpacing: 10, color: '#0B0620', fontVariant: ['tabular-nums'] },
   used: { backgroundColor: '#0B0620', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.xxl },
   usedText: { fontSize: 44, fontWeight: '900', color: colors.success },
