@@ -1,6 +1,6 @@
 // Geometry of the original beach venue scene (Costinesti, sea on the right), in relative coords 0..1.
 // Pure data + path builders with no imports, so the same numbers drive VenueGround.tsx (in-app)
-// and assets/fan/venue-map.svg (exported to PNG for the real backend). Keep in sync with mocks/venue.ts.
+// and assets/fan/venue-map.svg (exported to PNG for the real backend). Keep in sync with shared mocks/map.ts.
 
 export const SCENE = {
   width: 1600,
