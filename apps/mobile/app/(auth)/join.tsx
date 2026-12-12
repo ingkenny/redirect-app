@@ -1,13 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text } from 'react-native';
 
-import { TempButton } from '@/features/crew/components/TempButton';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
 import { TempTextField } from '@/features/crew/components/TempTextField';
-import { tempColors } from '@/features/crew/components/tempTheme';
 import { isMockMode } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
+import { colors, spacing, typography } from '@/theme';
 
 const DEMO_CODES = 'ECHO-LEAD, ECHO-STAFF, ECHO-VOL';
 
@@ -34,12 +35,9 @@ export default function JoinScreen() {
   const canSubmit = code.trim().length > 0 && !join.isPending;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.intro}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen scroll edges={['bottom']} style={styles.content}>
+        <Text style={[typography.body, styles.intro]}>
           Enter the invite code from your team lead. It sets your role and team for this festival.
         </Text>
 
@@ -54,20 +52,31 @@ export default function JoinScreen() {
           onSubmitEditing={() => canSubmit && join.mutate()}
         />
 
-        {join.isError ? <Text style={styles.error}>{getErrorMessage(join.error)}</Text> : null}
+        {join.isError ? (
+          <Text style={[typography.label, styles.error]}>{getErrorMessage(join.error)}</Text>
+        ) : null}
 
-        <TempButton title="Join crew" onPress={() => join.mutate()} loading={join.isPending} disabled={!canSubmit} />
+        <Button
+          title="Join crew"
+          size="lg"
+          fullWidth
+          onPress={() => join.mutate()}
+          loading={join.isPending}
+          disabled={!canSubmit}
+        />
 
-        {isMockMode ? <Text style={styles.hint}>Demo codes: {DEMO_CODES}</Text> : null}
-      </ScrollView>
+        {isMockMode ? (
+          <Text style={[typography.caption, styles.hint]}>Demo codes: {DEMO_CODES}</Text>
+        ) : null}
+      </Screen>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 24, gap: 16 },
-  intro: { color: tempColors.textMuted, fontSize: 16, lineHeight: 22 },
-  error: { color: tempColors.danger, fontSize: 15 },
-  hint: { color: tempColors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8 },
+  content: { gap: spacing.lg, paddingTop: spacing.lg },
+  intro: { color: colors.textMuted },
+  error: { color: colors.critical },
+  hint: { color: colors.textDim, textAlign: 'center' },
 });

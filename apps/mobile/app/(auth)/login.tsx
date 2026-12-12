@@ -1,16 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
 import { DemoAccountPicker } from '@/features/crew/components/DemoAccountPicker';
-import { TempButton } from '@/features/crew/components/TempButton';
 import { TempTextField } from '@/features/crew/components/TempTextField';
-import { tempColors } from '@/features/crew/components/tempTheme';
 import { isMockMode } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { routes } from '@/lib/routes';
 import { useSession } from '@/lib/session';
+import { colors, spacing, typography } from '@/theme';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
@@ -25,11 +26,8 @@ export default function LoginScreen() {
   const canSubmit = email.trim().length > 0 && password.length > 0 && !login.isPending;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen scroll edges={['bottom']} style={styles.content}>
         <TempTextField
           label="Email"
           value={email}
@@ -53,10 +51,14 @@ export default function LoginScreen() {
           onSubmitEditing={() => canSubmit && login.mutate()}
         />
 
-        {login.isError ? <Text style={styles.error}>{getErrorMessage(login.error)}</Text> : null}
+        {login.isError ? (
+          <Text style={[typography.label, styles.error]}>{getErrorMessage(login.error)}</Text>
+        ) : null}
 
-        <TempButton
+        <Button
           title="Sign in"
+          size="lg"
+          fullWidth
           onPress={() => login.mutate()}
           loading={login.isPending}
           disabled={!canSubmit}
@@ -64,8 +66,8 @@ export default function LoginScreen() {
 
         <View style={styles.divider} />
 
-        <Text style={styles.hint}>Got an invite code from your team lead?</Text>
-        <TempButton title="Join with a code" variant="secondary" onPress={() => router.push(routes.join)} />
+        <Text style={[typography.body, styles.hint]}>Got an invite code from your team lead?</Text>
+        <Button title="Join with a code" variant="secondary" fullWidth onPress={() => router.push(routes.join)} />
 
         {isMockMode ? (
           <DemoAccountPicker
@@ -75,15 +77,15 @@ export default function LoginScreen() {
             }}
           />
         ) : null}
-      </ScrollView>
+      </Screen>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 24, gap: 16 },
-  error: { color: tempColors.danger, fontSize: 15 },
-  divider: { height: 1, backgroundColor: tempColors.border, marginVertical: 8 },
-  hint: { color: tempColors.textMuted, fontSize: 15, textAlign: 'center' },
+  content: { gap: spacing.lg, paddingTop: spacing.lg },
+  error: { color: colors.critical },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.sm },
+  hint: { color: colors.textMuted, textAlign: 'center' },
 });
