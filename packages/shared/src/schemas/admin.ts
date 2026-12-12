@@ -88,3 +88,22 @@ export const contactInputSchema = z.object({
   audience: z.enum(INFO_AUDIENCES),
 });
 export type ContactInput = z.input<typeof contactInputSchema>;
+
+/** One sign-in account the organizer creates for the crew (admin.createAccounts). */
+export const accountInputSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  display_name: z.string().trim().min(1).max(80),
+  role: z.enum(ROLES),
+  /** Organizers belong to no team; it is ignored for them. */
+  team_id: z.string().nullable().optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
+  /** Leave empty to generate one. Ignored for people who already have an account. */
+  password: z.string().min(8).max(72).optional(),
+});
+export type AccountInput = z.input<typeof accountInputSchema>;
+
+export const ACCOUNTS_PER_BATCH = 200;
+export const createAccountsInputSchema = z.object({
+  event_id: z.string(),
+  accounts: z.array(accountInputSchema).min(1).max(ACCOUNTS_PER_BATCH),
+});

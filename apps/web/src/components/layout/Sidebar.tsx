@@ -20,6 +20,7 @@ import {
   Ticket,
   TicketPercent,
   Trash2,
+  UserPlus,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: '/map', label: 'Map', icon: Map },
       { href: '/teams', label: 'Teams', icon: Users },
+      { href: '/accounts', label: 'Accounts', icon: UserPlus },
       { href: '/invites', label: 'Invites', icon: Ticket },
       { href: '/shifts', label: 'Shifts', icon: CalendarClock },
       { href: '/tasks', label: 'Tasks', icon: ListChecks },
