@@ -83,7 +83,7 @@ export function InfoPageDialog({
         <Field label="Title" error={errors.title ? 'Give the page a title' : null}>
           <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Radio channels" maxLength={80} />
         </Field>
-        <Field label="Text" hint="Markdown works: **bold**, - lists, # headings. The assistant also answers from this text." error={errors.body_md}>
+        <Field label="Text" hint="Markdown works: **bold**, - lists, # headings." error={errors.body_md}>
           <Textarea rows={14} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} className="font-mono text-[13px] leading-relaxed" />
         </Field>
         <p className="text-right text-xs text-dim tabular-nums">{body.length} / 10000</p>
