@@ -60,6 +60,16 @@ export function mockFileUrl(file: UploadFile, fallbackLabel: string): string {
 }
 
 /**
+ * RLS hides rows instead of failing, so an update/delete the user may not do changes 0 rows.
+ * Call on the rows returned by `.select()` after a write.
+ */
+export function requireWritten<T>(rows: T[] | null, what: string): T {
+  const row = rows?.[0];
+  if (!row) throw new RedirectApiError(`${what} not found, or you don't have access to it.`, 'forbidden');
+  return row;
+}
+
+/**
  * Stand-in for a namespace whose Supabase implementation is not written yet.
  * Async functions reject with `not_implemented`; `subscribe*` functions return a no-op unsubscribe.
  */

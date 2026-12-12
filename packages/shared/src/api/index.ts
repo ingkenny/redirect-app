@@ -13,7 +13,7 @@ import { notImplemented } from './helpers';
 import { mockIncidents, type IncidentsApi } from './incidents';
 import { mockInfo, type InfoApi } from './info';
 import { mockLineup, type LineupApi } from './lineup';
-import { mockMap, type MapApi } from './map';
+import { mockMap, realMap, type MapApi } from './map';
 import { mockRecap, type RecapApi } from './recap';
 
 export type CreateRedirectApiOptions = { client: SupabaseClient } | { mock: true };
@@ -61,7 +61,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
   return {
     auth: realAuth(client),
     events: realEvents(client),
-    map: notImplemented<MapApi>('map'),
+    map: realMap(client),
     crew: notImplemented<CrewApi>('crew'),
     incidents: notImplemented<IncidentsApi>('incidents'),
     alerts: notImplemented<AlertsApi>('alerts'),
