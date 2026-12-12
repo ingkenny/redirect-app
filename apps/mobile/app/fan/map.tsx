@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { formatTime, withDelay, type Point, type PoiKind, type QueueLevel, type Zone } from '@redirect/shared';
 import { Badge } from '../../src/components/Badge';
+import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { Overline } from '../../src/components/Overline';
 import { QueueMeter } from '../../src/components/QueueMeter';
@@ -103,6 +104,10 @@ export default function FanMapScreen() {
           ))}
         </View>
       ) : null}
+
+      <View style={styles.exitRow}>
+        <Button title="🚪 Fastest exit" variant="secondary" onPress={() => router.push('/fan/leaving')} />
+      </View>
 
       {!venue.data ? (
         <LoadState isLoading={venue.isLoading} error={venue.error} onRetry={venue.refetch} />
@@ -218,6 +223,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   swatch: { width: 14, height: 14, borderRadius: 4 },
   zoneMeter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
+  exitRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, alignItems: 'flex-start' },
   noGrow: { flexGrow: 0 },
   chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   sheet: { padding: spacing.lg, paddingBottom: spacing.lg + 64 },
