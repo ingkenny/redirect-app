@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` needs the `join-event` Edge Function, not deployed yet) |
-| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport`, `activations`, `info`, `admin` | ✅ | ✅ (`ai_suggestion` stays null until `triage-incident` is deployed; no push notifications until `send-push` is deployed) |
+| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport`, `activations`, `info`, `admin` | ✅ | ✅ (`ai_suggestion` arrives a few seconds after the report, through Realtime; alerts are pushed to phones that saved a push token) |
 | everything else | ✅ | ❌ throws `not_implemented`; `subscribe*` are no-ops |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -217,3 +217,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | Added `crew.listTeamTasks(teamId)` (for Rareș): every task of the team, any assignee or none, sorted by `due_at` (no due time last). Lead of that team and organizers; others get `forbidden`. Mock + Supabase. |
 | 2026-12-12 | `info` live on Supabase (no signature changes). Same order as the mock (pages by `sort`, contacts as listed). `'crew'` throws `forbidden` for non-crew, like the mock. |
 | 2026-12-12 | `admin` live on Supabase (no signature changes). Like the mock: only organizers (leads too for `listMembers`), `upsert` replaces the whole row (optional fields left out become null), `remove` of a missing key does nothing, assigning someone twice returns the existing assignment, invite codes keep `used_count` on update. Broken references or duplicates throw `invalid_input`; updating an id that does not exist throws `not_found`. |
+| 2026-12-12 | Edge Functions `triage-incident` and `send-push` deployed (no signature changes). AI is Google Gemini (`gemini-4-hydrogen`, free tier) instead of Claude. Triage fills `incidents.ai_suggestion` ~5 s after `reportIncident` (team_id is always a real team or null). Push: each alert is sent once, to the same people who see it in the app (public alerts: everyone with a token). Tap opens `data.url`: `/critical-alert?id=<alert id>` (critical crew alerts), `/crew/alerts`, or `/fan/news` (public). Android channel `default`. |
