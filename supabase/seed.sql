@@ -99,6 +99,15 @@ insert into public.pois (id, event_id, name, kind, description, x, y, zone_id, i
   ('00000000-0000-4000-8005-000000000026', '00000000-0000-4000-8001-000000000001', 'Post: Lifeguard Tower', 'post', null, 0.86, 0.62, null, false),
   ('00000000-0000-4000-8005-000000000027', '00000000-0000-4000-8001-000000000001', 'Post: Info Crew', 'post', null, 0.24, 0.33, null, false);
 
+insert into public.zone_crowd (zone_id, level, updated_at) values
+  ('00000000-0000-4000-8004-000000000001', 'high', now() - interval '240 seconds'),
+  ('00000000-0000-4000-8004-000000000002', 'medium', now() - interval '540 seconds'),
+  ('00000000-0000-4000-8004-000000000003', 'medium', now() - interval '360 seconds'),
+  ('00000000-0000-4000-8004-000000000006', 'low', now() - interval '900 seconds'),
+  ('00000000-0000-4000-8004-000000000004', 'high', now() - interval '120 seconds'),
+  ('00000000-0000-4000-8004-000000000005', 'medium', now() - interval '660 seconds'),
+  ('00000000-0000-4000-8004-000000000007', 'low', now() - interval '1200 seconds');
+
 insert into public.gate_status (poi_id, is_open, queue_level, wait_min, updated_by, updated_at) values
   ('00000000-0000-4000-8005-000000000017', true, 'medium', 12, '00000000-0000-4000-8002-000000000003', now() - interval '240 seconds'),
   ('00000000-0000-4000-8005-000000000018', true, 'low', 4, '00000000-0000-4000-8002-000000000003', now() - interval '540 seconds'),

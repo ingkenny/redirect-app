@@ -25,7 +25,7 @@ import { DEMO_PASSWORD, EVENT_ID } from '../../packages/shared/src/mocks/ids';
 import { buildMockIncidents } from '../../packages/shared/src/mocks/incidents';
 import { mockContacts, mockInfoPages } from '../../packages/shared/src/mocks/info';
 import { buildMockPerformances, mockArtists } from '../../packages/shared/src/mocks/lineup';
-import { mockPois, mockZones } from '../../packages/shared/src/mocks/map';
+import { buildMockZoneCrowd, mockPois, mockZones } from '../../packages/shared/src/mocks/map';
 import { buildMockMoments, buildMockRecaps } from '../../packages/shared/src/mocks/recap';
 import type { Performance } from '../../packages/shared/src/types/domain';
 import { isNow, withDelay } from '../../packages/shared/src/utils/time';
@@ -114,6 +114,7 @@ const sql = [
   insert('public.invite_codes', mockInviteCodes as unknown as Row[], ['code', 'event_id', 'role', 'team_id', 'max_uses', 'used_count']),
   insert('public.zones', mockZones as unknown as Row[], ['id', 'event_id', 'name', 'kind', 'polygon', 'color', 'area_weight']),
   insert('public.pois', mockPois as unknown as Row[], ['id', 'event_id', 'name', 'kind', 'description', 'x', 'y', 'zone_id', 'is_public']),
+  insert('public.zone_crowd', buildMockZoneCrowd(BASE) as unknown as Row[], ['zone_id', 'level', 'updated_at']),
   insert('public.gate_status', buildMockGateStatuses(BASE) as unknown as Row[], ['poi_id', 'is_open', 'queue_level', 'wait_min', 'updated_by', 'updated_at']),
   insert('public.shifts', buildMockShifts(BASE) as unknown as Row[], ['id', 'event_id', 'team_id', 'post_poi_id', 'title', 'starts_at', 'ends_at']),
   insert('public.shift_assignments', buildMockAssignments(BASE) as unknown as Row[], ['shift_id', 'user_id', 'checked_in_at', 'checked_out_at']),

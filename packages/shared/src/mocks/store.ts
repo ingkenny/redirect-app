@@ -29,6 +29,7 @@ import type {
   Task,
   Team,
   Zone,
+  ZoneCrowd,
 } from '../types/domain';
 import type { EventPhase } from '../types/enums';
 import { buildMockActivations } from './activations';
@@ -48,7 +49,7 @@ import { buildMockGateStatuses } from './exits';
 import { buildMockIncidents } from './incidents';
 import { mockContacts, mockInfoPages } from './info';
 import { mockArtists, buildMockPerformances } from './lineup';
-import { mockPois, mockZones } from './map';
+import { buildMockZoneCrowd, mockPois, mockZones } from './map';
 import { buildMockMoments, buildMockRecaps } from './recap';
 
 // structuredClone is not available on every React Native engine.
@@ -65,6 +66,7 @@ export interface MockChannels {
   exits: GateStatus;
   cleanup: CleanupChange;
   checkIns: ShiftAssignment;
+  zoneCrowd: ZoneCrowd;
 }
 
 type Listeners = { [K in keyof MockChannels]: Set<(value: MockChannels[K]) => void> };
@@ -78,6 +80,7 @@ export interface MockStore {
   inviteCodes: InviteCode[];
   zones: Zone[];
   pois: Poi[];
+  zoneCrowd: ZoneCrowd[];
   gateStatuses: GateStatus[];
   shifts: Shift[];
   assignments: ShiftAssignment[];
@@ -111,6 +114,7 @@ function createMockStore(): MockStore {
     inviteCodes: clone(mockInviteCodes),
     zones: clone(mockZones),
     pois: clone(mockPois),
+    zoneCrowd: buildMockZoneCrowd(now),
     gateStatuses: buildMockGateStatuses(now),
     shifts: buildMockShifts(now),
     assignments: buildMockAssignments(now),
@@ -139,6 +143,7 @@ function createMockStore(): MockStore {
       exits: new Set(),
       cleanup: new Set(),
       checkIns: new Set(),
+      zoneCrowd: new Set(),
     },
   };
 }

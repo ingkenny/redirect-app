@@ -94,6 +94,13 @@ export interface Zone {
   area_weight: number;
 }
 
+/** How crowded a zone is right now. One per zone. */
+export interface ZoneCrowd {
+  zone_id: string;
+  level: QueueLevel;
+  updated_at: string;
+}
+
 export interface Poi {
   id: string;
   event_id: string;

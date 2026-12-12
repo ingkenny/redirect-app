@@ -76,6 +76,27 @@ async function map() {
   check('organizer', 'deleting a zone keeps its pois', after?.zone_id === null);
   await org.map.deletePoi(poi.id);
   check('organizer', 'deletes a poi', (await org.map.listPois(EVENT)).length === 33);
+
+  // Zone crowd
+  const crowd = await fan.map.listZoneCrowd(EVENT);
+  const mockCrowd = await (await mockAs('organizer@redirect.demo')).map.listZoneCrowd(EVENT);
+  const levels = (list: typeof crowd) => list.map((c) => `${c.zone_id}:${c.level}`).sort().join(',');
+  check('fan', 'zone crowd like the mock', crowd.length === 7 && levels(crowd) === levels(mockCrowd), crowd.length);
+  const target = crowd[0]!;
+  const received: string[] = [];
+  const stop = fan.map.subscribeToZoneCrowd(EVENT, (c) => received.push(`${c.zone_id}:${c.level}`));
+  await new Promise((r) => setTimeout(r, 6000));
+  const other = target.level === 'high' ? 'low' : 'high';
+  const updated = await lead.map.updateZoneCrowd(target.zone_id, { level: other });
+  check('lead', 'sets zone crowd', updated.level === other && updated.updated_at > target.updated_at);
+  check('volunteer', 'cannot set zone crowd', (await errorCode(vol.map.updateZoneCrowd(target.zone_id, { level: 'low' }))) === 'forbidden');
+  check('fan', 'cannot set zone crowd', (await errorCode(fan.map.updateZoneCrowd(target.zone_id, { level: 'low' }))) === 'forbidden');
+  check('organizer', 'invalid level', (await errorCode(org.map.updateZoneCrowd(target.zone_id, { level: 'huge' as never }))) === 'invalid_input');
+  check('organizer', 'unknown zone', (await errorCode(org.map.updateZoneCrowd('00000000-0000-4000-8004-000000000999', { level: 'low' }))) !== 'none');
+  await org.map.updateZoneCrowd(target.zone_id, { level: target.level });
+  await new Promise((r) => setTimeout(r, 2500));
+  stop();
+  check('fan', 'live zone crowd', received.includes(`${target.zone_id}:${other}`) && received.includes(`${target.zone_id}:${target.level}`), received);
 }
 
 // The seed is generated from the mocks, so the mock api is the expected answer.

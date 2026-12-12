@@ -45,6 +45,7 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 - Invite codes: `ECHO-LEAD`, `ECHO-STAFF`, `ECHO-VOL`.
 - `setMockPhase('live' | 'exit' | 'cleanup' | 'ended')` switches the phase (same as `admin.setEventPhase`).
 - Live behaviour: a fake alert every 60 s while someone is subscribed; exit queues drift every ~45 s;
+  one zone's crowd level moves up or down every ~30 s;
   the AI triage fills a reported incident ~2.5 s later; the AI functions take ~1 s.
 - Mutations persist in memory until the app reloads. Each app has its own memory: the dashboard and a phone
   do not see each other's changes in mock mode.
@@ -79,6 +80,9 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | `listZones(eventId)` | `Zone[]` |
 | `upsertPoi(PoiInput)` / `deletePoi(id)` | `Poi` / `void` (organizer) |
 | `upsertZone(ZoneInput)` / `deleteZone(id)` | `Zone` / `void` (organizer) |
+| `listZoneCrowd(eventId)` | `ZoneCrowd[]` (`{ zone_id, level: QueueLevel, updated_at }`, one per zone, anyone) |
+| `updateZoneCrowd(zoneId, { level })` | `ZoneCrowd` (organizer / lead) |
+| `subscribeToZoneCrowd(eventId, cb: (ZoneCrowd) => void)` | `Unsubscribe` |
 
 ### `api.crew`
 | Function | Returns |
@@ -196,3 +200,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | `incidents` live on Supabase (no signature changes). Photos go to `incident-photos/<event_id>/...`; `photo_url` is a signed URL valid for 1 hour (reload the list to refresh). Leads also see incidents reported by their team members. `listIncidents` returns `[]` for non-crew instead of throwing. |
 | 2026-12-12 | `alerts` live on Supabase with Realtime (no signature changes). The database decides who receives what (same rules as `matchesAudience`). There is no 60 s fake feed on the real backend. |
 | 2026-12-12 | `lineup` live on Supabase (no signature changes). `status` follows the clock like in mock mode: 'done' set by hand always wins, 'live' set by hand lasts until the (delayed) end, otherwise the clock decides. Favorites work for anonymous fans too. |
+| 2026-12-12 | Added zone crowd (for Maria): type `ZoneCrowd`, schema `zoneCrowdInputSchema`, `map.listZoneCrowd`, `map.updateZoneCrowd` (organizer / lead, so the dashboard can set it), `map.subscribeToZoneCrowd`. Mock + Supabase (table `zone_crowd`, migration 0009). |
