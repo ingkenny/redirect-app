@@ -154,9 +154,59 @@ async function crew() {
   check('volunteer', 'shift recap', recap.tasks_closed === mockRecap.tasks_closed && recap.incidents_reported === mockRecap.incidents_reported && recap.zone_cleaned === mockRecap.zone_cleaned, recap);
 }
 
+async function incidents() {
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  const all = await org.incidents.listIncidents(EVENT);
+  check('organizer', 'all incidents, newest first', all.length === 3 && all[0]!.created_at >= all[2]!.created_at, all.length);
+  check('organizer', 'status filter', (await org.incidents.listIncidents(EVENT, { status: ['open'] })).every((i) => i.status === 'open'));
+  check('fan', 'no incidents', (await fan.incidents.listIncidents(EVENT)).length === 0);
+  const leadBefore = (await lead.incidents.listIncidents(EVENT)).length;
+
+  const received: string[] = [];
+  const stop = org.incidents.subscribeToIncidents(EVENT, (i) => received.push(i.status));
+  await new Promise((r) => setTimeout(r, 6000));
+
+  // A tiny valid PNG (1x1 px).
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const photo = new Blob([png], { type: 'image/png' });
+  check('fan', 'cannot report', (await errorCode(fan.incidents.reportIncident(EVENT, { category: 'other', description: 'API check' }))) !== 'none');
+  check('volunteer', 'invalid input', (await errorCode(vol.incidents.reportIncident(EVENT, { category: 'other', description: 'x' }))) === 'invalid_input');
+  const report = await vol.incidents.reportIncident(EVENT, { category: 'cleanliness', description: 'API check', x: 0.4, y: 0.6 }, photo);
+  check('volunteer', 'reports with a photo', report.status === 'open' && report.x === 0.4 && !!report.photo_path?.startsWith(`${EVENT}/`));
+  const photoRes = report.photo_url ? await fetch(report.photo_url) : null;
+  check('volunteer', 'photo signed URL works', photoRes?.status === 200, photoRes?.status);
+  check('volunteer', 'sees own report', (await vol.incidents.listIncidents(EVENT)).some((i) => i.id === report.id));
+  check('lead', 'sees the team report', (await lead.incidents.listIncidents(EVENT)).length === leadBefore + 1);
+  check('organizer', 'seed placeholder URLs unchanged', (await org.incidents.listIncidents(EVENT)).every((i) => !i.photo_path || !!i.photo_url));
+
+  check('volunteer', 'cannot update', (await errorCode(vol.incidents.updateIncident(report.id, { status: 'ack' }))) === 'forbidden');
+  const acked = await lead.incidents.updateIncident(report.id, { status: 'ack', severity: 'low' });
+  check('lead', 'acknowledges', acked.status === 'ack' && acked.severity === 'low' && acked.description === 'API check');
+  const handed = await lead.incidents.updateIncident(report.id, { assigned_team_id: MEDICAL }).catch((e) => e);
+  check('lead', 'hands it to another team', handed?.assigned_team_id === MEDICAL, handed?.message);
+  check('organizer', 'invalid update', (await errorCode(org.incidents.updateIncident(report.id, { status: 'nope' as never }))) === 'invalid_input');
+  check('organizer', 'unknown incident', (await errorCode(org.incidents.updateIncident('00000000-0000-4000-8009-000000000999', { status: 'ack' }))) === 'not_found');
+  await new Promise((r) => setTimeout(r, 2500));
+  check('organizer', 'realtime: new + updated', received.includes('open') && received.includes('ack'), received);
+  stop();
+
+  // Clean up: the organizer may delete incidents (0006) and photos (0008).
+  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const delRow = await client.from('incidents').delete().eq('description', 'API check').select('id');
+  const delPhoto = await client.storage.from('incident-photos').remove([report.photo_path!]);
+  check('organizer', 'cleanup', delRow.data?.length === 1 && delPhoto.data?.length === 1, delRow.error?.message ?? delPhoto.error?.message);
+}
+
 async function main() {
   await map();
   await crew();
+  await incidents();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);
 }
