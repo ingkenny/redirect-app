@@ -3,8 +3,8 @@ import { rankExits, type Point, type RankedExit } from '@redirect/shared';
 import { useExits } from './useExits';
 
 /** Exits ranked best first (wait + walk via scoreExit) from `from`; closed gates last. Updates live. */
-export function useRecommendedExit(from: Point | undefined) {
-  const exits = useExits();
+export function useRecommendedExit(from: Point | undefined, poll = false) {
+  const exits = useExits(poll);
   const ranked = useMemo<RankedExit[] | undefined>(
     () => (exits.data && from ? rankExits(exits.data, from) : undefined),
     [exits.data, from],
