@@ -16,7 +16,7 @@ import type {
   Task,
   Team,
 } from '../types/domain';
-import type { EventPhase } from '../types/enums';
+import type { CleanupKind, EventPhase } from '../types/enums';
 import { EVENT_PHASES } from '../types/enums';
 import { newMockId } from '../mocks/ids';
 import { delay, emit, mockStore, type MockStore } from '../mocks/store';
@@ -57,6 +57,10 @@ export interface CrudApi<T, Input, Key = string> {
   remove(key: Key): Promise<void>;
 }
 
+export interface CleanupZonesAdminApi extends Omit<CrudApi<CleanupZone, CleanupZoneInput>, 'list'> {
+  list(eventId: string, kind?: CleanupKind): Promise<CleanupZone[]>;
+}
+
 /** Organizer dashboard. Every function requires the organizer role. */
 export interface AdminApi {
   teams: CrudApi<Team, TeamInput>;
@@ -71,7 +75,8 @@ export interface AdminApi {
   activations: CrudApi<Activation, ActivationInput>;
   infoPages: CrudApi<InfoPage, InfoPageInput>;
   contacts: CrudApi<Contact, ContactInput>;
-  cleanupZones: CrudApi<CleanupZone, CleanupZoneInput>;
+  /** `list(eventId, kind)` returns only the zones of that kind ('cleanup' by default). */
+  cleanupZones: CleanupZonesAdminApi;
   cleanupAssignments: CrudApi<CleanupAssignment, CleanupAssignmentInput>;
   /** Everyone with a crew role in the event, with their profile (pickers, assignment dialogs). */
   listMembers(eventId: string): Promise<CrewMember[]>;
@@ -134,7 +139,7 @@ function generateCode(): string {
 // ---------- Supabase ----------
 
 const CLEANUP_PHOTOS_BUCKET = 'cleanup-photos';
-export const CLEANUP_ZONE_COLUMNS = 'id, event_id, zone_id, required_volunteers, checklist, status, verified_by, ai_plan';
+export const CLEANUP_ZONE_COLUMNS = 'id, event_id, zone_id, kind, required_volunteers, checklist, status, verified_by, ai_plan';
 export const CLEANUP_ASSIGNMENT_COLUMNS =
   'id, cleanup_zone_id, user_id, checklist_state, before_photo_path, after_photo_path, status, done_at';
 
@@ -284,8 +289,8 @@ export function realAdmin(client: SupabaseClient): AdminApi {
       schema: performanceInputSchema, what: 'Performance', order: 'starts_at',
     }),
     activations: crud<Activation, typeof activationInputSchema>({
-      table: 'activations', columns: 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url',
-      schema: activationInputSchema, what: 'Activation', nulls: ['description', 'poi_id', 'image_url'], order: 'starts_at',
+      table: 'activations', columns: 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url, seller_id',
+      schema: activationInputSchema, what: 'Activation', nulls: ['description', 'poi_id', 'image_url', 'seller_id'], order: 'starts_at',
     }),
     infoPages: crud<InfoPage, typeof infoPageInputSchema>({
       table: 'info_pages', columns: 'id, event_id, audience, title, body_md, sort', schema: infoPageInputSchema,
@@ -294,10 +299,18 @@ export function realAdmin(client: SupabaseClient): AdminApi {
     contacts: crud<Contact, typeof contactInputSchema>({
       table: 'contacts', columns: 'id, event_id, name, role_label, phone, audience', schema: contactInputSchema, what: 'Contact',
     }),
-    cleanupZones: crud<CleanupZone, typeof cleanupZoneInputSchema>({
-      table: 'cleanup_zones', columns: CLEANUP_ZONE_COLUMNS,
-      schema: cleanupZoneInputSchema, what: 'Cleanup zone',
-    }),
+    cleanupZones: (() => {
+      const base = crud<CleanupZone, typeof cleanupZoneInputSchema>({
+        table: 'cleanup_zones', columns: CLEANUP_ZONE_COLUMNS,
+        schema: cleanupZoneInputSchema, what: 'Cleanup zone',
+      });
+      return {
+        ...base,
+        async list(eventId: string, kind: CleanupKind = 'cleanup') {
+          return (await base.list(eventId)).filter((z) => z.kind === kind);
+        },
+      };
+    })(),
 
     cleanupAssignments: {
       async list(eventId) {
@@ -469,7 +482,7 @@ export function mockAdmin(store: MockStore = mockStore): AdminApi {
       build: (d, existing): Activation => ({
         id: existing?.id ?? newMockId(), event_id: d.event_id, brand: d.brand, title: d.title,
         description: d.description ?? null, poi_id: d.poi_id ?? null, starts_at: d.starts_at, ends_at: d.ends_at,
-        queue_level: d.queue_level, image_url: d.image_url ?? null,
+        queue_level: d.queue_level, image_url: d.image_url ?? null, seller_id: d.seller_id ?? null,
       }),
     }),
 
@@ -489,15 +502,23 @@ export function mockAdmin(store: MockStore = mockStore): AdminApi {
       }),
     }),
 
-    cleanupZones: mockCrud(store, {
+    cleanupZones: (() => {
+      const base = mockCrud(store, {
       get: () => store.cleanupZones, set: (v) => (store.cleanupZones = v), schema: cleanupZoneInputSchema,
       keyOf: byId, inputKey: (d) => d.id, inEvent: sameEvent,
       build: (d, existing): CleanupZone => ({
-        id: existing?.id ?? newMockId(), event_id: d.event_id, zone_id: d.zone_id, required_volunteers: d.required_volunteers,
+        id: existing?.id ?? newMockId(), event_id: d.event_id, zone_id: d.zone_id, kind: d.kind, required_volunteers: d.required_volunteers,
         checklist: d.checklist, status: existing?.status ?? 'todo', verified_by: existing?.verified_by ?? null,
         ai_plan: existing?.ai_plan ?? null,
       }),
-    }),
+      });
+      return {
+        ...base,
+        async list(eventId: string, kind: CleanupKind = 'cleanup') {
+          return (await base.list(eventId)).filter((z) => z.kind === kind);
+        },
+      };
+    })(),
 
     cleanupAssignments: mockCrud(store, {
       get: () => store.cleanupAssignments, set: (v) => (store.cleanupAssignments = v), schema: cleanupAssignmentInputSchema,

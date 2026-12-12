@@ -425,6 +425,93 @@ async function activations() {
   stop();
   check('fan', 'live queue updates', received.includes(`${a.id}:${other}`) && received.includes(`${a.id}:${a.queue_level}`), received);
 }
+async function offers() {
+  const act = (n: number) => `00000000-0000-4000-8012-${String(n).padStart(12, '0')}`;
+  const off = (n: number) => `00000000-0000-4000-8021-${String(n).padStart(12, '0')}`;
+  const fan = await as(null);
+  const seller = await as('seller@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const mockFan = createRedirectApi({ mock: true });
+  await mockFan.auth.signInAnonymously();
+  const list = await fan.offers.listOffers(EVENT);
+  check('fan', 'offers like the mock (active, not over)', list.length > 0 && ids(list) === ids(await mockFan.offers.listOffers(EVENT)) && !list.some((o) => o.id === off(6)), list.length);
+  check('fan', 'sorted by start, with stand, no claim yet', list.every((o, i) => (i === 0 || list[i - 1]!.starts_at <= o.starts_at) && !!o.activation.brand && o.my_claim === null));
+  const mockSeller = await mockAs('seller@redirect.demo');
+  const mine = await seller.offers.listMyOffers(EVENT);
+  check('seller', 'my offers like the mock (incl. inactive)', ids(mine) === ids(await mockSeller.offers.listMyOffers(EVENT)) && mine.some((o) => !o.is_active), ids(mine));
+  check('organizer', 'all offers', (await org.offers.listMyOffers(EVENT)).length === 6);
+  check('fan', 'no seller list', (await errorCode(fan.offers.listMyOffers(EVENT))) === 'forbidden');
+  check('lead', 'no seller list', (await errorCode(lead.offers.listMyOffers(EVENT))) === 'forbidden');
+
+  const fanHeard: string[] = [];
+  const sellerHeard: string[] = [];
+  const stopFan = fan.offers.subscribeToOffers(EVENT, (c) => fanHeard.push(`${c.table}:${c.id}`));
+  const stopSeller = seller.offers.subscribeToOffers(EVENT, (c) => sellerHeard.push(`${c.table}:${c.id}`));
+  await new Promise((r) => setTimeout(r, 6000));
+
+  // Fan activates a coupon.
+  const claim = await fan.offers.activateOffer(off(1));
+  check('fan', 'activates (6-char code)', /^[A-Z0-9]{6}$/.test(claim.code) && claim.redeemed_at === null, claim.code);
+  check('fan', 'activating again = same claim', (await fan.offers.activateOffer(off(1))).id === claim.id);
+  check('fan', 'not started yet', (await errorCode(fan.offers.activateOffer(off(5)))) === 'invalid_input');
+  check('fan', 'inactive offer', (await errorCode(fan.offers.activateOffer(off(6)))) === 'not_found');
+  check('fan', 'sees my claim on the card', (await fan.offers.listOffers(EVENT)).find((o) => o.id === off(1))?.my_claim?.code === claim.code);
+  const myClaims = await fan.offers.listMyClaims(EVENT);
+  check('fan', 'my coupons', myClaims.length === 1 && myClaims[0]!.offer.id === off(1) && myClaims[0]!.activation.brand === 'Fizzwave');
+  check('fan', 'cannot redeem', (await errorCode(fan.offers.redeemByCode(EVENT, claim.code))) === 'forbidden');
+  check('fan', 'cannot create offers', (await errorCode(fan.offers.upsertOffer({ ...mine[0]!, id: undefined, title: 'Fan' }))) === 'forbidden');
+  check('fan', 'cannot delete offers', (await errorCode(fan.offers.deleteOffer(off(1)))) === 'forbidden');
+  const stats = await seller.offers.listOfferStats(EVENT);
+  const s1 = stats.find((s) => s.offer.id === off(1));
+  check('seller', 'stats (seed 2 + new claim)', s1?.claimed === 3 && s1.redeemed === 1, s1);
+
+  // Seller redeems.
+  check('lead', 'cannot redeem (not the stand)', (await errorCode(lead.offers.redeemByCode(EVENT, claim.code))) === 'forbidden');
+  const redeemed = await seller.offers.redeemByCode(EVENT, ` ${claim.code.toLowerCase()} `);
+  check('seller', 'redeems (trimmed, any case)', redeemed.claim.id === claim.id && !!redeemed.claim.redeemed_at && redeemed.offer.id === off(1));
+  check('seller', 'already used', (await errorCode(seller.offers.redeemByCode(EVENT, claim.code))) === 'invalid_input');
+  check('seller', 'unknown code', (await errorCode(seller.offers.redeemByCode(EVENT, 'ZZZZZ9'))) === 'not_found');
+  check('seller', 'malformed code', (await errorCode(seller.offers.redeemByCode(EVENT, 'ab'))) === 'invalid_input');
+  check('seller', "another stand's coupon", (await errorCode(seller.offers.redeemByCode(EVENT, 'SL9XWR'))) === 'forbidden');
+  check('fan', 'sees it used', (await fan.offers.listMyClaims(EVENT))[0]?.redeemed_at !== null);
+
+  // Seller manages offers of own stands only.
+  const now = Date.now();
+  const input = { event_id: EVENT, activation_id: act(3), title: 'API check offer', value_label: '-10%', starts_at: new Date(now - 60000).toISOString(), ends_at: new Date(now + 3600000).toISOString() };
+  const created = await seller.offers.upsertOffer(input);
+  check('seller', 'creates an offer', created.event_id === EVENT && created.is_active && created.max_claims === null && created.description === null);
+  const edited = await seller.offers.upsertOffer({ ...input, id: created.id, title: 'API check offer 2', max_claims: 5 });
+  check('seller', 'updates it', edited.id === created.id && edited.title === 'API check offer 2' && edited.max_claims === 5);
+  check('seller', "cannot use another stand", (await errorCode(seller.offers.upsertOffer({ ...input, activation_id: act(1) }))) === 'forbidden');
+  check('seller', 'cannot move it to another stand', (await errorCode(seller.offers.upsertOffer({ ...input, id: created.id, activation_id: act(1) }))) === 'forbidden');
+  check('seller', "cannot edit another stand's offer", (await errorCode(seller.offers.upsertOffer({ ...input, id: off(3), activation_id: act(1) }))) === 'forbidden');
+  check('seller', 'ends before it starts', (await errorCode(seller.offers.upsertOffer({ ...input, ends_at: input.starts_at, starts_at: input.ends_at }))) === 'invalid_input');
+  check('fan', 'sees the new offer', (await fan.offers.listOffers(EVENT)).some((o) => o.id === created.id));
+  check('seller', "cannot delete another stand's offer", (await errorCode(seller.offers.deleteOffer(off(3)))) === 'forbidden');
+  check('seller', 'unknown offer', (await errorCode(seller.offers.deleteOffer('00000000-0000-4000-8021-000000000999'))) === 'not_found');
+  await seller.offers.deleteOffer(created.id);
+  check('seller', 'deletes it', !(await seller.offers.listMyOffers(EVENT)).some((o) => o.id === created.id));
+
+  // Queue: a seller reports only their own stands.
+  const stand = (await seller.activations.listActivations(EVENT)).find((a) => a.id === act(3))!;
+  const q = await seller.activations.updateQueueLevel(act(3), stand.queue_level === 'high' ? 'low' : 'high');
+  await seller.activations.updateQueueLevel(act(3), stand.queue_level);
+  check('seller', 'updates own queue', q.seller_id !== null && q.queue_level !== stand.queue_level);
+  check('seller', "cannot update another stand's queue", (await errorCode(seller.activations.updateQueueLevel(act(1), 'high'))) === 'forbidden');
+
+  await new Promise((r) => setTimeout(r, 2500));
+  stopFan();
+  stopSeller();
+  check('fan', 'live: own claim (activated + redeemed)', fanHeard.filter((x) => x === `offer_claims:${claim.id}`).length >= 2, fanHeard);
+  check('seller', 'live: offers and claims', sellerHeard.includes(`offers:${created.id}`) && sellerHeard.includes(`offer_claims:${claim.id}`), sellerHeard);
+
+  // Put the data back as seeded.
+  const raw = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await raw.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const del = await raw.from('offer_claims').delete().eq('id', claim.id).select('id');
+  check('organizer', 'cleanup claim', del.data?.length === 1, del.error?.message);
+}
 async function info() {
   const vol = await as('volunteer@redirect.demo');
   const fan = await as(null);
@@ -458,6 +545,8 @@ async function admin() {
     const expected = await mock[t].list(EVENT);
     check('organizer', `admin.${t}.list like the mock`, real.length > 0 && keysOf(real, byId) === keysOf(expected, byId), `${real.length}/${expected.length}`);
   }
+  const setupZones = await a.cleanupZones.list(EVENT, 'setup');
+  check('organizer', 'admin.cleanupZones.list(setup) like the mock', setupZones.length === 4 && keysOf(setupZones, byId) === keysOf(await mock.cleanupZones.list(EVENT, 'setup'), byId));
   const codes = await a.inviteCodes.list(EVENT);
   check('organizer', 'admin.inviteCodes.list like the mock', codes.length > 0 && keysOf(codes, (c) => c.code) === keysOf(await mock.inviteCodes.list(EVENT), (c) => c.code));
   const asg = await a.assignments.list(EVENT);
@@ -593,6 +682,15 @@ async function cleanup() {
   const mine = await vol.cleanup.getMyCleanupAssignment(EVENT);
   const mockMine = await (await mockAs('volunteer@redirect.demo')).cleanup.getMyCleanupAssignment(EVENT);
   check('volunteer', 'my assignment like the mock', !!mine && mine.assignment.id === mockMine?.assignment.id && mine.zone.name === mockMine.zone.name && mine.cleanup_zone.checklist.length === mockMine.cleanup_zone.checklist.length, mine?.zone.name);
+  // Setup zones: same api with kind 'setup'.
+  const setup = await lead.cleanup.listCleanupProgress(EVENT, 'setup');
+  const mockSetup = await mock.cleanup.listCleanupProgress(EVENT, 'setup');
+  check('lead', 'setup progress like the mock', setup.zones.length === 4 && shape(setup) === shape(mockSetup) && setup.percent_done === mockSetup.percent_done && setup.zones.every((z) => z.cleanup_zone.kind === 'setup'), setup.percent_done);
+  check('lead', 'cleanup list has no setup zones', progress.zones.every((z) => z.cleanup_zone.kind === 'cleanup'));
+  const mySetup = await vol.cleanup.getMyCleanupAssignment(EVENT, 'setup');
+  const mockMySetup = await (await mockAs('volunteer@redirect.demo')).cleanup.getMyCleanupAssignment(EVENT, 'setup');
+  check('volunteer', 'my setup zone like the mock', !!mySetup && mySetup.assignment.id === mockMySetup?.assignment.id && mySetup.assignment.id !== mine?.assignment.id && mySetup.cleanup_zone.checklist[0]?.id === 'barriers', mySetup?.zone.name);
+  await mockAs('lead@redirect.demo'); // the mock store is shared: back to the lead
   if (!mine) return;
   const a = mine.assignment;
   const items = mine.cleanup_zone.checklist;
@@ -719,6 +817,7 @@ async function main() {
   await admin();
   await info();
   await activations();
+  await offers();
   await transport();
   await map();
   await crew();

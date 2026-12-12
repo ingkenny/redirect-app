@@ -14,6 +14,7 @@ import { mockIncidents, realIncidents, type IncidentsApi } from './incidents';
 import { mockInfo, realInfo, type InfoApi } from './info';
 import { mockLineup, realLineup, type LineupApi } from './lineup';
 import { mockMap, realMap, type MapApi } from './map';
+import { mockOffers, realOffers, type OffersApi } from './offers';
 import { mockRecap, realRecap, type RecapApi } from './recap';
 import { mockTransport, realTransport, type TransportApi } from './transport';
 
@@ -31,6 +32,7 @@ export interface RedirectApi {
   cleanup: CleanupApi;
   lineup: LineupApi;
   activations: ActivationsApi;
+  offers: OffersApi;
   recap: RecapApi;
   info: InfoApi;
   admin: AdminApi;
@@ -52,6 +54,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
       cleanup: mockCleanup(store),
       lineup: mockLineup(store),
       activations: mockActivations(store),
+      offers: mockOffers(store),
       recap: mockRecap(store),
       info: mockInfo(store),
       admin: mockAdmin(store),
@@ -72,6 +75,7 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
     cleanup: realCleanup(client),
     lineup: realLineup(client),
     activations: realActivations(client),
+    offers: realOffers(client),
     recap: realRecap(client),
     info: realInfo(client),
     admin: realAdmin(client),
@@ -93,6 +97,7 @@ export type { IncidentsApi } from './incidents';
 export type { InfoApi } from './info';
 export type { LineupApi } from './lineup';
 export type { MapApi } from './map';
+export type { OffersApi } from './offers';
 export type { RecapApi } from './recap';
 export type { TransportApi } from './transport';
 export { RedirectApiError, isRedirectApiError, type RedirectApiErrorCode } from './errors';

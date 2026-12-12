@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLEANUP_KINDS } from '../types/enums';
 
 export const checklistItemSchema = z.object({
   id: z.string(),
@@ -9,6 +10,7 @@ export const cleanupZoneInputSchema = z.object({
   id: z.string().optional(),
   event_id: z.string(),
   zone_id: z.string(),
+  kind: z.enum(CLEANUP_KINDS).default('cleanup'),
   required_volunteers: z.number().int().min(0).max(100),
   checklist: z.array(checklistItemSchema).default([]),
 });

@@ -20,6 +20,9 @@ import type {
   InviteCode,
   Membership,
   Moment,
+  Offer,
+  OfferChange,
+  OfferClaim,
   Performance,
   Poi,
   Profile,
@@ -52,6 +55,7 @@ import { buildMockIncidents } from './incidents';
 import { mockContacts, mockInfoPages } from './info';
 import { mockArtists, buildMockPerformances } from './lineup';
 import { buildMockZoneCrowd, mockPois, mockZones } from './map';
+import { buildMockOfferClaims, buildMockOffers } from './offers';
 import { buildMockMoments, buildMockRecaps } from './recap';
 import { buildMockDepartures, mockShuttleLines } from './transport';
 
@@ -71,6 +75,7 @@ export interface MockChannels {
   checkIns: ShiftAssignment;
   zoneCrowd: ZoneCrowd;
   departures: ShuttleDeparture;
+  offers: OfferChange;
 }
 
 type Listeners = { [K in keyof MockChannels]: Set<(value: MockChannels[K]) => void> };
@@ -105,6 +110,8 @@ export interface MockStore {
   recaps: Recap[];
   shuttleLines: ShuttleLine[];
   departures: ShuttleDeparture[];
+  offers: Offer[];
+  offerClaims: OfferClaim[];
   currentUser: AuthUser | null;
   listeners: Listeners;
 }
@@ -140,6 +147,8 @@ function createMockStore(): MockStore {
     recaps: buildMockRecaps(now),
     shuttleLines: clone(mockShuttleLines),
     departures: buildMockDepartures(now),
+    offers: buildMockOffers(now),
+    offerClaims: buildMockOfferClaims(now),
     currentUser: null,
     listeners: {
       auth: new Set(),
@@ -153,6 +162,7 @@ function createMockStore(): MockStore {
       checkIns: new Set(),
       zoneCrowd: new Set(),
       departures: new Set(),
+      offers: new Set(),
     },
   };
 }

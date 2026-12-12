@@ -24,6 +24,8 @@ export const USER_IDS = {
   tudor: id('002', 10),
   bianca: id('002', 11),
   paul: id('002', 12),
+  /** seller@redirect.demo, runs the Fizzwave stand */
+  seller: id('002', 13),
 } as const;
 
 export const TEAM_IDS = {
@@ -105,6 +107,11 @@ export const CLEANUP_ZONE_IDS = {
   brands: id('015', 5),
   dome: id('015', 6),
   camping: id('015', 7),
+  // setup zones (kind 'setup')
+  setupMain: id('015', 8),
+  setupFood: id('015', 9),
+  setupBrands: id('015', 10),
+  setupCamping: id('015', 11),
 } as const;
 
 export const cleanupAssignmentId = (n: number) => id('016', n);
@@ -116,6 +123,8 @@ export const SHUTTLE_LINE_IDS = {
   olimp: id('019', 3),
 } as const;
 export const departureId = (n: number) => id('020', n);
+export const offerId = (n: number) => id('021', n);
+export const offerClaimId = (n: number) => id('022', n);
 
 /** Ids created at runtime in mock mode (not in the seed). */
 export function newMockId(): string {
