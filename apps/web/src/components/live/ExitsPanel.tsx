@@ -31,17 +31,20 @@ export function ExitsPanel() {
         exits.length === 0 ? (
           <EmptyState title="No exit gates yet">Add points of kind “Exit” in the map editor.</EmptyState>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 lg:grid-cols-3">
             {exits.map((x) => {
               const lvl = QUEUE_META[x.gate.queue_level];
               const open = x.gate.is_open;
               return (
-                <li key={x.poi.id} className="rounded-xl border border-line/60 bg-night/60 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{x.poi.name}</p>
-                      <p className="text-xs text-dim">Updated {timeAgo(x.gate.updated_at)}</p>
-                    </div>
+                <li key={x.poi.id} className={`rounded-2xl border-[1.5px] bg-night/60 p-4 ${open ? 'border-line/60' : 'border-line/30 opacity-70'}`}>
+                  {/* Schedule-poster row: "12 MIN • EXIT A" */}
+                  <p className="font-display text-2xl">
+                    <span style={{ color: open ? lvl.color : '#A08FD6' }}>{open ? `${x.gate.wait_min} min` : 'Closed'}</span>
+                    <span className="mx-2 text-magenta">•</span>
+                    <span className="text-ink">{x.poi.name}</span>
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <p className="text-xs text-dim">Updated {timeAgo(x.gate.updated_at)}</p>
                     <div className="flex items-center gap-2">
                       {open ? <Badge tone={lvl.tone}>{lvl.label}</Badge> : <Badge>Closed</Badge>}
                       <Button size="sm" variant={open ? 'danger' : 'secondary'} loading={toggle.isPending && toggle.variables?.poi.id === x.poi.id} onClick={() => toggle.mutate(x)}>
@@ -49,11 +52,11 @@ export function ExitsPanel() {
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-raised">
-                      <div className="h-full rounded-full transition-all duration-700" style={{ width: open ? lvl.width : '0%', background: lvl.color }} />
-                    </div>
-                    <span className="w-16 text-right text-sm font-semibold tabular-nums">{open ? `${x.gate.wait_min} min` : '—'}</span>
+                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-raised/80 ring-1 ring-line/50">
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{ width: open ? lvl.width : '0%', background: lvl.color, boxShadow: `0 0 12px ${lvl.color}` }}
+                    />
                   </div>
                 </li>
               );

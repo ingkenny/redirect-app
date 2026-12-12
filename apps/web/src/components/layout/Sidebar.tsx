@@ -64,19 +64,17 @@ export function Sidebar({ slug, phase, openIncidents }: { slug: string; phase: E
   const base = `/events/${slug}`;
 
   return (
-    <nav aria-label="Dashboard" className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line/60 bg-panel/60">
-      <Link href={base} className="flex items-center gap-2.5 px-5 py-5">
-        <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-magenta to-violet text-lg font-black">R</span>
-        <span>
-          <span className="block text-lg leading-none font-bold tracking-tight">Redirect</span>
-          <span className="text-[11px] tracking-[0.2em] text-dim uppercase">Organizer</span>
-        </span>
+    <nav aria-label="Dashboard" className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r-[1.5px] border-line/50 bg-night/55 backdrop-blur">
+      <Link href={base} className="block px-6 pt-6 pb-4">
+        <span className="font-display neon-text block text-4xl">Redirect</span>
+        <span className="mt-1.5 block text-[11px] font-bold tracking-[0.25em] text-magenta uppercase">Organizer HQ</span>
       </Link>
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <div aria-hidden className="bg-sunset mx-6 mb-5 h-1 rounded-full" />
+      <div className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
         {GROUPS.map((g) => (
           <div key={g.title}>
-            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.18em] text-dim uppercase">{g.title}</p>
-            <ul className="space-y-0.5">
+            <p className="tri font-display px-3 pb-2 text-base text-ink/90">{g.title}</p>
+            <ul className="space-y-1">
               {g.items.map(({ href, label, icon: Icon, phase: itemPhase }) => {
                 const to = `${base}${href}`;
                 const active = href === '' ? pathname === base : pathname.startsWith(to);
@@ -86,16 +84,21 @@ export function Sidebar({ slug, phase, openIncidents }: { slug: string; phase: E
                     <Link
                       href={to}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                        active ? 'bg-raised font-semibold text-ink' : 'text-muted hover:bg-raised/60 hover:text-ink'
+                      className={`flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                        active ? 'bg-neon text-night shadow-[0_0_20px_-6px] shadow-neon' : 'text-muted hover:bg-raised/70 hover:text-ink'
                       }`}
                     >
-                      <Icon className={`size-4 ${active ? 'text-neon' : ''}`} aria-hidden />
+                      <Icon className="size-4" aria-hidden />
                       <span className="flex-1">{label}</span>
                       {href === '/incidents' && !!openIncidents && (
-                        <span className="rounded-full bg-bad px-1.5 text-xs font-bold text-night tabular-nums">{openIncidents}</span>
+                        <span className="rounded-full bg-bad px-2 text-xs font-black text-night tabular-nums">{openIncidents}</span>
                       )}
-                      {hot && <span className="size-2 rounded-full bg-neon shadow-[0_0_8px] shadow-neon" title="Current phase" />}
+                      {hot && (
+                        <span
+                          className={`size-2 rounded-full ${active ? 'bg-night' : 'bg-neon shadow-[0_0_8px] shadow-neon'}`}
+                          title="Current phase"
+                        />
+                      )}
                     </Link>
                   </li>
                 );

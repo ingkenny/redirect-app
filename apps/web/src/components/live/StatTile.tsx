@@ -15,15 +15,16 @@ export function StatTile({
   icon?: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col justify-between p-5">
+    <Card className="relative flex flex-col justify-between overflow-hidden p-6">
+      <div aria-hidden className="absolute -top-14 -right-14 size-40 rounded-full opacity-25 blur-3xl" style={{ background: color }} />
       <div className="flex items-center justify-between text-dim">
-        <p className="text-xs font-semibold tracking-[0.18em] uppercase">{label}</p>
+        <p className="tri font-display text-lg text-ink">{label}</p>
         {icon}
       </div>
-      <p className="mt-3 text-5xl leading-none font-black tabular-nums" style={{ color }}>
+      <p className="font-display mt-4 text-7xl tabular-nums" style={{ color, textShadow: `0 0 22px ${color}66` }}>
         {value}
       </p>
-      {sub && <p className="mt-2 text-sm text-muted">{sub}</p>}
+      {sub && <p className="mt-2 text-sm font-medium text-muted">{sub}</p>}
     </Card>
   );
 }
