@@ -19,13 +19,14 @@ const NOTCH = 20;
 
 /** Ticket-style coupon: big value on the left, perforated edge, details + action on the right. */
 export function CouponCard({ offer, brand, state, width, onActivate, onUse, busy }: CouponCardProps) {
+  const valid = (v?: string) => !!v && !Number.isNaN(new Date(v).getTime());
   const dim = state === 'used' || state === 'expired';
-  const window = `${format(new Date(offer.starts_at), 'HH:mm')}–${format(new Date(offer.ends_at), 'HH:mm')}`;
+  const window = valid(offer.starts_at) && valid(offer.ends_at) ? `Today ${format(new Date(offer.starts_at), 'HH:mm')}–${format(new Date(offer.ends_at), 'HH:mm')}` : '';
   return (
     <View style={[styles.card, width ? { width } : null, dim && styles.dim]}>
       <View style={styles.top}>
         <Text style={[typography.display, styles.value, dim && { color: colors.textDim }]} numberOfLines={1} adjustsFontSizeToFit>
-          {offer.value_label}
+          {offer.value_label ?? ''}
         </Text>
         {state === 'activated' ? <Badge label="Activated" tone="success" dot /> : null}
         {state === 'used' ? <Badge label="Used" /> : null}
@@ -40,8 +41,8 @@ export function CouponCard({ offer, brand, state, width, onActivate, onUse, busy
 
       <View style={styles.bottom}>
         <Text style={[typography.caption, { color: colors.accent }]}>{brand.toUpperCase()}</Text>
-        <Text style={[typography.heading, { color: colors.text }]} numberOfLines={2}>{offer.title}</Text>
-        <Text style={[typography.caption, { color: colors.textMuted }]}>Today {window}</Text>
+        <Text style={[typography.heading, { color: colors.text }]} numberOfLines={2}>{offer.title ?? ''}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{window}</Text>
         {state === 'available' ? <Button title="Activate" onPress={onActivate} loading={busy} /> : null}
         {state === 'activated' ? <Button title="Use" onPress={onUse} /> : null}
       </View>

@@ -26,8 +26,7 @@ export default function FanLayout() {
   const insets = useSafeAreaInsets();
   const phase = useEventPhase();
   const ended = phase === 'ended';
-  // 'setup' is not in EVENT_PHASES yet (Robert); compare as a string so it works once added.
-  const setup = (phase as string) === 'setup';
+  const setup = phase === 'setup';
   const [mapOpen, setMapOpen] = useState(false);
   useEffect(() => {
     if (!setup) setMapOpen(false);
