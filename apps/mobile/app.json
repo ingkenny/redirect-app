@@ -1,12 +1,19 @@
 {
   "expo": {
     "name": "mobile",
-    "scheme": "redirect",
     "slug": "mobile",
+    "scheme": "redirect",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-image",
+      "expo-secure-store",
+      "expo-sharing"
+    ],
     "ios": {
       "supportsTablet": true
     },
