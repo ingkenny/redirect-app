@@ -97,9 +97,18 @@ export function useDepartures() {
   return useQuery({ queryKey: keys.departures(event.id), queryFn: () => api.transport.listDepartures(event.id) });
 }
 
+const TASKS_POLL_MS = 5_000;
+
 export function useTasks() {
   const { event } = useEvent();
-  return useQuery({ queryKey: keys.tasks(event.id), queryFn: () => api.admin.tasks.list(event.id) });
+  // No realtime channel for tasks in the contract yet: poll so status changes made on phones
+  // show up without a refresh (only while the tab is visible; React Query pauses in the background).
+  return useQuery({
+    queryKey: keys.tasks(event.id),
+    queryFn: () => api.admin.tasks.list(event.id),
+    refetchInterval: TASKS_POLL_MS,
+    refetchOnWindowFocus: true,
+  });
 }
 
 export function useInvites() {
