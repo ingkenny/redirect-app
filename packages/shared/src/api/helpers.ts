@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import type { AuthUser, Membership, UploadFile } from '../types/domain';
 import { currentMembership, type MockStore } from '../mocks/store';
-import { RedirectApiError } from './errors';
+import { RedirectApiError, toApiError } from './errors';
 
 /** Validates input with a zod schema; throws a readable RedirectApiError. */
 export function parseInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
@@ -72,6 +72,52 @@ export function requireWritten<T>(
   const row = rows?.[0];
   if (!row) throw new RedirectApiError(`${what} not found, or you don't have access to it.`, code);
   return row;
+}
+
+/**
+ * Uploads a photo to `<bucket>/<eventId>/<random>.<ext>` and returns the object path.
+ * Blob (web, Node) is sent as is; `{ uri }` (Expo image picker) goes through FormData,
+ * which React Native streams from the file without loading it into JS.
+ */
+export async function uploadPhoto(
+  client: SupabaseClient,
+  bucket: string,
+  eventId: string,
+  file: UploadFile,
+): Promise<string> {
+  const isBlob = typeof Blob !== 'undefined' && file instanceof Blob;
+  const contentType = (isBlob ? (file as Blob).type : (file as { mimeType?: string | null }).mimeType) || 'image/jpeg';
+  const ext = contentType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'jpg';
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const path = `${eventId}/${name}`;
+  let body: Blob | FormData;
+  if (isBlob) {
+    body = file as Blob;
+  } else {
+    body = new FormData();
+    body.append('file', { uri: (file as { uri: string }).uri, name, type: contentType } as unknown as Blob);
+  }
+  const { error } = await client.storage.from(bucket).upload(path, body, { contentType });
+  if (error) throw toApiError(error, 'Could not upload the photo');
+  return path;
+}
+
+/**
+ * Signed URLs (1 hour) for objects in a private bucket, in the same order as `paths`.
+ * Values that are already URLs (demo seed placeholders) are returned unchanged.
+ */
+export async function signedUrls(
+  client: SupabaseClient,
+  bucket: string,
+  paths: (string | null)[],
+): Promise<(string | null)[]> {
+  const toSign = [...new Set(paths.filter((p): p is string => !!p && !/^https?:\/\//.test(p)))];
+  const signed = new Map<string, string>();
+  if (toSign.length > 0) {
+    const { data } = await client.storage.from(bucket).createSignedUrls(toSign, 60 * 60);
+    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  }
+  return paths.map((p) => (!p ? null : /^https?:\/\//.test(p) ? p : (signed.get(p) ?? null)));
 }
 
 /** The signed-in user's id from the stored session. */
