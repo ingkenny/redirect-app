@@ -4,5 +4,5 @@ export const routes = {
   login: '/(auth)/login',
   join: '/(auth)/join',
   crewHome: '/crew/now',
-  fanHome: '/fan/news',
+  fanHome: '/fan/lineup',
 } as const;

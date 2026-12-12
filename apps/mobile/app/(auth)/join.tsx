@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { TempTextField } from '@/features/crew/components/TempTextField';
+import { TextField } from '@/components/TextField';
 import { isMockMode } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
@@ -41,7 +41,7 @@ export default function JoinScreen() {
           Enter the invite code from your team lead. It sets your role and team for this festival.
         </Text>
 
-        <TempTextField
+        <TextField
           label="Invite code"
           value={code}
           onChangeText={setCode}
