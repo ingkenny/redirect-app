@@ -1,10 +1,6 @@
-// TODO (Rares)
-import { Text, View } from 'react-native';
+// PLACEHOLDER: built in a later step.
+import { ComingSoon } from '@/features/crew/components/ComingSoon';
 
-export default function Screen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/crew/team.tsx</Text>
-    </View>
-  );
+export default function TeamScreen() {
+  return <ComingSoon title="Team" emoji="👥" message="Who is on shift, who checked in and open tasks per member." />;
 }
