@@ -2,7 +2,10 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import type { MyOfferClaim, OfferWithClaim } from '@redirect/shared';
+import { useActivations } from './useActivations';
 import { useFanEventId } from './useFanEventId';
+
+export const PARTNER_STAND = 'Partner stand';
 
 export type Offer = OfferWithClaim;
 export type OfferClaim = MyOfferClaim;
@@ -10,12 +13,12 @@ export type CouponState = 'available' | 'activated' | 'used' | 'expired';
 
 export function useOffers() {
   const eventId = useFanEventId();
-  return useQuery({ queryKey: ['fan', 'offers', eventId], enabled: !!eventId, queryFn: () => api.offers.listOffers(eventId) });
+  return useQuery({ queryKey: ['fan', 'offers', 'v2', eventId], enabled: !!eventId, queryFn: () => api.offers.listOffers(eventId) });
 }
 
 export function useMyClaims() {
   const eventId = useFanEventId();
-  return useQuery({ queryKey: ['fan', 'claims', eventId], enabled: !!eventId, queryFn: () => api.offers.listMyClaims(eventId) });
+  return useQuery({ queryKey: ['fan', 'claims', 'v2', eventId], enabled: !!eventId, queryFn: () => api.offers.listMyClaims(eventId) });
 }
 
 export function useActivateOffer() {
@@ -37,16 +40,18 @@ export function couponState(offer: Offer, claim: { redeemed_at: string | null } 
 export function useCoupons(now: number) {
   const offers = useOffers();
   const claims = useMyClaims();
+  const acts = useActivations(0).data;
   const data = useMemo(() => {
     if (!offers.data || !claims.data) return undefined;
     const all = offers.data.map((offer) => {
       const claim = offer.my_claim ?? claims.data.find((c) => c.offer_id === offer.id) ?? undefined;
-      return { offer, claim, state: couponState(offer, claim, now) };
+      const stand = offer.activation ?? acts?.find((a) => a.id === offer.activation_id);
+      return { offer, claim, state: couponState(offer, claim, now), brand: stand?.brand ?? PARTNER_STAND, poiId: stand?.poi_id ?? null };
     });
     return {
       browse: all,
       mine: all.filter((c) => c.claim),
     };
-  }, [offers.data, claims.data, now]);
+  }, [offers.data, claims.data, acts, now]);
   return { data, isLoading: offers.isLoading || claims.isLoading, error: (offers.error ?? claims.error) as Error | null, refetch: () => { offers.refetch(); claims.refetch(); } };
 }

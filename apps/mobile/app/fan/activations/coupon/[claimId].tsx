@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Button } from '../../../../src/components/Button';
 import { LoadState } from '../../../../src/features/fan/components/LoadState';
-import { useMyClaims } from '../../../../src/features/fan/hooks/useOffers';
+import { PARTNER_STAND, useMyClaims } from '../../../../src/features/fan/hooks/useOffers';
 import { colors, radius, spacing, typography } from '../../../../src/theme';
 
 export default function CouponUseScreen() {
@@ -13,7 +13,7 @@ export default function CouponUseScreen() {
   const claims = useMyClaims();
   const claim = claims.data?.find((c) => c.id === claimId);
   const offer = claim?.offer;
-  const brand = claim?.activation.brand ?? '';
+  const brand = claim?.activation?.brand ?? PARTNER_STAND;
   const redeemed = !!claim?.redeemed_at;
 
   if (!claim || !offer) return <LoadState isLoading={claims.isLoading} error={claims.error} />;
@@ -23,8 +23,8 @@ export default function CouponUseScreen() {
     <View style={[styles.root, { backgroundColor: bg }]}>
       <SafeAreaView style={styles.safe}>
         <Text style={[typography.caption, styles.dark]}>{brand.toUpperCase()}</Text>
-        <Text style={[typography.heading, styles.dark, styles.center, styles.pad]}>{offer.title}</Text>
-        <Text style={[typography.display, styles.dark, styles.value]} adjustsFontSizeToFit numberOfLines={1}>{offer.value_label}</Text>
+        <Text style={[typography.heading, styles.dark, styles.center, styles.pad]}>{offer.title ?? ""}</Text>
+        <Text style={[typography.display, styles.dark, styles.value]} adjustsFontSizeToFit numberOfLines={1}>{offer.value_label ?? ""}</Text>
 
         <View style={styles.codeBox}>
           <Text style={[styles.code, redeemed && styles.dimmed]} adjustsFontSizeToFit numberOfLines={1} accessibilityLabel={`Code ${claim.code.split('').join(' ')}`}>

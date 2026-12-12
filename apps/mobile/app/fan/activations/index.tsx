@@ -27,9 +27,9 @@ export default function ActivationsScreen() {
     <View style={styles.couponWrap}>
       <Text style={[typography.heading, styles.section]}>Offers</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-        {coupons.browse.map(({ offer, claim, state }) => (
+        {coupons.browse.map(({ offer, claim, state, brand }) => (
           <CouponCard
-            key={offer.id} offer={offer} brand={offer.activation.brand} state={state} width={Math.min(260, width * 0.7)}
+            key={offer.id} offer={offer} brand={brand} state={state} width={Math.min(260, width * 0.7)}
             busy={activate.isPending && activate.variables === offer.id}
             onActivate={() => activate.mutate(offer.id)} onUse={() => use(claim?.id)}
           />
@@ -39,8 +39,8 @@ export default function ActivationsScreen() {
         <>
           <Text style={[typography.heading, styles.section]}>My coupons</Text>
           <View style={styles.mine}>
-            {coupons.mine.map(({ offer, claim, state }) => (
-              <CouponCard key={offer.id} offer={offer} brand={offer.activation.brand} state={state} onUse={() => use(claim?.id)} />
+            {coupons.mine.map(({ offer, claim, state, brand }) => (
+              <CouponCard key={offer.id} offer={offer} brand={brand} state={state} onUse={() => use(claim?.id)} />
             ))}
           </View>
         </>
