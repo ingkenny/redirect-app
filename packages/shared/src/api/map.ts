@@ -29,15 +29,15 @@ export interface MapApi {
 const CROWD_DRIFT_MS = 30 * 1000;
 const CROWD_LEVELS: QueueLevel[] = ['low', 'medium', 'high'];
 
-const POI_COLUMNS = 'id, event_id, name, kind, description, x, y, zone_id, is_public';
-const ZONE_COLUMNS = 'id, event_id, name, kind, polygon, color, area_weight';
+export const POI_COLUMNS = 'id, event_id, name, kind, description, x, y, zone_id, is_public';
+export const ZONE_COLUMNS = 'id, event_id, name, kind, polygon, color, area_weight';
 const CROWD_COLUMNS = 'zone_id, level, updated_at';
 
 // numeric columns can come back as strings; the contract promises numbers.
-function toPoi(row: Record<string, unknown>): Poi {
+export function toPoi(row: Record<string, unknown>): Poi {
   return { ...(row as unknown as Poi), x: Number(row.x), y: Number(row.y) };
 }
-function toZone(row: Record<string, unknown>): Zone {
+export function toZone(row: Record<string, unknown>): Zone {
   return { ...(row as unknown as Zone), area_weight: Number(row.area_weight) };
 }
 

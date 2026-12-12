@@ -5,8 +5,10 @@ import { delay, emit, listen, mockStore, nowIso, type MockStore } from '../mocks
 import { gateStatusInputSchema, type GateStatusInput } from '../schemas/gate';
 import { rankExits } from '../utils/exits';
 import { isNow } from '../utils/time';
-import { RedirectApiError } from './errors';
-import { findOrThrow, parseInput, requireMockMember } from './helpers';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { RedirectApiError, toApiError } from './errors';
+import { findOrThrow, parseInput, requireMockMember, requireUserId, requireWritten } from './helpers';
+import { POI_COLUMNS, toPoi } from './map';
 
 export interface ExitsApi {
   /** Every exit gate (poi kind 'exit') with its live status. */
@@ -24,6 +26,66 @@ const DRIFT_INTERVAL_MS = 45 * 1000;
 const MANUAL_HOLD_MS = 5 * 60 * 1000;
 const LEVELS: QueueLevel[] = ['low', 'medium', 'high'];
 
+const GATE_COLUMNS = 'poi_id, is_open, queue_level, wait_min, updated_by, updated_at';
+export function realExits(client: SupabaseClient): ExitsApi {
+  async function exitsOf(eventId: string): Promise<ExitWithStatus[]> {
+    const [pois, gates] = await Promise.all([
+      client.from('pois').select(POI_COLUMNS).eq('event_id', eventId).eq('kind', 'exit').order('id'),
+      client.from('gate_status').select(GATE_COLUMNS).eq('event_id', eventId),
+    ]);
+    if (pois.error) throw toApiError(pois.error, 'Could not load the exits');
+    if (gates.error) throw toApiError(gates.error, 'Could not load the exits');
+    const byPoi = new Map((gates.data as GateStatus[]).map((g) => [g.poi_id, g]));
+    return (pois.data ?? []).flatMap((row) => {
+      const gate = byPoi.get(row.id as string);
+      return gate ? [{ poi: toPoi(row), gate }] : [];
+    });
+  }
+  return {
+    listExits: exitsOf,
+    // RLS: organizers, or staff whose current shift is at this exit. A trigger sets updated_by / updated_at.
+    async updateGateStatus(poiId, patch) {
+      const data = parseInput(gateStatusInputSchema, patch);
+      const userId = await requireUserId(client);
+      const changes = Object.keys(data).length ? data : { updated_by: userId };
+      const { data: rows, error } = await client
+        .from('gate_status')
+        .update(changes)
+        .eq('poi_id', poiId)
+        .select(GATE_COLUMNS);
+      if (error) throw toApiError(error, 'Could not update the exit');
+      const gate = rows?.[0] as GateStatus | undefined;
+      if (gate) return gate;
+      throw new RedirectApiError('Only the staff at this exit can update it.', 'forbidden');
+    },
+    async recommendExit(eventId, from) {
+      let point: { x: number; y: number } = from as { x: number; y: number };
+      if ('poiId' in from) {
+        const { data, error } = await client.from('pois').select(POI_COLUMNS).eq('id', from.poiId).maybeSingle();
+        if (error) throw toApiError(error, 'Could not load the starting point');
+        if (!data) throw new RedirectApiError('Starting point not found.', 'not_found');
+        point = toPoi(data);
+      }
+      return rankExits(await exitsOf(eventId), point);
+    },
+    subscribeToExits(eventId, callback) {
+      const channel = client
+        .channel(`gate_status:${eventId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'gate_status', filter: `event_id=eq.${eventId}` },
+          (payload) => {
+            const { event_id: _eventId, ...gate } = payload.new as GateStatus & { event_id: string };
+            callback(gate);
+          },
+        )
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+  };
+}
 export function mockExits(store: MockStore = mockStore): ExitsApi {
   function exitsOf(eventId: string): ExitWithStatus[] {
     return store.pois
