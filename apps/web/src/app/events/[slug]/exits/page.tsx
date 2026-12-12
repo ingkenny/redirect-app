@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { DoorOpen, History, Megaphone, Navigation } from 'lucide-react';
-import type { ExitWithStatus, GateStatus, GateStatusInput } from '@redirect/shared';
+import { rankExits, type ExitWithStatus, type GateStatus, type GateStatusInput } from '@redirect/shared';
 import { api } from '@/lib/api';
 import { alertLink } from '@/lib/alert-link';
 import { useEvent } from '@/lib/event-context';
@@ -16,9 +16,10 @@ import { BigStat } from '@/components/ui/BigStat';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { EmptyState, Loading, QueryState } from '@/components/ui/States';
+import { EmptyState, QueryState } from '@/components/ui/States';
 import { VenueCanvas } from '@/components/map/VenueCanvas';
 import { GateCard } from '@/components/exits/GateCard';
+import { AutopilotToggle } from '@/components/live/AutopilotToggle';
 
 type LogEntry = { id: number; at: string; gate: string; text: string; color: string };
 
@@ -45,13 +46,11 @@ export default function ExitsPage() {
   const stages = pois.filter((p) => p.kind === 'stage');
   const [fromId, setFromId] = useState<string | null>(null);
   const from = fromId ?? stages[0]?.id ?? null;
-  // Under keys.exits, so a realtime gate change also refreshes the ranking.
-  const rankQ = useQuery({
-    queryKey: [...keys.exits(event.id), 'rank', from],
-    queryFn: () => api.exits.recommendExit(event.id, { poiId: from! }),
-    enabled: !!from && exits.length > 0,
-  });
-  const best = rankQ.data?.find((r) => r.total_min !== null) ?? null;
+  // Computed here from the live gates (same rankExits the fan app uses), so the recommended
+  // exit changes the moment a queue, a wait or a gate's open state changes: no extra request.
+  const fromPoi = pois.find((p) => p.id === from);
+  const ranked = fromPoi ? rankExits(exits, fromPoi) : [];
+  const best = ranked.find((r) => r.total_min !== null) ?? null;
   const fromName = stages.find((s) => s.id === from)?.name ?? 'the stages';
 
   // Session log: diff every new snapshot of the gates against the previous one.
@@ -113,7 +112,8 @@ export default function ExitsPage() {
         title="Exits"
         subtitle="People leave at different times, so the gates run all through Live. Fans see the same queues and the recommended exit."
         actions={
-          <div className="flex gap-6 text-right">
+          <div className="flex items-center gap-6 text-right">
+            <AutopilotToggle />
             <BigStat value={`${open.length}/${exits.length}`} label="gates open" color="#39FF14" />
             <BigStat value={avgWait} label="avg wait (min)" color="#FFC53D" />
             <BigStat value={packed.length} label="packed" color="#FF5A6E" />
@@ -203,7 +203,7 @@ export default function ExitsPage() {
                 </Card>
 
                 <Card>
-                  <CardHeader title="Recommended exit" subtitle="Waiting time plus walking time, closed gates last" icon={<Navigation className="size-4" />} />
+                  <CardHeader title="Recommended exit" subtitle="Automatic: waiting plus walking time, updated with every gate change" icon={<Navigation className="size-4" />} />
                   <div className="space-y-4 px-5 pb-5">
                     {stages.length > 0 && (
                       <label className="flex items-center gap-3 text-sm text-muted">
@@ -219,13 +219,11 @@ export default function ExitsPage() {
                         </div>
                       </label>
                     )}
-                    {rankQ.isLoading ? (
-                      <Loading label="Ranking exits…" />
-                    ) : rankQ.error ? (
-                      <p className="text-sm text-bad">{errorMessage(rankQ.error)}</p>
+                    {!fromPoi ? (
+                      <p className="text-sm text-dim">Add a stage on the map to rank the exits from it.</p>
                     ) : (
                       <ol className="space-y-2">
-                        {(rankQ.data ?? []).map((r, i) => (
+                        {ranked.map((r, i) => (
                           <li key={r.poi.id} className={`flex items-center justify-between rounded-2xl px-4 py-2.5 ring-1 ${i === 0 && r.total_min !== null ? 'bg-neon/10 ring-neon/60' : 'bg-night/50 ring-line/50'}`}>
                             <div className="font-display text-xl">
                               <span className="text-dim">{i + 1}.</span> <span className="text-ink">{r.poi.name}</span>
@@ -251,7 +249,7 @@ export default function ExitsPage() {
                         <Megaphone className="size-4" /> Redirect fans to {best!.poi.name}
                       </Button>
                     ) : (
-                      !rankQ.isLoading && <p className="text-sm text-bad">Every gate is closed. Open one before sending fans out.</p>
+                      fromPoi && <p className="text-sm text-bad">Every gate is closed. Open one before sending fans out.</p>
                     )}
                     <p className="text-xs text-dim">Opens the alert composer prefilled as a public warning; you can edit it before sending.</p>
                   </div>
