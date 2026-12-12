@@ -4,5 +4,6 @@ export const crewKeys = {
   tasks: (eventId: string) => ['crew', 'tasks', eventId] as const,
   pois: (eventId: string) => ['crew', 'pois', eventId] as const,
   zones: (eventId: string) => ['crew', 'zones', eventId] as const,
+  alerts: (eventId: string) => ['crew', 'alerts', eventId] as const,
   briefing: (shiftId: string) => ['crew', 'briefing', shiftId] as const,
 };
