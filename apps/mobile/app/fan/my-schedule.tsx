@@ -1,8 +1,11 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatTime, overlaps, withDelay, type Performance } from '@redirect/shared';
+import { Button } from '../../src/components/Button';
 import { EmptyState } from '../../src/components/EmptyState';
+import { ShareSlideButton } from '../../src/components/stories/ShareSlideButton';
+import { ScheduleStoryCard } from '../../src/features/fan/components/ScheduleStoryCard';
 import { Overline } from '../../src/components/Overline';
 import { ClashWarning } from '../../src/features/fan/components/ClashWarning';
 import { FanHeader } from '../../src/features/fan/components/FanHeader';
@@ -22,6 +25,7 @@ export default function MyScheduleScreen() {
   const { data, isLoading, error, refetch } = useLineup();
   const { ids, isLoaded, isFavorite, toggle } = useFavorites();
   const now = useNow();
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
 
   const days = useMemo(() => {
     if (!data) return [];
@@ -78,7 +82,19 @@ export default function MyScheduleScreen() {
 
   return (
     <View style={styles.root}>
-      <FanHeader title="My schedule" onTitleLongPress={isMockMode ? testNotification : undefined} />
+      <FanHeader
+        title="My schedule"
+        onTitleLongPress={isMockMode ? testNotification : undefined}
+        right={days.length > 0 ? <ShareSlideButton targetRef={cardRef} label="Share" /> : undefined}
+      />
+      {data && days.length > 0 ? (
+        <ScheduleStoryCard
+          ref={cardRef}
+          sets={days.flatMap((d) => d.sets)}
+          artistsById={data.artistsById}
+          stagesById={data.stagesById}
+        />
+      ) : null}
       {!data || !isLoaded ? (
         <LoadState isLoading={isLoading || !isLoaded} error={error} onRetry={refetch} />
       ) : days.length === 0 ? (
@@ -91,6 +107,7 @@ export default function MyScheduleScreen() {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
+          <Button title="✨ Plan my night with AI" onPress={() => router.push({ pathname: '/fan/assistant', params: { plan: '1' } })} />
           {days.map(({ day, sets }) => (
             <View key={day.key} style={styles.day}>
               <Overline>{`${day.label} · ${day.sublabel ?? ''}`}</Overline>

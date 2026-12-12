@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { EmptyState } from '../../../src/components/EmptyState';
 import { Overline } from '../../../src/components/Overline';
 import { StageTag } from '../../../src/components/StageTag';
+import { DemoControlsSheet } from '../../../src/features/fan/components/DemoControlsSheet';
+import { isMockMode } from '../../../src/lib/api';
 import { DayTabs } from '../../../src/features/fan/components/DayTabs';
 import { FanHeader } from '../../../src/features/fan/components/FanHeader';
 import { LoadState } from '../../../src/features/fan/components/LoadState';
@@ -24,6 +26,7 @@ export default function LineupScreen() {
   const now = useNow();
   const [day, setDay] = useState<string | null>(null);
   const [stageId, setStageId] = useState<string | null>(null);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   const days = useMemo(() => lineupDays(data?.performances ?? []), [data]);
   const selectedDay = day ?? defaultDay(days, now);
@@ -39,7 +42,8 @@ export default function LineupScreen() {
 
   return (
     <View style={styles.root}>
-      <FanHeader title="Lineup" />
+      <FanHeader title="Lineup" onTitleLongPress={isMockMode ? () => setDemoOpen(true) : undefined} />
+      {isMockMode ? <DemoControlsSheet visible={demoOpen} onClose={() => setDemoOpen(false)} /> : null}
       {!data ? (
         <LoadState isLoading={isLoading} error={error} onRetry={refetch} />
       ) : (

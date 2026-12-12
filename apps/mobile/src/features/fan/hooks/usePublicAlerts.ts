@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Alert } from '@redirect/shared';
 import { api, isMockMode } from '../../../lib/api';
-import { FAN_FEED_INTERVAL_MS, buildFanMockAlerts, fanAlertFeed } from '../mocks/alerts';
+import { FAN_FEED_INTERVAL_MS, buildFanMockAlerts, fanAlertFeed, subscribeDemoAlerts } from '../mocks/alerts';
 import { notifyAlert } from '../notifications';
 import { useFanEventId } from './useFanEventId';
 
@@ -42,8 +42,11 @@ export function usePublicAlerts() {
         }, FAN_FEED_INTERVAL_MS)
       : undefined;
 
+    const unsubscribeDemo = isMockMode ? subscribeDemoAlerts(add) : undefined;
+
     return () => {
       unsubscribe();
+      unsubscribeDemo?.();
       if (timer) clearInterval(timer);
     };
   }, [eventId]);
