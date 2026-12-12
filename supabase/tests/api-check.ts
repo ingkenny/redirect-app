@@ -326,6 +326,16 @@ async function lineup() {
 
   const received: string[] = [];
   const stop = fan.lineup.subscribeToPerformances(EVENT, (x) => received.push(`${x.id}:${x.status}:${x.delay_min}`));
+  // A second screen on the same table must get its own channel (used to throw "after subscribe()").
+  const received2: string[] = [];
+  let stop2: () => void = () => {};
+  await new Promise((r) => setTimeout(r, 1500));
+  try {
+    stop2 = fan.lineup.subscribeToPerformances(EVENT, (x) => received2.push(`${x.id}:${x.delay_min}`));
+    check('fan', 'second subscriber on same table', true);
+  } catch (e) {
+    check('fan', 'second subscriber on same table', false, e);
+  }
   await new Promise((r) => setTimeout(r, 6000));
   check('lead', 'cannot change status', (await errorCode(lead.lineup.updatePerformanceStatus(p.id, { status: 'live' }))) === 'forbidden');
   const delayed = await org.lineup.updatePerformanceStatus(p.id, { status: 'delayed', delay_min: 15 });
@@ -338,7 +348,13 @@ async function lineup() {
   check('organizer', 'restored', back.delay_min === p.delay_min && back.status === p.status, back);
   await new Promise((r) => setTimeout(r, 2500));
   stop();
+  stop2();
   check('fan', 'live updates', received.some((r) => r.endsWith(':15')), received);
+  check('fan', 'live updates on second subscriber', received2.some((r) => r.endsWith(':15')), received2);
+
+  const mapUrl = await fan.events.getVenueMapUrl(await fan.events.getEvent('echo-fields-2026'));
+  const mapRes = mapUrl ? await fetch(mapUrl) : null;
+  check('fan', 'venue map image is served', mapRes?.ok === true && mapRes.headers.get('content-type') === 'image/png', mapUrl);
 }
 
 async function transport() {

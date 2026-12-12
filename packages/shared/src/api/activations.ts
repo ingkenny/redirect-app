@@ -4,7 +4,7 @@ import { QUEUE_LEVELS } from '../types/enums';
 import { delay, emit, listen, mockStore, type MockStore } from '../mocks/store';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RedirectApiError, toApiError } from './errors';
-import { findOrThrow, requireMockMember, requireWritten } from './helpers';
+import { channelName, findOrThrow, requireMockMember, requireWritten } from './helpers';
 
 export interface ActivationsApi {
   /** Sorted by start time. */
@@ -40,7 +40,7 @@ export function realActivations(client: SupabaseClient): ActivationsApi {
     },
     subscribeToActivations(eventId, callback) {
       const channel = client
-        .channel(`activations:${eventId}`)
+        .channel(channelName(`activations:${eventId}`))
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'activations', filter: `event_id=eq.${eventId}` },

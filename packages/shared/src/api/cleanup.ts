@@ -15,6 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLEANUP_ASSIGNMENT_COLUMNS, CLEANUP_ZONE_COLUMNS, withCleanupPhotoUrls } from './admin';
 import { RedirectApiError, toApiError } from './errors';
 import {
+  channelName,
   findOrThrow,
   mockFileUrl,
   parseInput,
@@ -164,7 +165,7 @@ export function realCleanup(client: SupabaseClient): CleanupApi {
       };
     },
     subscribeToCleanup(eventId, callback) {
-      const channel = client.channel(`cleanup:${eventId}`);
+      const channel = client.channel(channelName(`cleanup:${eventId}`));
       for (const table of ['cleanup_zones', 'cleanup_assignments'] as const) {
         channel.on(
           'postgres_changes',

@@ -3,7 +3,7 @@ import type { ShuttleDeparture, ShuttleLine, Unsubscribe } from '../types/domain
 import { delay, emit, listen, mockStore, type MockStore } from '../mocks/store';
 import { departurePatch, departureUpdateSchema, type DepartureUpdate } from '../schemas/transport';
 import { toApiError } from './errors';
-import { findOrThrow, parseInput, requireMockRole, requireWritten } from './helpers';
+import { channelName, findOrThrow, parseInput, requireMockRole, requireWritten } from './helpers';
 
 export interface TransportApi {
   /** Shuttle lines of the event (anyone). */
@@ -61,7 +61,7 @@ export function realTransport(client: SupabaseClient): TransportApi {
 
     subscribeToDepartures(eventId, callback) {
       const channel = client
-        .channel(`shuttle_departures:${eventId}`)
+        .channel(channelName(`shuttle_departures:${eventId}`))
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'shuttle_departures', filter: `event_id=eq.${eventId}` },
