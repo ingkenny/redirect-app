@@ -1,10 +1,20 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AiSuggestion, Incident, Unsubscribe, UploadFile } from '../types/domain';
 import type { IncidentCategory, IncidentSeverity, IncidentStatus } from '../types/enums';
 import { TEAM_IDS, newMockId } from '../mocks/ids';
 import { delay, emit, listen, mockStore, nowIso, type MockStore } from '../mocks/store';
 import { incidentInputSchema, incidentUpdateSchema, type IncidentInput, type IncidentUpdate } from '../schemas/incident';
-import { RedirectApiError } from './errors';
-import { findOrThrow, mockFileUrl, parseInput, requireMockMember, requireMockRole } from './helpers';
+import { RedirectApiError, toApiError } from './errors';
+import {
+  findOrThrow,
+  mockFileUrl,
+  parseInput,
+  requireMockMember,
+  requireMockRole,
+  requireUserId,
+  signedUrls,
+  uploadPhoto,
+} from './helpers';
 
 export interface IncidentsApi {
   /** Any crew member. The AI triage fills `ai_suggestion` a few seconds later (watch subscribeToIncidents). */
@@ -29,6 +39,96 @@ const MOCK_TRIAGE: Record<IncidentCategory, { severity: IncidentSeverity; team_i
 };
 
 const AI_DELAY_MS = 2500;
+
+const INCIDENT_COLUMNS =
+  'id, event_id, reporter_id, category, description, photo_path, x, y, severity, status, assigned_team_id, ai_suggestion, created_at';
+const PHOTOS_BUCKET = 'incident-photos';
+
+type IncidentRow = Omit<Incident, 'photo_url'>;
+
+export function realIncidents(client: SupabaseClient): IncidentsApi {
+  async function withPhotoUrls(rows: Record<string, unknown>[]): Promise<Incident[]> {
+    const urls = await signedUrls(client, PHOTOS_BUCKET, rows.map((r) => (r.photo_path as string | null) ?? null));
+    return rows.map((row, i) => ({
+      ...(row as unknown as IncidentRow),
+      x: row.x === null ? null : Number(row.x),
+      y: row.y === null ? null : Number(row.y),
+      photo_url: urls[i] ?? null,
+    }));
+  }
+
+  return {
+    async reportIncident(eventId, input, photo) {
+      const userId = await requireUserId(client);
+      const data = parseInput(incidentInputSchema, input);
+      const photo_path = photo ? await uploadPhoto(client, PHOTOS_BUCKET, eventId, photo) : null;
+      const { data: row, error } = await client
+        .from('incidents')
+        .insert({
+          event_id: eventId,
+          reporter_id: userId,
+          category: data.category,
+          description: data.description,
+          x: data.x ?? null,
+          y: data.y ?? null,
+          photo_path,
+        })
+        .select(INCIDENT_COLUMNS)
+        .single();
+      if (error) throw toApiError(error, 'Could not send the report');
+      // The AI fills ai_suggestion in the background; until the function is deployed this fails quietly.
+      void client.functions.invoke('triage-incident', { body: { incident_id: row.id } }).catch(() => {});
+      return (await withPhotoUrls([row]))[0]!;
+    },
+
+    async listIncidents(eventId, filter) {
+      let query = client.from('incidents').select(INCIDENT_COLUMNS).eq('event_id', eventId);
+      if (filter?.status?.length) query = query.in('status', filter.status);
+      const { data, error } = await query.order('created_at', { ascending: false });
+      if (error) throw toApiError(error, 'Could not load the incidents');
+      return withPhotoUrls(data ?? []);
+    },
+
+    // Read first, then update without RETURNING: a lead who hands an incident to another team
+    // may not be able to see the row afterwards, and RETURNING would then fail.
+    async updateIncident(incidentId, patch) {
+      const data = parseInput(incidentUpdateSchema, patch);
+      const changes = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+      const { data: current, error: readError } = await client
+        .from('incidents')
+        .select(INCIDENT_COLUMNS)
+        .eq('id', incidentId)
+        .maybeSingle();
+      if (readError) throw toApiError(readError, 'Could not load the incident');
+      if (!current) throw new RedirectApiError('Incident not found.', 'not_found');
+      if (Object.keys(changes).length === 0) return (await withPhotoUrls([current]))[0]!;
+      const { error, count } = await client
+        .from('incidents')
+        .update(changes, { count: 'exact' })
+        .eq('id', incidentId);
+      if (error) throw toApiError(error, 'Could not update the incident');
+      if (!count) throw new RedirectApiError("This incident is not your team's.", 'forbidden');
+      return (await withPhotoUrls([{ ...current, ...changes }]))[0]!;
+    },
+
+    subscribeToIncidents(eventId, callback) {
+      const channel = client
+        .channel(`incidents:${eventId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'incidents', filter: `event_id=eq.${eventId}` },
+          (payload) => {
+            if (payload.eventType === 'DELETE') return;
+            void withPhotoUrls([payload.new as Record<string, unknown>]).then(([incident]) => callback(incident!));
+          },
+        )
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+  };
+}
 
 export function mockIncidents(store: MockStore = mockStore): IncidentsApi {
   function save(incident: Incident) {

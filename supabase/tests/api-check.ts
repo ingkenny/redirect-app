@@ -78,8 +78,186 @@ async function map() {
   check('organizer', 'deletes a poi', (await org.map.listPois(EVENT)).length === 33);
 }
 
+// The seed is generated from the mocks, so the mock api is the expected answer.
+async function mockAs(email: string): Promise<RedirectApi> {
+  const api = createRedirectApi({ mock: true });
+  await api.auth.signIn(email, 'x');
+  return api;
+}
+const ids = (items: { id: string }[]) => items.map((i) => i.id).sort().join(',');
+
+async function crew() {
+  const ENTRANCE = '00000000-0000-4000-8003-000000000001';
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  const now = await vol.crew.getMyCurrentShift(EVENT);
+  const mockNow = await (await mockAs('volunteer@redirect.demo')).crew.getMyCurrentShift(EVENT);
+  check('volunteer', 'current shift', !!now && now.shift.id === mockNow?.shift.id, now?.shift.title);
+  check('volunteer', 'team, post and lead', now?.team.id === ENTRANCE && now.post?.id === mockNow?.post?.id && now.lead?.display_name === mockNow?.lead?.display_name, now?.lead);
+  check('fan', 'no current shift', (await fan.crew.getMyCurrentShift(EVENT)) === null);
+
+  const tasks = await vol.crew.listMyTasks(EVENT);
+  const mockTasks = await (await mockAs('volunteer@redirect.demo')).crew.listMyTasks(EVENT);
+  check('volunteer', 'my tasks', tasks.length > 0 && ids(tasks) === ids(mockTasks), tasks.length);
+
+  const task = tasks[0]!;
+  const next = task.status === 'done' ? 'todo' : 'done';
+  check('volunteer', 'updates own task status', (await vol.crew.updateTaskStatus(task.id, next)).status === next);
+  await vol.crew.updateTaskStatus(task.id, task.status);
+  check('volunteer', 'cannot reassign own task', (await errorCode(vol.crew.reassignTask(task.id, null))) === 'forbidden');
+  const leadReassign = await lead.crew.reassignTask(task.id, null).catch((e) => e);
+  check('lead', 'reassigns a team task', leadReassign?.assignee_id === null, leadReassign?.message);
+  await lead.crew.reassignTask(task.id, task.assignee_id);
+  check('lead', 'reassign restored', (await vol.crew.listMyTasks(EVENT)).length === tasks.length);
+
+  if (now) {
+    const shiftId = now.shift.id;
+    const before = now.assignment;
+    check('volunteer', 'wrong QR code', (await errorCode(vol.crew.checkIn(shiftId, '00000000-0000-4000-8005-000000000001'))) === 'invalid_input');
+    const received: string[] = [];
+    const stop = org.crew.subscribeToCheckIns(EVENT, (a) => received.push(a.user_id));
+    await new Promise((r) => setTimeout(r, 6000)); // let the channel join
+    const inn = await vol.crew.checkIn(shiftId, now.shift.post_poi_id ?? undefined);
+    check('volunteer', 'checks in', !!inn.checked_in_at && inn.checked_out_at === null);
+    const out = await vol.crew.checkOut(shiftId);
+    check('volunteer', 'checks out', !!out.checked_out_at);
+    await new Promise((r) => setTimeout(r, 2500));
+    check('organizer', 'realtime check-ins', received.filter((u) => u === inn.user_id).length >= 2, received.length);
+    stop();
+    check('fan', 'cannot check in', (await errorCode(fan.crew.checkIn(shiftId))) === 'not_found');
+    // Put the assignment back as it was (the organizer may edit any assignment).
+    const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+    const restore = await client
+      .from('shift_assignments')
+      .update({ checked_in_at: before.checked_in_at, checked_out_at: before.checked_out_at })
+      .eq('shift_id', shiftId)
+      .eq('user_id', before.user_id)
+      .select();
+    check('organizer', 'check-in restored', restore.data?.length === 1, restore.error?.message);
+  }
+
+  const team = await lead.crew.listTeamStatus(ENTRANCE);
+  const mockTeam = await (await mockAs('lead@redirect.demo')).crew.listTeamStatus(ENTRANCE);
+  check('lead', 'team status', team.members.length === mockTeam.members.length && team.members.every((m) => m.profile.display_name), team.members.length);
+  check('lead', 'who is on shift now', team.members.filter((m) => m.current_shift).length === mockTeam.members.filter((m) => m.current_shift).length);
+  check('lead', 'cannot see another team', (await errorCode(lead.crew.listTeamStatus(MEDICAL))) === 'forbidden');
+  check('volunteer', 'cannot see team status', (await errorCode(vol.crew.listTeamStatus(ENTRANCE))) === 'forbidden');
+  check('organizer', 'any team status', (await org.crew.listTeamStatus(MEDICAL)).members.length > 0);
+
+  const recap = await vol.crew.getMyShiftRecap(EVENT);
+  const mockRecap = await (await mockAs('volunteer@redirect.demo')).crew.getMyShiftRecap(EVENT);
+  check('volunteer', 'shift recap', recap.tasks_closed === mockRecap.tasks_closed && recap.incidents_reported === mockRecap.incidents_reported && recap.zone_cleaned === mockRecap.zone_cleaned, recap);
+}
+
+async function incidents() {
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  const all = await org.incidents.listIncidents(EVENT);
+  check('organizer', 'all incidents, newest first', all.length === 3 && all[0]!.created_at >= all[2]!.created_at, all.length);
+  check('organizer', 'status filter', (await org.incidents.listIncidents(EVENT, { status: ['open'] })).every((i) => i.status === 'open'));
+  check('fan', 'no incidents', (await fan.incidents.listIncidents(EVENT)).length === 0);
+  const leadBefore = (await lead.incidents.listIncidents(EVENT)).length;
+
+  const received: string[] = [];
+  const stop = org.incidents.subscribeToIncidents(EVENT, (i) => received.push(i.status));
+  await new Promise((r) => setTimeout(r, 6000));
+
+  // A tiny valid PNG (1x1 px).
+  const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'));
+  const photo = new Blob([png], { type: 'image/png' });
+  check('fan', 'cannot report', (await errorCode(fan.incidents.reportIncident(EVENT, { category: 'other', description: 'API check' }))) !== 'none');
+  check('volunteer', 'invalid input', (await errorCode(vol.incidents.reportIncident(EVENT, { category: 'other', description: 'x' }))) === 'invalid_input');
+  const report = await vol.incidents.reportIncident(EVENT, { category: 'cleanliness', description: 'API check', x: 0.4, y: 0.6 }, photo);
+  check('volunteer', 'reports with a photo', report.status === 'open' && report.x === 0.4 && !!report.photo_path?.startsWith(`${EVENT}/`));
+  const photoRes = report.photo_url ? await fetch(report.photo_url) : null;
+  check('volunteer', 'photo signed URL works', photoRes?.status === 200, photoRes?.status);
+  check('volunteer', 'sees own report', (await vol.incidents.listIncidents(EVENT)).some((i) => i.id === report.id));
+  check('lead', 'sees the team report', (await lead.incidents.listIncidents(EVENT)).length === leadBefore + 1);
+  check('organizer', 'seed placeholder URLs unchanged', (await org.incidents.listIncidents(EVENT)).every((i) => !i.photo_path || !!i.photo_url));
+
+  check('volunteer', 'cannot update', (await errorCode(vol.incidents.updateIncident(report.id, { status: 'ack' }))) === 'forbidden');
+  const acked = await lead.incidents.updateIncident(report.id, { status: 'ack', severity: 'low' });
+  check('lead', 'acknowledges', acked.status === 'ack' && acked.severity === 'low' && acked.description === 'API check');
+  const handed = await lead.incidents.updateIncident(report.id, { assigned_team_id: MEDICAL }).catch((e) => e);
+  check('lead', 'hands it to another team', handed?.assigned_team_id === MEDICAL, handed?.message);
+  check('organizer', 'invalid update', (await errorCode(org.incidents.updateIncident(report.id, { status: 'nope' as never }))) === 'invalid_input');
+  check('organizer', 'unknown incident', (await errorCode(org.incidents.updateIncident('00000000-0000-4000-8009-000000000999', { status: 'ack' }))) === 'not_found');
+  await new Promise((r) => setTimeout(r, 2500));
+  check('organizer', 'realtime: new + updated', received.includes('open') && received.includes('ack'), received);
+  stop();
+
+  // Clean up: the organizer may delete incidents (0006) and photos (0008).
+  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const delRow = await client.from('incidents').delete().eq('description', 'API check').select('id');
+  const delPhoto = await client.storage.from('incident-photos').remove([report.photo_path!]);
+  check('organizer', 'cleanup', delRow.data?.length === 1 && delPhoto.data?.length === 1, delRow.error?.message ?? delPhoto.error?.message);
+}
+
+async function alerts() {
+  const ENTRANCE = '00000000-0000-4000-8003-000000000001';
+  const MEDICAL = '00000000-0000-4000-8003-000000000004';
+  const vol = await as('volunteer@redirect.demo');
+  const lead = await as('lead@redirect.demo');
+  const org = await as('organizer@redirect.demo');
+  const fan = await as(null);
+
+  for (const [who, api, email] of [['volunteer', vol, 'volunteer@redirect.demo'], ['lead', lead, 'lead@redirect.demo'], ['organizer', org, 'organizer@redirect.demo']] as const) {
+    const real = await api.alerts.listAlerts(EVENT);
+    const expected = await (await mockAs(email)).alerts.listAlerts(EVENT);
+    check(who, 'alerts like the mock', ids(real) === ids(expected), `${real.length} vs ${expected.length}`);
+  }
+  const fanList = await fan.alerts.listAlerts(EVENT);
+  check('fan', 'public alerts only', fanList.length > 0 && fanList.every((a) => a.audience.is_public));
+  const volPublic = await vol.alerts.listAlerts(EVENT, { publicOnly: true });
+  check('volunteer', 'publicOnly', ids(volPublic) === ids(fanList));
+
+  const got: Record<string, string[]> = { vol: [], fan: [], fanPublic: [], org: [] };
+  const stops = [
+    vol.alerts.subscribeToAlerts(EVENT, (a) => got.vol!.push(a.title)),
+    fan.alerts.subscribeToAlerts(EVENT, (a) => got.fan!.push(a.title)),
+    vol.alerts.subscribeToAlerts(EVENT, (a) => got.fanPublic!.push(a.title), { publicOnly: true }),
+    org.alerts.subscribeToAlerts(EVENT, (a) => got.org!.push(a.title)),
+  ];
+  await new Promise((r) => setTimeout(r, 6000));
+
+  const team = await lead.alerts.sendAlert(EVENT, { title: 'API check team', body: 'Hi', audience: { team_ids: [ENTRANCE] } });
+  check('lead', 'sends to own team', team.priority === 'info' && team.author_id !== null);
+  check('lead', 'not to another team', (await errorCode(lead.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x', audience: { team_ids: [MEDICAL] } }))) === 'forbidden');
+  check('lead', 'not to everyone', (await errorCode(lead.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x' }))) === 'forbidden');
+  check('volunteer', 'cannot send', (await errorCode(vol.alerts.sendAlert(EVENT, { title: 'API check x', body: 'x', audience: { team_ids: [ENTRANCE] } }))) === 'forbidden');
+  check('organizer', 'invalid input', (await errorCode(org.alerts.sendAlert(EVENT, { title: '', body: 'x' }))) === 'invalid_input');
+  await org.alerts.sendAlert(EVENT, { title: 'API check medical', body: 'x', audience: { team_ids: [MEDICAL] } });
+  await org.alerts.sendAlert(EVENT, { title: 'API check public', body: 'x', priority: 'warning', audience: { is_public: true } });
+  await new Promise((r) => setTimeout(r, 3000));
+  stops.forEach((stop) => stop());
+
+  const same = (a: string[], b: string[]) => [...a].sort().join('|') === [...b].sort().join('|');
+  check('volunteer', 'live: team + public, not medical', same(got.vol!, ['API check team', 'API check public']), got.vol);
+  check('fan', 'live: public only', same(got.fan!, ['API check public']), got.fan);
+  check('volunteer', 'live with publicOnly', same(got.fanPublic!, ['API check public']), got.fanPublic);
+  check('organizer', 'live: everything', same(got.org!, ['API check team', 'API check medical', 'API check public']), got.org);
+
+  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  await client.auth.signInWithPassword({ email: 'organizer@redirect.demo', password: 'echofields2026' });
+  const del = await client.from('alerts').delete().like('title', 'API check%').select('id');
+  check('organizer', 'cleanup', del.data?.length === 3, del.data?.length ?? del.error?.message);
+}
+
 async function main() {
   await map();
+  await crew();
+  await incidents();
+  await alerts();
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);
 }
