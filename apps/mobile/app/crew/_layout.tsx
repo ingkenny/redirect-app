@@ -7,7 +7,7 @@ import { CrewAlertsProvider } from '@/features/crew/hooks/CrewAlertsContext';
 import { HeaderBackButton } from '@/features/crew/components/HeaderBackButton';
 import { TabIcon } from '@/features/crew/components/TabIcon';
 import { useCurrentShift } from '@/features/crew/hooks/useCurrentShift';
-import { CREW_SCREENS, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
+import { CREW_SCREENS, crewPhase, crewTabsFor, type CrewScreen } from '@/features/crew/utils/crewTabs';
 import { openedFromNotification, registerPushToken } from '@/lib/notifications';
 import { useEventPhase } from '@/lib/phase';
 import { routes } from '@/lib/routes';
@@ -34,21 +34,22 @@ export default function CrewLayout() {
     if (userId) void registerPushToken();
   }, [userId]);
 
-  // Land on the phase's first tab: once at launch (unless a notification url or a deep link decides),
-  // then on every phase change while the app is open. Waits for the shift (exit posts) to be known.
+  // Land on the phase's first tab: at launch for cleanup/ended (unless a notification url or a deep link
+  // decides), and on every phase change while the app is open. In live everyone lands on Now: for exit
+  // staff the gate is only the first tab, never an automatic jump.
   const pathname = usePathname();
-  const ready = phase !== 'exit' || !shift.isPending;
-  const lastFirstTab = useRef<CrewScreen | null>(null);
+  const normalizedPhase = crewPhase(phase);
+  const target: CrewScreen = normalizedPhase === 'live' ? 'now' : firstTab;
+  const lastPhase = useRef<typeof normalizedPhase | null>(null);
   useEffect(() => {
-    if (!ready) return;
-    const previous = lastFirstTab.current;
-    lastFirstTab.current = firstTab;
-    if (previous === firstTab) return;
-    if (previous === null && (firstTab === 'now' || pathname !== routes.crewHome || openedFromNotification())) return;
-    router.navigate(`/crew/${firstTab}`);
-    // pathname is read only for the launch decision.
+    const previous = lastPhase.current;
+    lastPhase.current = normalizedPhase;
+    if (previous === normalizedPhase) return;
+    if (previous === null && (target === 'now' || pathname !== routes.crewHome || openedFromNotification())) return;
+    router.navigate(`/crew/${target}`);
+    // Only phase changes trigger a jump; pathname and target are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, firstTab]);
+  }, [normalizedPhase]);
 
   return (
     <CrewAlertsProvider>
