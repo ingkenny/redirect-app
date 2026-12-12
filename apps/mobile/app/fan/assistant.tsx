@@ -11,7 +11,7 @@ const SUGGESTIONS = ["What's playing now?", 'Nearest water?', 'Where can I eat?'
 export default function FanAssistantScreen() {
   const { messages, send, loading, reset } = useAssistant('fan');
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/(fan)/lineup'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/fan/lineup'));
 
   return (
     <View style={styles.root}>

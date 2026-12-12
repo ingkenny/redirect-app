@@ -56,7 +56,7 @@ export default function MyScheduleScreen() {
           title="No favorites yet"
           message="Star sets in the lineup and they show up here, with a warning when two clash."
           actionLabel="Browse the lineup"
-          onAction={() => router.push('/(fan)/lineup')}
+          onAction={() => router.push('/fan/lineup')}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
@@ -75,7 +75,7 @@ export default function MyScheduleScreen() {
                     now={now}
                     isFavorite={isFavorite(p.id)}
                     onToggleFavorite={() => toggle(p.id)}
-                    onPress={() => router.push({ pathname: '/(fan)/lineup/[artistId]', params: { artistId: p.artist_id } })}
+                    onPress={() => router.push({ pathname: '/fan/lineup/[artistId]', params: { artistId: p.artist_id } })}
                   />
                 </Fragment>
               ))}

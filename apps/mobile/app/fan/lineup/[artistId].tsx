@@ -19,7 +19,7 @@ import { colors, radius, spacing, typography } from '../../../src/theme';
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace('/(fan)/lineup');
+  else router.replace('/fan/lineup');
 }
 
 export default function ArtistScreen() {
@@ -75,7 +75,7 @@ export default function ArtistScreen() {
                     title="Show on map"
                     variant="secondary"
                     style={styles.mapBtn}
-                    onPress={() => router.push({ pathname: '/(fan)/map', params: { poi: p.stage_poi_id } })}
+                    onPress={() => router.push({ pathname: '/fan/map', params: { poi: p.stage_poi_id } })}
                   />
                 </Card>
               );

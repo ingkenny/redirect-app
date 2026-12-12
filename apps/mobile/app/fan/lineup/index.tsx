@@ -16,7 +16,7 @@ import { festivalDay, useLineup } from '../../../src/features/fan/hooks/useLineu
 import { useNow } from '../../../src/features/fan/hooks/useNow';
 import { colors, spacing } from '../../../src/theme';
 
-const openArtist = (artistId: string) => router.push({ pathname: '/(fan)/lineup/[artistId]', params: { artistId } });
+const openArtist = (artistId: string) => router.push({ pathname: '/fan/lineup/[artistId]', params: { artistId } });
 
 export default function LineupScreen() {
   const { data, isLoading, error, refetch } = useLineup();

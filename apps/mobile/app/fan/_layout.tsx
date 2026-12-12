@@ -11,6 +11,8 @@ function icon(glyph: string) {
   );
 }
 
+export const unstable_settings = { initialRouteName: 'lineup/index' };
+
 const hidden = { href: null } as const;
 
 export default function FanLayout() {
@@ -51,7 +53,7 @@ export default function FanLayout() {
 
       {showAsk ? (
         <Pressable
-          onPress={() => router.push('/(fan)/assistant')}
+          onPress={() => router.push('/fan/assistant')}
           accessibilityRole="button"
           accessibilityLabel="Ask the festival assistant"
           style={({ pressed }) => [
