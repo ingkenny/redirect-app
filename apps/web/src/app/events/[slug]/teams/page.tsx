@@ -35,7 +35,9 @@ export default function TeamsPage() {
 
   const teams = teamsQ.data ?? [];
   const byTeam = (id: string | null) => members.filter((m) => m.membership.team_id === id && m.membership.role !== 'organizer');
-  const noTeam = byTeam(null);
+  // Sellers run stands, not teams: they get their own card instead of "No team".
+  const sellers = byTeam(null).filter((m) => m.membership.role === 'seller');
+  const noTeam = byTeam(null).filter((m) => m.membership.role !== 'seller');
   const crew = members.filter((m) => m.membership.role !== 'organizer');
 
   return (
@@ -70,6 +72,7 @@ export default function TeamsPage() {
               {teams.map((t) => (
                 <TeamCard key={t.id} team={t} members={byTeam(t.id)} onEdit={() => setEditing(t)} onDelete={() => setDeleting(t)} />
               ))}
+              {sellers.length > 0 && <TeamCard team={null} title="Sellers" members={sellers} />}
               {noTeam.length > 0 && <TeamCard team={null} members={noTeam} />}
             </div>
           )
@@ -98,7 +101,20 @@ export default function TeamsPage() {
   );
 }
 
-function TeamCard({ team, members, onEdit, onDelete }: { team: Team | null; members: CrewMember[]; onEdit?: () => void; onDelete?: () => void }) {
+function TeamCard({
+  team,
+  title = 'No team',
+  members,
+  onEdit,
+  onDelete,
+}: {
+  team: Team | null;
+  /** Heading of a card without a team. */
+  title?: string;
+  members: CrewMember[];
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
   const color = team?.color ?? '#6B5C99';
   const lead = team ? members.find((m) => m.profile.id === team.lead_id) : undefined;
   const sorted = [...members].sort(
@@ -110,7 +126,7 @@ function TeamCard({ team, members, onEdit, onDelete }: { team: Team | null; memb
       <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0">
           <h3 className="font-display truncate text-3xl" style={{ color }}>
-            {team?.name ?? 'No team'}
+            {team?.name ?? title}
           </h3>
           <p className="text-xs text-dim">
             {members.length === 1 ? '1 person' : `${members.length} people`}
