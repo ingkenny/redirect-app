@@ -9,9 +9,10 @@ import { PhaseSwitcher } from '@/components/layout/PhaseSwitcher';
 
 export default function LiveOps({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const { data: event } = useQuery({
+  const { data: event, error } = useQuery({
     queryKey: ['admin', 'event', slug],
     queryFn: () => api.events.getEvent(slug),
+    retry: false,
   });
   useRealtime(event?.id);
   const { data: overview } = useQuery({
@@ -21,7 +22,14 @@ export default function LiveOps({ params }: { params: Promise<{ slug: string }> 
     refetchInterval: 10_000,
   });
 
-  if (!event) return <p className="p-8 text-zinc-400">Loading event…</p>;
+  if (error) {
+    return (
+      <p className="p-8 text-red-400">
+        Could not load event “{slug}”: {(error as Error).message}
+      </p>
+    );
+  }
+  if (!event) return <p className="p-8 text-zinc-400">Loading event “{slug}”…</p>;
   const o: Overview = overview ?? {};
 
   return (
