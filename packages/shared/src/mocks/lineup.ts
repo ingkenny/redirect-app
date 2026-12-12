@@ -5,15 +5,45 @@ const event_id = EVENT_ID;
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 
+// Official links, mostly from Wikidata (P1902 Spotify id, P2397 YouTube channel). null = not found.
+const SPOTIFY = 'https://open.spotify.com/artist/';
+const YT = 'https://www.youtube.com/';
+const LINKS: Record<number, [spotifyId: string, youtubePath: string | null]> = {
+  1: ['4Gso3d4CscCijv0lmajZWs', 'channel/UCgT01FILdWB9BsXBXKjpQ7A'],
+  2: ['1RyvyyTE3xzB2ZywiAwp0i', 'channel/UCSDvKdIQOwTfcyOimSi9oYA'],
+  3: ['699OTQXzgjhIYAHMy9RyPD', 'channel/UC652oRUvX1onwrrZ8ADJRPw'],
+  4: ['0VRj0yCOv2FXJNP47XQnx5', 'channel/UCU_xT0uVi5cku7cg9hDgkMA'],
+  5: ['3SozjO3Lat463tQICI9LcE', 'channel/UC8HOgNWipVorrlBH8oN2R-A'],
+  6: ['3qiHUAX7zY4Qnjx8TNUzVx', 'channel/UCV4UK9LNNLViFP4qZA_Wmfw'],
+  7: ['2rhFzFmezpnW82MNqEKVry', 'channel/UCdARoxad2UaIQPDy6fbz4Nw'],
+  8: ['3DHtfeD4PsmR9YGhCP4VF7', '@Nemzzz'],
+  9: ['2RDOrhPqAM4jzTRCEb19qX', 'channel/UCDwRsna1wodg4u-pcFYFtWw'],
+  10: ['5A7T1LAGJg5NXySBoIKUmF', null],
+  11: ['6N2Q9haXoRiIiSQTRv9MSb', '@HomixideGangVEVO'],
+  12: ['33CSqdyro89aOFiZb5fU5U', '@AlbertNbn'],
+  13: ['1V4elwsLx3Lz43ma61eySA', 'channel/UCFOWeeFanOlsfwro3hq-SIw'],
+  14: ['4RAbHb0oHO62If4S7h18L0', '@bugmafia'],
+  15: ['0GoJXmDr5UBG8ValCZe4om', 'channel/UCXEsaxE4BOzgDKa2kG48koA'],
+  16: ['20SBqzpuFoymhieHTNHUgl', 'channel/UCLV9oJFU9W_OX6pYsDlSwCA'],
+  17: ['6dKPNkSEQOrRRvZz63Y47F', 'channel/UCUTU-EtF2jkIILm6e2TYhZQ'],
+  18: ['3ZxemCGQmRuqoBPhQP5Gut', '@satrabenz2014'],
+  19: ['357du2352LkLWerYcY49WY', 'channel/UCYFKood3gc07PZalk4UAyAg'],
+};
+
 // Artists from the Beach, Please! 2026 posters; short bios written by the team. No photos.
-const artist = (n: number, name: string, genre: string, bio: string): Artist => ({
-  id: artistId(n),
-  event_id,
-  name,
-  genre,
-  image_url: null,
-  bio,
-});
+const artist = (n: number, name: string, genre: string, bio: string): Artist => {
+  const [spotifyId, youtubePath] = LINKS[n] ?? [null, null];
+  return {
+    id: artistId(n),
+    event_id,
+    name,
+    genre,
+    image_url: null,
+    bio,
+    spotify_url: spotifyId ? SPOTIFY + spotifyId : null,
+    youtube_url: youtubePath ? YT + youtubePath : null,
+  };
+};
 
 export const mockArtists: Artist[] = [
   // Headliners

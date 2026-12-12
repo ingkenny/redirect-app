@@ -273,6 +273,10 @@ export interface Artist {
   genre: string | null;
   image_url: string | null;
   bio: string | null;
+  /** Official Spotify artist page; null = fall back to a search link. */
+  spotify_url: string | null;
+  /** Official YouTube channel; null = fall back to a search link. */
+  youtube_url: string | null;
 }
 
 export interface Performance {
