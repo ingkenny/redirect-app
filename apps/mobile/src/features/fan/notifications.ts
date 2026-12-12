@@ -46,15 +46,59 @@ async function ensureChannel() {
   }).catch(() => {});
 }
 
+export type PermissionStatus = 'granted' | 'denied' | 'undetermined';
+
+export async function getPermissionStatus(): Promise<PermissionStatus> {
+  try {
+    const p = await Notifications.getPermissionsAsync();
+    return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
+  } catch (e) {
+    console.log('[notif] getPermissions failed', e);
+    return 'denied';
+  }
+}
+
 export async function ensurePermission(): Promise<boolean> {
   try {
     const current = await Notifications.getPermissionsAsync();
+    console.log('[notif] permission', current.status, 'canAskAgain', current.canAskAgain);
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
-    return (await Notifications.requestPermissionsAsync()).granted;
-  } catch {
+    const req = await Notifications.requestPermissionsAsync({
+      ios: { allowAlert: true, allowBadge: true, allowSound: true },
+    });
+    console.log('[notif] permission requested ->', req.status);
+    return req.granted;
+  } catch (e) {
+    console.log('[notif] permission error', e);
     return false;
   }
+}
+
+/** Fires a local notification in `seconds` s. Returns the notification id (or null). */
+async function fireIn(seconds: number, content: Notifications.NotificationContentInput): Promise<string | null> {
+  try {
+    await ensureChannel();
+    const id = await Notifications.scheduleNotificationAsync({
+      content: { ...content, sound: true },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds,
+        repeats: false,
+        channelId: CHANNEL,
+      },
+    });
+    console.log('[notif] scheduled in', seconds, 's ->', id, content.title);
+    return id;
+  } catch (e) {
+    console.log('[notif] schedule failed', e);
+    return null;
+  }
+}
+
+/** Demo helper: a test notification in 3 s. */
+export function sendTestNotification(artistName: string): Promise<string | null> {
+  return fireIn(3, { title: `${artistName} in 15 min`, body: 'Test notification · Redirect', data: { url: '/fan/lineup' } });
 }
 
 async function readMap(): Promise<Record<string, string>> {
@@ -76,38 +120,50 @@ export async function cancelSetReminder(perfId: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
 }
 
-/** 15 min before the (delay-adjusted) start; fires in 5 s if the set starts sooner. */
+/** 15 min before the (delay-adjusted) start; if sooner or already live, a notification in 5 s. */
 export async function scheduleSetReminder(perf: Performance, artistName: string, stageName: string): Promise<void> {
-  const startMs = new Date(withDelay(perf).starts_at).getTime();
-  if (startMs <= Date.now()) return; // already started
-  await cancelSetReminder(perf.id);
-  await ensureChannel();
-  const triggerMs = startMs - LEAD_MS;
-  const start = new Date(startMs);
-  try {
-    const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: `${artistName} in 15 min`,
-        body: `${stageName} · ${pad(start.getHours())}:${pad(start.getMinutes())}`,
-        data: { url: `/fan/lineup/${perf.artist_id}` },
-      },
-      trigger:
-        triggerMs <= Date.now()
-          ? { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL }
-          : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(triggerMs), channelId: CHANNEL },
-    });
-    const map = await readMap();
-    map[perf.id] = id;
-    await AsyncStorage.setItem(KEY, JSON.stringify(map)).catch(() => {});
-  } catch {
-    // scheduling is best effort
+  const shifted = withDelay(perf);
+  const startMs = new Date(shifted.starts_at).getTime();
+  const endMs = new Date(shifted.ends_at).getTime();
+  const now = Date.now();
+  if (endMs <= now) {
+    console.log('[notif] set already over, no reminder', perf.id);
+    return;
   }
+  await cancelSetReminder(perf.id);
+  const start = new Date(startMs);
+  const hhmm = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
+  const data = { url: `/fan/lineup/${perf.artist_id}` };
+  const triggerMs = startMs - LEAD_MS;
+
+  let id: string | null;
+  if (startMs <= now) {
+    id = await fireIn(5, { title: `${artistName} is on now`, body: `${stageName} · since ${hhmm}`, data });
+  } else if (triggerMs <= now) {
+    const min = Math.max(1, Math.round((startMs - now) / 60000));
+    id = await fireIn(5, { title: `${artistName} in ${min} min`, body: `${stageName} · ${hhmm}`, data });
+  } else {
+    try {
+      await ensureChannel();
+      id = await Notifications.scheduleNotificationAsync({
+        content: { title: `${artistName} in 15 min`, body: `${stageName} · ${hhmm}`, data, sound: true },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(triggerMs), channelId: CHANNEL },
+      });
+      console.log('[notif] scheduled for', new Date(triggerMs).toISOString(), '->', id);
+    } catch (e) {
+      console.log('[notif] schedule failed', e);
+      id = null;
+    }
+  }
+  if (!id) return;
+  const map = await readMap();
+  map[perf.id] = id;
+  await AsyncStorage.setItem(KEY, JSON.stringify(map)).catch(() => {});
 }
 
 export async function notifyAlert(alert: Alert): Promise<void> {
   try {
-    const current = await Notifications.getPermissionsAsync();
-    if (!current.granted) return;
+    if (!(await ensurePermission())) return;
     await ensureChannel();
     const critical = alert.priority === 'critical';
     await Notifications.scheduleNotificationAsync({
@@ -115,11 +171,13 @@ export async function notifyAlert(alert: Alert): Promise<void> {
         title: alert.title,
         body: alert.body,
         data: { url: '/fan/news' },
-        ...(critical ? { priority: Notifications.AndroidNotificationPriority.MAX, sound: true } : {}),
+        sound: true,
+        ...(critical ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       },
       trigger: null,
     });
-  } catch {
-    // best effort
+    console.log('[notif] alert shown', alert.id);
+  } catch (e) {
+    console.log('[notif] alert failed', e);
   }
 }
