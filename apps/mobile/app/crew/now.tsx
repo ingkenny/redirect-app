@@ -64,6 +64,12 @@ export default function NowScreen() {
           onPress={() => router.push('/crew/report')}
           accessibilityLabel="Report an incident"
         />
+        <Button
+          title="💬 Ask the assistant"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/crew/assistant')}
+        />
 
         {shiftQuery.isPending ? (
           <LoadingView label="Loading your shift…" />

@@ -5,5 +5,8 @@ export const crewKeys = {
   pois: (eventId: string) => ['crew', 'pois', eventId] as const,
   zones: (eventId: string) => ['crew', 'zones', eventId] as const,
   alerts: (eventId: string) => ['crew', 'alerts', eventId] as const,
+  infoPages: (eventId: string) => ['crew', 'info-pages', eventId] as const,
+  contacts: (eventId: string) => ['crew', 'contacts', eventId] as const,
+  team: (teamId: string) => ['crew', 'team', teamId] as const,
   briefing: (shiftId: string) => ['crew', 'briefing', shiftId] as const,
 };
