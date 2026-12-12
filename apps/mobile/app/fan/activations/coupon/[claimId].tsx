@@ -40,7 +40,7 @@ export default function CouponUseScreen() {
     <View style={[styles.root, { backgroundColor: bg }]}>
       <SafeAreaView style={styles.safe}>
         <Text style={[typography.caption, styles.dark]}>{brand.toUpperCase()}</Text>
-        <Text style={[typography.heading, styles.dark, styles.center]}>{offer.title}</Text>
+        <Text style={[typography.heading, styles.dark, styles.center, styles.pad]}>{offer.title}</Text>
         <Text style={[typography.display, styles.dark, styles.value]} adjustsFontSizeToFit numberOfLines={1}>{offer.value_label}</Text>
 
         <View style={styles.codeBox}>
@@ -64,7 +64,7 @@ export default function CouponUseScreen() {
         <Text style={[typography.body, styles.dark, styles.center]}>
           {redeemed ? 'Enjoy! This coupon has been redeemed.' : 'Show this screen at the stand'}
         </Text>
-        <Button title="Done" variant="secondary" onPress={() => router.back()} fullWidth />
+        <Button title="Done" variant="secondary" onPress={() => router.navigate('/fan/activations')} fullWidth />
       </SafeAreaView>
     </View>
   );
@@ -73,14 +73,15 @@ export default function CouponUseScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   safe: { flex: 1, padding: spacing.xl, gap: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  pad: { paddingTop: 4 },
   dark: { color: '#0B0620' },
   center: { textAlign: 'center' },
-  value: { fontSize: 72, lineHeight: 80, alignSelf: 'stretch', textAlign: 'center' },
+  value: { fontSize: 72, lineHeight: 90, paddingTop: 4, alignSelf: 'stretch', textAlign: 'center' },
   dimmed: { opacity: 0.15 },
   qr: { alignItems: 'center', justifyContent: 'center' },
   usedOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   codeBox: { gap: spacing.md, backgroundColor: '#fff', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignSelf: 'stretch', alignItems: 'center' },
-  code: { fontSize: 56, fontWeight: '900', letterSpacing: 10, color: '#0B0620', fontVariant: ['tabular-nums'] },
+  code: { fontSize: 56, fontWeight: '900', lineHeight: 70, paddingTop: 4, letterSpacing: 10, color: '#0B0620', fontVariant: ['tabular-nums'] },
   used: { backgroundColor: '#0B0620', borderRadius: radius.lg, paddingVertical: spacing.xl, paddingHorizontal: spacing.xxl },
-  usedText: { fontSize: 44, fontWeight: '900', color: colors.success },
+  usedText: { fontSize: 44, lineHeight: 56, paddingTop: 4, fontWeight: '900', color: colors.success },
 });

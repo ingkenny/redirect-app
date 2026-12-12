@@ -34,6 +34,6 @@ function Stat({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.xl },
   stat: { gap: spacing.xs, alignItems: 'flex-start' },
-  value: { color: colors.text, fontSize: 72, lineHeight: 80 },
+  value: { color: colors.text, fontSize: 72, lineHeight: 90, paddingTop: 4 },
   label: { color: colors.text },
 });
