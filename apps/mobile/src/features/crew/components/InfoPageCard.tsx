@@ -23,6 +23,6 @@ export function InfoPageCard({ page }: { page: InfoPage }) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { color: colors.text, flexShrink: 1 },
-  chevron: { color: colors.accent, fontSize: 22 },
+  chevron: { color: colors.accent, fontSize: 22, lineHeight: 28 },
   body: { color: colors.textMuted, marginTop: spacing.sm },
 });
