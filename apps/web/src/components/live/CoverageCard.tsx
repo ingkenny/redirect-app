@@ -6,26 +6,26 @@ export function CoverageCard({ overview }: { overview: LiveOverview | undefined 
   const covered = overview?.posts_covered ?? 0;
   const total = overview?.posts_total ?? 0;
   const pct = total ? Math.round((covered / total) * 100) : 0;
-  const color = !total ? '#9583C4' : pct >= 90 ? '#2EF59A' : pct >= 60 ? '#FFC53D' : '#FF5A6E';
+  const color = !total ? '#A08FD6' : pct >= 90 ? '#39FF14' : pct >= 60 ? '#FFC53D' : '#FF5A6E';
   return (
     <Card className="relative overflow-hidden p-6">
-      <div aria-hidden className="absolute -top-16 -right-16 size-48 rounded-full opacity-20 blur-3xl" style={{ background: color }} />
-      <p className="text-xs font-semibold tracking-[0.18em] text-dim uppercase">Posts covered now</p>
-      <p className="mt-3 text-7xl leading-none font-black tabular-nums" style={{ color }}>
+      <div aria-hidden className="absolute -top-14 -right-14 size-40 rounded-full opacity-25 blur-3xl" style={{ background: color }} />
+      <p className="tri font-display text-lg text-ink">Posts covered</p>
+      <p className="font-display mt-4 text-7xl tabular-nums" style={{ color, textShadow: `0 0 22px ${color}66` }}>
         {covered}
-        <span className="text-3xl font-bold text-dim"> / {total}</span>
+        <span className="text-4xl text-dim"> / {total}</span>
       </p>
       <div
-        className="mt-5 h-2.5 overflow-hidden rounded-full bg-night"
+        className="mt-4 h-3 overflow-hidden rounded-full bg-night/80 ring-1 ring-line/60"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label="Post coverage"
       >
-        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color, boxShadow: `0 0 12px ${color}` }} />
       </div>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 text-sm font-medium text-muted">
         {total ? `${pct}% of active posts have someone checked in` : 'No shifts running right now'}
       </p>
     </Card>
