@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mockStore } from '../mocks/store';
 import { mockActivations, realActivations, type ActivationsApi } from './activations';
-import { mockAdmin, type AdminApi } from './admin';
+import { mockAdmin, realAdmin, type AdminApi } from './admin';
 import { mockAi, type AiApi } from './ai';
 import { mockAlerts, realAlerts, type AlertsApi } from './alerts';
 import { mockAuth, realAuth, type AuthApi } from './auth';
@@ -11,7 +11,7 @@ import { mockEvents, realEvents, type EventsApi } from './events';
 import { mockExits, type ExitsApi } from './exits';
 import { notImplemented } from './helpers';
 import { mockIncidents, realIncidents, type IncidentsApi } from './incidents';
-import { mockInfo, type InfoApi } from './info';
+import { mockInfo, realInfo, type InfoApi } from './info';
 import { mockLineup, realLineup, type LineupApi } from './lineup';
 import { mockMap, realMap, type MapApi } from './map';
 import { mockRecap, type RecapApi } from './recap';
@@ -73,8 +73,8 @@ export function createRedirectApi(options: CreateRedirectApiOptions): RedirectAp
     lineup: realLineup(client),
     activations: realActivations(client),
     recap: notImplemented<RecapApi>('recap'),
-    info: notImplemented<InfoApi>('info'),
-    admin: notImplemented<AdminApi>('admin'),
+    info: realInfo(client),
+    admin: realAdmin(client),
     ai: notImplemented<AiApi>('ai'),
     transport: realTransport(client),
   };

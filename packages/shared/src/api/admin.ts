@@ -45,8 +45,9 @@ import {
 import { shiftAssignmentInputSchema, shiftInputSchema, type ShiftAssignmentInput, type ShiftInput } from '../schemas/shift';
 import { taskInputSchema, type TaskInput } from '../schemas/task';
 import { isNow } from '../utils/time';
-import { RedirectApiError } from './errors';
-import { parseInput, requireMockRole } from './helpers';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { RedirectApiError, toApiError } from './errors';
+import { parseInput, requireMockRole, requireWritten, signedUrls } from './helpers';
 
 /** list / create-or-update / delete for one organizer table. */
 export interface CrudApi<T, Input, Key = string> {
@@ -129,6 +130,264 @@ function generateCode(): string {
   const part = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
   return `ECHO-${part}`;
 }
+
+// ---------- Supabase ----------
+
+const CLEANUP_PHOTOS_BUCKET = 'cleanup-photos';
+const CLEANUP_ASSIGNMENT_COLUMNS =
+  'id, cleanup_zone_id, user_id, checklist_state, before_photo_path, after_photo_path, status, done_at';
+
+/** Adds the signed photo URLs to cleanup assignment rows. Also used by the cleanup namespace. */
+export async function withCleanupPhotoUrls(
+  client: SupabaseClient,
+  rows: Omit<CleanupAssignment, 'before_photo_url' | 'after_photo_url'>[],
+): Promise<CleanupAssignment[]> {
+  const [before, after] = await Promise.all([
+    signedUrls(client, CLEANUP_PHOTOS_BUCKET, rows.map((r) => r.before_photo_path)),
+    signedUrls(client, CLEANUP_PHOTOS_BUCKET, rows.map((r) => r.after_photo_path)),
+  ]);
+  return rows.map((r, i) => ({ ...r, before_photo_url: before[i] ?? null, after_photo_url: after[i] ?? null }));
+}
+
+/** Postgres errors a form can show. */
+function writeError(error: { code?: string; message?: string }, what: string): RedirectApiError {
+  if (error.code === '23503') return new RedirectApiError(`${what}: something it points to does not exist.`, 'invalid_input', error);
+  if (error.code === '23505') return new RedirectApiError(`${what}: this already exists.`, 'invalid_input', error);
+  if (error.code === '23514') return new RedirectApiError(`${what}: a value is not allowed.`, 'invalid_input', error);
+  return toApiError(error, `Could not save the ${what.toLowerCase()}`);
+}
+
+interface RealCrudConfig<S extends z.ZodType> {
+  table: string;
+  columns: string;
+  schema: S;
+  what: string;
+  /** Optional columns the mock resets to null when left out (upsert replaces the whole row). */
+  nulls?: string[];
+  order?: string;
+}
+
+export function realAdmin(client: SupabaseClient): AdminApi {
+  async function requireOrganizer(eventId: string): Promise<void> {
+    const { data, error } = await client.rpc('is_organizer', { p_event_id: eventId });
+    if (error) throw toApiError(error, 'Could not check your role');
+    if (data !== true) throw new RedirectApiError('Only organizers can do this.', 'forbidden');
+  }
+
+  /** Event of a row the user can see, or null (missing or hidden by RLS). */
+  async function eventOf(table: string, match: Record<string, string>): Promise<string | null> {
+    const { data, error } = await client.from(table).select('event_id').match(match).maybeSingle();
+    if (error) throw toApiError(error, 'Could not load the item');
+    return (data?.event_id as string | undefined) ?? null;
+  }
+
+  /** Delete like the mock: a missing key is a no-op, someone else's event is forbidden. */
+  async function removeRow(table: string, match: Record<string, string>, what: string): Promise<void> {
+    const eventId = await eventOf(table, match);
+    if (!eventId) return;
+    await requireOrganizer(eventId);
+    const { error } = await client.from(table).delete().match(match);
+    if (error) throw toApiError(error, `Could not delete the ${what.toLowerCase()}`);
+  }
+
+  async function list<T>(table: string, columns: string, eventId: string, order: string): Promise<T[]> {
+    await requireOrganizer(eventId);
+    const { data, error } = await client.from(table).select(columns).eq('event_id', eventId).order(order);
+    if (error) throw toApiError(error, 'Could not load the list');
+    return (data ?? []) as T[];
+  }
+
+  /** Tables keyed by `id` with an `event_id` column. */
+  function crud<T, S extends z.ZodType>(config: RealCrudConfig<S>): CrudApi<T, z.input<S>> {
+    return {
+      list: (eventId) => list<T>(config.table, config.columns, eventId, config.order ?? 'id'),
+      async upsert(input) {
+        const { id, ...values } = parseInput(config.schema, input) as { id?: string; event_id: string };
+        await requireOrganizer(values.event_id);
+        const row = { ...Object.fromEntries((config.nulls ?? []).map((c) => [c, null])), ...values };
+        const query = id
+          ? client.from(config.table).update(row).eq('id', id).select(config.columns)
+          : client.from(config.table).insert(row).select(config.columns);
+        const { data, error } = await query;
+        if (error) throw writeError(error, config.what);
+        return requireWritten(data as T[] | null, config.what, 'not_found');
+      },
+      remove: (id) => removeRow(config.table, { id }, config.what),
+    };
+  }
+
+  return {
+    teams: crud<Team, typeof teamInputSchema>({
+      table: 'teams', columns: 'id, event_id, name, color, lead_id', schema: teamInputSchema, what: 'Team', nulls: ['lead_id'],
+    }),
+    shifts: crud<Shift, typeof shiftInputSchema>({
+      table: 'shifts', columns: 'id, event_id, team_id, post_poi_id, title, starts_at, ends_at', schema: shiftInputSchema,
+      what: 'Shift', nulls: ['post_poi_id'], order: 'starts_at',
+    }),
+
+    assignments: {
+      async list(eventId) {
+        return list<ShiftAssignment>('shift_assignments', 'shift_id, user_id, checked_in_at, checked_out_at', eventId, 'shift_id');
+      },
+      async upsert(input) {
+        const key = parseInput(shiftAssignmentInputSchema, input);
+        const eventId = await eventOf('shifts', { id: key.shift_id });
+        if (!eventId) throw new RedirectApiError('Shift not found.', 'not_found');
+        await requireOrganizer(eventId);
+        const columns = 'shift_id, user_id, checked_in_at, checked_out_at';
+        const { data, error } = await client.from('shift_assignments').insert(key).select(columns);
+        // Already assigned: return the existing row, like the mock.
+        if (error?.code === '23505') {
+          const existing = await client.from('shift_assignments').select(columns).match(key).single();
+          if (existing.error) throw toApiError(existing.error, 'Could not load the assignment');
+          return existing.data as ShiftAssignment;
+        }
+        if (error) throw writeError(error, 'Assignment');
+        return requireWritten(data as ShiftAssignment[] | null, 'Assignment');
+      },
+      remove: (key) => removeRow('shift_assignments', { shift_id: key.shift_id, user_id: key.user_id }, 'Assignment'),
+    },
+
+    tasks: crud<Task, typeof taskInputSchema>({
+      table: 'tasks', columns: 'id, event_id, shift_id, team_id, assignee_id, title, description, poi_id, status, priority, due_at',
+      schema: taskInputSchema, what: 'Task', nulls: ['shift_id', 'team_id', 'assignee_id', 'description', 'poi_id', 'due_at'],
+    }),
+
+    inviteCodes: {
+      list: (eventId) => list<InviteCode>('invite_codes', 'code, event_id, role, team_id, max_uses, used_count', eventId, 'code'),
+      async upsert(input) {
+        const data = parseInput(inviteCodeInputSchema, input);
+        await requireOrganizer(data.event_id);
+        const columns = 'code, event_id, role, team_id, max_uses, used_count';
+        const row = { event_id: data.event_id, role: data.role, team_id: data.team_id ?? null, max_uses: data.max_uses ?? null };
+        // A given code is created or updated (used_count is kept); an empty one is generated.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const { data: rows, error } = data.code
+            ? await client.from('invite_codes').upsert({ code: data.code, ...row }, { onConflict: 'code' }).select(columns)
+            : await client.from('invite_codes').insert({ code: generateCode(), ...row }).select(columns);
+          if (error?.code === '23505' && !data.code) continue;
+          if (error) throw writeError(error, 'Invite code');
+          return requireWritten(rows as InviteCode[] | null, 'Invite code');
+        }
+        throw new RedirectApiError('Could not generate a free code, try again.', 'unknown');
+      },
+      remove: (code) => removeRow('invite_codes', { code }, 'Invite code'),
+    },
+
+    artists: crud<Artist, typeof artistInputSchema>({
+      table: 'artists', columns: 'id, event_id, name, genre, image_url, bio, spotify_url, youtube_url', schema: artistInputSchema,
+      what: 'Artist', nulls: ['genre', 'image_url', 'bio', 'spotify_url', 'youtube_url'], order: 'name',
+    }),
+    performances: crud<Performance, typeof performanceInputSchema>({
+      table: 'performances', columns: 'id, event_id, artist_id, stage_poi_id, starts_at, ends_at, status, delay_min',
+      schema: performanceInputSchema, what: 'Performance', order: 'starts_at',
+    }),
+    activations: crud<Activation, typeof activationInputSchema>({
+      table: 'activations', columns: 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url',
+      schema: activationInputSchema, what: 'Activation', nulls: ['description', 'poi_id', 'image_url'], order: 'starts_at',
+    }),
+    infoPages: crud<InfoPage, typeof infoPageInputSchema>({
+      table: 'info_pages', columns: 'id, event_id, audience, title, body_md, sort', schema: infoPageInputSchema,
+      what: 'Info page', order: 'sort',
+    }),
+    contacts: crud<Contact, typeof contactInputSchema>({
+      table: 'contacts', columns: 'id, event_id, name, role_label, phone, audience', schema: contactInputSchema, what: 'Contact',
+    }),
+    cleanupZones: crud<CleanupZone, typeof cleanupZoneInputSchema>({
+      table: 'cleanup_zones', columns: 'id, event_id, zone_id, required_volunteers, checklist, status, verified_by, ai_plan',
+      schema: cleanupZoneInputSchema, what: 'Cleanup zone',
+    }),
+
+    cleanupAssignments: {
+      async list(eventId) {
+        const rows = await list<CleanupAssignment>('cleanup_assignments', CLEANUP_ASSIGNMENT_COLUMNS, eventId, 'id');
+        return withCleanupPhotoUrls(client, rows);
+      },
+      async upsert(input) {
+        const { id, cleanup_zone_id, user_id } = parseInput(cleanupAssignmentInputSchema, input);
+        const eventId = await eventOf('cleanup_zones', { id: cleanup_zone_id });
+        if (!eventId) throw new RedirectApiError('Cleanup zone not found.', 'not_found');
+        await requireOrganizer(eventId);
+        const query = id
+          ? client.from('cleanup_assignments').update({ cleanup_zone_id, user_id }).eq('id', id).select(CLEANUP_ASSIGNMENT_COLUMNS)
+          : client.from('cleanup_assignments').insert({ cleanup_zone_id, user_id }).select(CLEANUP_ASSIGNMENT_COLUMNS);
+        const { data, error } = await query;
+        if (error) throw writeError(error, 'Cleanup assignment');
+        const [row] = await withCleanupPhotoUrls(client, [requireWritten(data as CleanupAssignment[] | null, 'Cleanup assignment', 'not_found')]);
+        return row!;
+      },
+      remove: (id) => removeRow('cleanup_assignments', { id }, 'Cleanup assignment'),
+    },
+
+    async listMembers(eventId) {
+      const { data: role, error: roleError } = await client.rpc('my_role', { p_event_id: eventId });
+      if (roleError) throw toApiError(roleError, 'Could not check your role');
+      if (role !== 'organizer' && role !== 'lead') throw new RedirectApiError("You don't have access to this.", 'forbidden');
+      const { data, error } = await client
+        .from('event_members')
+        .select('event_id, user_id, role, team_id, profile:profiles(id, display_name, phone)')
+        .eq('event_id', eventId)
+        .order('created_at');
+      if (error) throw toApiError(error, 'Could not load the crew');
+      return (data ?? []).flatMap(({ profile, ...membership }) =>
+        profile ? [{ membership: membership as CrewMember['membership'], profile: profile as unknown as CrewMember['profile'] }] : [],
+      );
+    },
+
+    async setEventPhase(eventId, phase) {
+      if (!EVENT_PHASES.includes(phase)) throw new RedirectApiError('Unknown phase.', 'invalid_input');
+      await requireOrganizer(eventId);
+      const { data, error } = await client
+        .from('events')
+        .update({ phase })
+        .eq('id', eventId)
+        .select('id, slug, name, starts_at, ends_at, venue_map_path, timezone, phase');
+      if (error) throw toApiError(error, 'Could not change the phase');
+      return requireWritten(data as Event[] | null, 'Event', 'not_found');
+    },
+
+    // Same numbers as the mock, computed from a few small queries.
+    async getLiveOverview(eventId) {
+      await requireOrganizer(eventId);
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const hourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+      const [shifts, incidents, alerts] = await Promise.all([
+        client.from('shifts').select('id, post_poi_id').eq('event_id', eventId).lte('starts_at', nowIso).gt('ends_at', nowIso),
+        client.from('incidents').select('severity, ai_suggestion').eq('event_id', eventId).neq('status', 'resolved'),
+        client.from('alerts').select('id', { count: 'exact', head: true }).eq('event_id', eventId).gt('created_at', hourAgo),
+      ]);
+      for (const r of [shifts, incidents, alerts]) if (r.error) throw toApiError(r.error, 'Could not load the overview');
+      const active = shifts.data ?? [];
+      const { data: onShift, error } = active.length
+        ? await client
+            .from('shift_assignments')
+            .select('shift_id, checked_in_at, checked_out_at')
+            .in('shift_id', active.map((s) => s.id as string))
+        : { data: [], error: null };
+      if (error) throw toApiError(error, 'Could not load the overview');
+      const checkedIn = (onShift ?? []).filter((a) => a.checked_in_at && !a.checked_out_at);
+      const posts = new Set(active.flatMap((s) => (s.post_poi_id ? [s.post_poi_id as string] : [])));
+      const covered = new Set(
+        active.filter((s) => s.post_poi_id && checkedIn.some((a) => a.shift_id === s.id)).map((s) => s.post_poi_id as string),
+      );
+      const open = incidents.data ?? [];
+      return {
+        posts_total: posts.size,
+        posts_covered: covered.size,
+        crew_on_shift: (onShift ?? []).length,
+        crew_checked_in: checkedIn.length,
+        open_incidents: open.length,
+        critical_incidents: open.filter(
+          (i) => (i.severity ?? (i.ai_suggestion as { severity?: string } | null)?.severity) === 'critical',
+        ).length,
+        alerts_last_hour: alerts.count ?? 0,
+      };
+    },
+  };
+}
+
+// ---------- Mock ----------
 
 export function mockAdmin(store: MockStore = mockStore): AdminApi {
   const shiftEvent = (shiftId: string) => store.shifts.find((s) => s.id === shiftId)?.event_id;
