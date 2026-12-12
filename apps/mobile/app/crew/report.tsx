@@ -1,10 +1,12 @@
-// TODO (Rares)
-import { Text, View } from 'react-native';
+// PLACEHOLDER until step 8 (incident form).
+import { ComingSoon } from '@/features/crew/components/ComingSoon';
 
-export default function Screen() {
+export default function ReportScreen() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>TODO: apps/mobile/app/crew/report.tsx</Text>
-    </View>
+    <ComingSoon
+      title="Report incident"
+      emoji="🚨"
+      message="The incident form (category, description, photo, location on the map) is coming next."
+    />
   );
 }
