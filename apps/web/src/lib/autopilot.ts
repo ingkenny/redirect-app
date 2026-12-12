@@ -47,7 +47,7 @@ export function useAutopilot(eventId: string): { on: boolean; lastRun: number | 
 // Several dashboards may be open (laptop + projector); only one of them writes estimates.
 
 const TAB_ID = Math.random().toString(36).slice(2);
-const LOCK_STALE_MS = 75_000;
+const LOCK_STALE_MS = 30_000;
 
 /** True if this tab holds (or just took) the autopilot lock for the event. */
 export function claimAutopilotLock(eventId: string): boolean {

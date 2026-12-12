@@ -14,6 +14,7 @@ export default function AuthLayout() {
     >
       <Stack.Screen name="login" options={{ title: 'Crew sign in' }} />
       <Stack.Screen name="join" options={{ title: 'Join with a code' }} />
+      <Stack.Screen name="seller" options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
   );
 }

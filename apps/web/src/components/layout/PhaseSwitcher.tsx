@@ -10,6 +10,11 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 
 const PHASE_META: Record<EventPhase, { label: string; color: string; effect: string }> = {
+  setup: {
+    label: 'Setup',
+    color: '#FFC53D',
+    effect: 'Volunteers open straight on their setup zone and checklist. Fans see “Festival starts soon” and the line-up.',
+  },
   live: {
     label: 'Live',
     color: '#39FF14',
@@ -24,7 +29,7 @@ const PHASE_META: Record<EventPhase, { label: string; color: string; effect: str
 /** Phases offered on the dashboard. 'exit' is left out on purpose: exits run during Live. */
 const PHASES = EVENT_PHASES.filter((p) => p !== 'exit');
 
-/** live -> cleanup -> ended. Every phone switches screens when this changes. */
+/** setup -> live -> cleanup -> ended. Every phone switches screens when this changes. */
 export function PhaseSwitcher({ event }: { event: Event }) {
   const qc = useQueryClient();
   const [pending, setPending] = useState<EventPhase | null>(null);
@@ -85,5 +90,19 @@ export function PhaseSwitcher({ event }: { event: Event }) {
         )}
       </Dialog>
     </>
+  );
+}
+
+/** Read-only phase pill for leads and staff (only organizers change the phase). */
+export function PhaseBadge({ phase }: { phase: EventPhase }) {
+  const meta = PHASE_META[phase];
+  return (
+    <span
+      className="font-display rounded-full px-3.5 py-1 text-lg text-night"
+      style={{ background: meta.color, boxShadow: `0 0 18px -4px ${meta.color}` }}
+      title="Current event phase (set by the organizers)"
+    >
+      {meta.label}
+    </span>
   );
 }

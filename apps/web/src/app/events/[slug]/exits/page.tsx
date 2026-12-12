@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, QueryState } from '@/components/ui/States';
 import { VenueCanvas } from '@/components/map/VenueCanvas';
 import { GateCard } from '@/components/exits/GateCard';
+import { useRecentChanges } from '@/lib/use-recent-changes';
 import { AutopilotToggle } from '@/components/live/AutopilotToggle';
 
 type LogEntry = { id: number; at: string; gate: string; text: string; color: string };
@@ -40,6 +41,7 @@ export default function ExitsPage() {
   const pois = usePois().data ?? [];
   const zones = useZones().data ?? [];
   const exits = exitsQ.data ?? [];
+  const waitChanges = useRecentChanges(exitsQ.data, (x) => x.poi.id, (x) => x.gate.wait_min);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Where the crowd leaves from: a stage, by default the first one.
@@ -140,6 +142,7 @@ export default function ExitsPage() {
                       selected={x.poi.id === selectedId}
                       recommended={x.poi.id === best?.poi.id}
                       saving={update.isPending && update.variables?.poiId === x.poi.id}
+                      change={waitChanges.get(x.poi.id)}
                       onSelect={() => setSelectedId(x.poi.id === selectedId ? null : x.poi.id)}
                       onChange={(patch) => update.mutate({ poiId: x.poi.id, patch })}
                     />

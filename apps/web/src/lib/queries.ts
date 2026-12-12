@@ -1,6 +1,7 @@
 'use client';
 // Shared read queries, so every page uses the same keys and caches.
 import { useQuery } from '@tanstack/react-query';
+import type { CleanupKind } from '@redirect/shared';
 import { api, USE_MOCKS } from './api';
 import { useEvent } from './event-context';
 import { keys } from './keys';
@@ -72,9 +73,9 @@ export function usePerformances() {
   return useQuery({ queryKey: keys.performances(event.id), queryFn: () => api.lineup.listPerformances(event.id) });
 }
 
-export function useCleanupProgress() {
+export function useCleanupProgress(kind: CleanupKind = 'cleanup') {
   const { event } = useEvent();
-  return useQuery({ queryKey: keys.cleanup(event.id), queryFn: () => api.cleanup.listCleanupProgress(event.id) });
+  return useQuery({ queryKey: keys.cleanup(event.id, kind), queryFn: () => api.cleanup.listCleanupProgress(event.id, kind) });
 }
 
 /** id -> item lookup, memo-free (lists here are small). */

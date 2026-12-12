@@ -22,7 +22,10 @@ export function resolveRedirect(
 
   if (!user) return atWelcome || inAuth ? null : routes.welcome;
 
-  // Crew (any role, including organizers) live in the crew group.
+  // Sellers work on the web dashboard; on mobile they only get a "use the web" screen.
+  if (membership?.role === 'seller') return inAuth && screen === 'seller' ? null : routes.seller;
+
+  // Crew (any other role, including organizers) live in the crew group.
   if (membership) return group === 'crew' || group === 'critical-alert' ? null : routes.crewHome;
 
   // Anonymous without membership: festival-goer. (auth) stays reachable so a guest can redeem an invite code.

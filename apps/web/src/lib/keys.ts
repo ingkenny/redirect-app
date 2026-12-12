@@ -1,3 +1,5 @@
+import type { CleanupKind } from '@redirect/shared';
+
 // React Query keys. Everything in the dashboard starts with 'admin' (team convention).
 export const keys = {
   event: (slug: string) => ['admin', 'event', slug] as const,
@@ -23,8 +25,20 @@ export const keys = {
   activations: (eventId: string) => ['admin', 'activations', eventId] as const,
   infoPages: (eventId: string) => ['admin', 'infoPages', eventId] as const,
   contacts: (eventId: string) => ['admin', 'contacts', eventId] as const,
-  cleanup: (eventId: string) => ['admin', 'cleanup', eventId] as const,
-  cleanupZones: (eventId: string) => ['admin', 'cleanupZones', eventId] as const,
+  // Setup and cleanup zones; leave kind out to match both (invalidation).
+  cleanup: (eventId: string, kind?: CleanupKind) => (kind ? (['admin', 'cleanup', eventId, kind] as const) : (['admin', 'cleanup', eventId] as const)),
+  cleanupZones: (eventId: string, kind?: CleanupKind) =>
+    kind ? (['admin', 'cleanupZones', eventId, kind] as const) : (['admin', 'cleanupZones', eventId] as const),
   recaps: (eventId: string) => ['admin', 'recaps', eventId] as const,
   moments: (eventId: string, day: string) => ['admin', 'moments', eventId, day] as const,
+  // Lead and staff views (their own shift and tasks, their team).
+  myShift: (eventId: string) => ['admin', 'myShift', eventId] as const,
+  myTasks: (eventId: string) => ['admin', 'myTasks', eventId] as const,
+  teamTasks: (teamId: string) => ['admin', 'teamTasks', teamId] as const,
+  teamStatus: (teamId: string) => ['admin', 'teamStatus', teamId] as const,
+  crewInfo: (eventId: string) => ['admin', 'crewInfo', eventId] as const,
+  // Seller views (their stands, offers and coupon stats).
+  sellerStands: (eventId: string) => ['admin', 'sellerStands', eventId] as const,
+  myOffers: (eventId: string) => ['admin', 'myOffers', eventId] as const,
+  offerStats: (eventId: string) => ['admin', 'offerStats', eventId] as const,
 };
