@@ -24,6 +24,7 @@ export type Database = {
           image_url: string | null
           poi_id: string | null
           queue_level: string
+          seller_id: string | null
           starts_at: string
           title: string
         }
@@ -37,6 +38,7 @@ export type Database = {
           image_url?: string | null
           poi_id?: string | null
           queue_level?: string
+          seller_id?: string | null
           starts_at: string
           title: string
         }
@@ -49,6 +51,7 @@ export type Database = {
           image_url?: string | null
           poi_id?: string | null
           queue_level?: string
+          seller_id?: string | null
           starts_at?: string
           title?: string
         }
@@ -65,6 +68,13 @@ export type Database = {
             columns: ["poi_id"]
             isOneToOne: false
             referencedRelation: "pois"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activations_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -228,6 +238,7 @@ export type Database = {
           checklist: NonNullable<Json>
           event_id: string
           id: string
+          kind: string
           required_volunteers: number
           status: string
           verified_by: string | null
@@ -239,6 +250,7 @@ export type Database = {
           checklist?: NonNullable<Json>
           event_id: string
           id?: string
+          kind?: string
           required_volunteers?: number
           status?: string
           verified_by?: string | null
@@ -249,6 +261,7 @@ export type Database = {
           checklist?: NonNullable<Json>
           event_id?: string
           id?: string
+          kind?: string
           required_volunteers?: number
           status?: string
           verified_by?: string | null
@@ -687,6 +700,120 @@ export type Database = {
             columns: ["uploaded_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_claims: {
+        Row: {
+          activated_at: string
+          code: string
+          event_id: string
+          id: string
+          offer_id: string
+          redeemed_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string
+          code: string
+          event_id: string
+          id?: string
+          offer_id: string
+          redeemed_at?: string | null
+          user_id: string
+        }
+        Update: {
+          activated_at?: string
+          code?: string
+          event_id?: string
+          id?: string
+          offer_id?: string
+          redeemed_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_claims_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offers: {
+        Row: {
+          activation_id: string
+          created_at: string
+          description: string | null
+          ends_at: string
+          event_id: string
+          id: string
+          image_path: string | null
+          is_active: boolean
+          max_claims: number | null
+          starts_at: string
+          title: string
+          value_label: string
+        }
+        ComputedFields: never
+        Insert: {
+          activation_id: string
+          created_at?: string
+          description?: string | null
+          ends_at: string
+          event_id: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          max_claims?: number | null
+          starts_at: string
+          title: string
+          value_label: string
+        }
+        Update: {
+          activation_id?: string
+          created_at?: string
+          description?: string | null
+          ends_at?: string
+          event_id?: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          max_claims?: number | null
+          starts_at?: string
+          title?: string
+          value_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_activation_id_fkey"
+            columns: ["activation_id"]
+            isOneToOne: false
+            referencedRelation: "activations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -1255,6 +1382,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_offer: {
+        Args: { p_offer_id: string }
+        Returns: {
+          activated_at: string
+          code: string
+          event_id: string
+          id: string
+          offer_id: string
+          redeemed_at: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "offer_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       alert_push_tokens: {
         Args: { p_alert_id: string }
         Returns: {
@@ -1269,13 +1414,33 @@ export type Database = {
         Args: { p_event_id: string; p_team_id: string }
         Returns: boolean
       }
+      has_offer_claim: { Args: { p_offer_id: string }; Returns: boolean }
       is_lead_of: { Args: { p_team_id: string }; Returns: boolean }
       is_member: { Args: { p_event_id: string }; Returns: boolean }
       is_organizer: { Args: { p_event_id: string }; Returns: boolean }
       is_posted_at: { Args: { p_poi_id: string }; Returns: boolean }
+      is_seller_of: { Args: { p_activation_id: string }; Returns: boolean }
       my_current_zone: { Args: { p_event_id: string }; Returns: string }
       my_role: { Args: { p_event_id: string }; Returns: string }
       my_team: { Args: { p_event_id: string }; Returns: string }
+      redeem_offer_code: {
+        Args: { p_code: string; p_event_id: string }
+        Returns: {
+          activated_at: string
+          code: string
+          event_id: string
+          id: string
+          offer_id: string
+          redeemed_at: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "offer_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       shares_event_with: { Args: { p_user_id: string }; Returns: boolean }
       storage_event_id: { Args: { p_name: string }; Returns: string }
     }

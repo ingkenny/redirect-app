@@ -15,7 +15,7 @@ export interface ActivationsApi {
   subscribeToActivations(eventId: string, callback: (activation: Activation) => void): Unsubscribe;
 }
 
-const ACTIVATION_COLUMNS = 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url';
+const ACTIVATION_COLUMNS = 'id, event_id, brand, title, description, poi_id, starts_at, ends_at, queue_level, image_url, seller_id';
 export function realActivations(client: SupabaseClient): ActivationsApi {
   return {
     async listActivations(eventId) {

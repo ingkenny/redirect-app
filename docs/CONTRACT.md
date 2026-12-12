@@ -27,7 +27,7 @@ const api = createRedirectApi({ mock: true });       // mock mode (EXPO_PUBLIC_U
 | Namespace | Mock | Supabase |
 | --- | --- | --- |
 | `auth`, `events` | ✅ | ✅ (`auth.joinEvent` through the `join-event` Edge Function) |
-| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport`, `activations`, `info`, `admin`, `exits`, `cleanup`, `recap` | ✅ | ✅ (`ai_suggestion` arrives a few seconds after the report, through Realtime; alerts are pushed to phones that saved a push token) |
+| `map`, `crew`, `incidents`, `alerts`, `lineup`, `transport`, `activations`, `offers`, `info`, `admin`, `exits`, `cleanup`, `recap` | ✅ | ✅ (`ai_suggestion` arrives a few seconds after the report, through Realtime; alerts are pushed to phones that saved a push token) |
 | `ai` | ✅ | ❌ throws `not_implemented` (Edge Functions in progress) |
 
 Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
@@ -40,10 +40,13 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
   - `organizer@redirect.demo` – dashboard
   - `lead@redirect.demo` – Entrance lead, checked in at North Gate
   - `staff@redirect.demo` – posted at **Exit A**, checked in (exit-gate screen)
-  - `volunteer@redirect.demo` – North Gate, **not checked in yet**, 2 tasks, cleanup zone Food Court
+  - `volunteer@redirect.demo` – North Gate, **not checked in yet**, 2 tasks, cleanup zone Food Court, setup zone Brand Alley
+  - `seller@redirect.demo` – Daria Enache, role `seller`, runs both Fizzwave stands (Chill Bar, Sunset Tasting) and their
+    3 offers (one inactive). Not in `mockAccounts` (mobile crew picker); use `mockSellerAccount` / `allMockAccounts`.
 - Festival-goers: `auth.signInAnonymously()`.
-- Invite codes: `ECHO-LEAD`, `ECHO-STAFF`, `ECHO-VOL`.
-- `setMockPhase('live' | 'exit' | 'cleanup' | 'ended')` switches the phase (same as `admin.setEventPhase`).
+- Invite codes: `ECHO-LEAD`, `ECHO-STAFF`, `ECHO-VOL`, `ECHO-SELLER` (role seller, no team; the organizer then sets `activations.seller_id`).
+- Offers: 6 coupons on 4 stands (5 active: one starts in 1 h; 1 inactive), 3 claims by crew users (2 redeemed).
+- `setMockPhase('setup' | 'live' | 'exit' | 'cleanup' | 'ended')` switches the phase (same as `admin.setEventPhase`).
 - Live behaviour: a fake alert every 60 s while someone is subscribed; exit queues drift every ~45 s;
   one zone's crowd level moves up or down every ~30 s; one upcoming shuttle gets a new delay every ~60 s;
   the AI triage fills a reported incident ~2.5 s later; the AI functions take ~1 s.
@@ -123,12 +126,12 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 ### `api.cleanup`
 | Function | Returns |
 | --- | --- |
-| `getMyCleanupAssignment(eventId)` | `MyCleanupAssignment \| null` |
+| `getMyCleanupAssignment(eventId, kind = 'cleanup')` | `MyCleanupAssignment \| null` (`'setup'` during the setup phase) |
 | `updateCleanupChecklist(assignmentId, state)` | `CleanupAssignment` |
 | `uploadCleanupPhoto(assignmentId, 'before' \| 'after', file)` | `CleanupAssignment` |
 | `markAssignmentDone(assignmentId)` | `CleanupAssignment` (checklist complete + after photo) |
 | `verifyCleanupZone(cleanupZoneId)` | `CleanupZone` (lead / organizer) |
-| `listCleanupProgress(eventId)` | `CleanupProgress` |
+| `listCleanupProgress(eventId, kind = 'cleanup')` | `CleanupProgress` (zones of that kind only) |
 | `subscribeToCleanup(eventId, cb: (CleanupChange) => void)` | `Unsubscribe` |
 
 ### `api.lineup`
@@ -144,8 +147,21 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 | Function | Returns |
 | --- | --- |
 | `listActivations(eventId)` | `Activation[]` |
-| `updateQueueLevel(activationId, level)` | `Activation` (any crew member of the event, or organizer) |
+| `updateQueueLevel(activationId, level)` | `Activation` (any crew member of the event, or organizer; a seller only for own stands) |
 | `subscribeToActivations(eventId, cb)` | `Unsubscribe` |
+
+### `api.offers`
+Fans = any signed-in user (anonymous guests too). Seller = role `seller`, owner of the stand (`activations.seller_id`).
+| Function | Returns |
+| --- | --- |
+| `listOffers(eventId)` | `OfferWithClaim[]` active, not over, by start; each with `activation` (stand: id, brand, title, poi_id) and `my_claim` (`null` = not activated) |
+| `activateOffer(offerId)` | `OfferClaim` (6-char `code`; again = same claim; not started / over / no coupons left → `invalid_input`; inactive or unknown → `not_found`) |
+| `listMyClaims(eventId)` | `MyOfferClaim[]` newest first ("My coupons": `redeemed_at` null = Activated, set = Used) |
+| `listMyOffers(eventId)` | `Offer[]` of my stands, inactive too (seller; organizer: all) |
+| `upsertOffer(OfferInput)` / `deleteOffer(id)` | `Offer` / `void` (seller: own stands only, else `forbidden`; organizer: all) |
+| `redeemByCode(eventId, code)` | `RedeemedOffer` `{ claim, offer }` (seller of that stand / organizer; code trimmed, any case; unknown → `not_found`, other stand → `forbidden`, already used or malformed → `invalid_input`) |
+| `listOfferStats(eventId)` | `OfferStats[]` `{ offer, claimed, redeemed }` (same offers as `listMyOffers`) |
+| `subscribeToOffers(eventId, cb: (OfferChange) => void)` | `Unsubscribe` (`{ table: 'offers' \| 'offer_claims', id }`; fans hear only their own claims) |
 
 ### `api.recap`
 | Function | Returns |
@@ -177,7 +193,8 @@ Keep `USE_MOCKS=true` until a namespace is announced as live in `#contract`.
 ### `api.admin` (organizer)
 CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(key)`:
 `teams`, `shifts`, `assignments` (key `{ shift_id, user_id }`), `tasks`, `inviteCodes` (key = code, empty code = generated),
-`artists`, `performances`, `activations`, `infoPages`, `contacts`, `cleanupZones`, `cleanupAssignments`.
+`artists`, `performances`, `activations` (with `seller_id`), `infoPages`, `contacts`, `cleanupZones`, `cleanupAssignments`.
+`cleanupZones.list(eventId, kind = 'cleanup')` returns only that kind; `cleanupZones.upsert` takes `kind` (default `'cleanup'`).
 
 | Function | Returns |
 | --- | --- |
@@ -226,3 +243,4 @@ CRUD objects with `list(eventId)`, `upsert(input)` (no id = create) and `remove(
 | 2026-12-12 | HackStage rule 9.1 (no real artists without permission): the line-up uses invented names (Nova Reyes, Kairo Blaze, Vanta Kid, Marlo Vance, Zuri Lane, Glitchbell, Rocket Juno, Ezra North, Dex Harlan, Static Mo, Riot Twins, Vlad Corsar, Andrei Solar, Blocul 90, Rux, Tudor Vânt, Max Recif, Sabia, Matei Rimă), same ids, genres and times. `spotify_url` / `youtube_url` are `null` everywhere (columns kept, in case the organizers allow real artists). Alert and recap texts updated too; no real festival name in the data. Mock + seed + live database (text only, no reseed). |
 | 2026-12-12 | Added `recap.createRecap(eventId, day)` (for Luca, since there is no AI draft): empty draft titled "About Last Night", `day` = `YYYY-MM-DD` (schema `recapDaySchema`, else `invalid_input`). Idempotent on event + day: calling it again, or for a day that already has a recap, returns that recap unchanged (draft or published). Organizer only, others get `forbidden`. Mock + Supabase (uses the existing `unique (event_id, day)`, no migration). |
 | 2026-12-12 | `auth.joinEvent` live: Edge Function `join-event` deployed (no signature changes). Checks the code on the server, uses it once (`used_count`, respects `max_uses`, safe when two people join at once) and adds you with the code's role and team. Already a member of that event → your membership is returned unchanged and the code is not used (mock too, so an organizer can't demote themselves by typing a crew code). Errors: bad code → `invalid_invite_code`; offline → `network`; server problem → `unknown` (before, everything looked like a bad code). |
+| 2026-12-13 | Sellers, offers and the setup phase (for Luca, Maria, Rareș). Mock + Supabase (migration 0016), seed regenerated. **Role `seller`** in `ROLES` (`Record<Role, …>` maps need a `seller` entry); `Activation.seller_id`; invite code `ECHO-SELLER`; demo account `seller@redirect.demo` (Fizzwave stands). A seller counts as an event member for reading (like staff) but writes only the offers and queue of their own stands. **New `api.offers`** (tables `offers`, `offer_claims`): see the section above. Claims are created and redeemed only through database functions (`activate_offer`, `redeem_offer_code`), so codes are unique, `max_claims` holds and a coupon is used once. A fan keeps seeing an offer they activated even if it is turned off later. `Offer.image_path` holds a full URL for now (no upload yet). **Phase `'setup'`** first in `EVENT_PHASES` (`Record<EventPhase, …>` maps need it); the default phase stays `'live'`. **Setup zones**: `CleanupZone.kind` (`'setup' \| 'cleanup'`, `CLEANUP_KINDS`); `cleanup.getMyCleanupAssignment` / `listCleanupProgress` and `admin.cleanupZones.list` take `kind` (default `'cleanup'`, so current calls are unchanged). Same checklist, photos, done and verify rules. Seed: 4 setup zones (Main Field, Food Court, Brand Alley, Camping); the volunteer demo account has setup zone Brand Alley. |

@@ -1,7 +1,8 @@
 // Every enum is a readonly array plus a derived union type, so the same list
 // can drive TypeScript types, zod schemas (z.enum(ROLES)) and UI pickers.
 
-export const ROLES = ['organizer', 'lead', 'staff', 'volunteer'] as const;
+/** 'seller' runs one or more activation stands (activations.seller_id) and their offers. */
+export const ROLES = ['organizer', 'lead', 'staff', 'volunteer', 'seller'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const POI_KINDS = [
@@ -53,8 +54,12 @@ export type PerformanceStatus = (typeof PERFORMANCE_STATUSES)[number];
 export const QUEUE_LEVELS = ['low', 'medium', 'high'] as const;
 export type QueueLevel = (typeof QUEUE_LEVELS)[number];
 
-export const EVENT_PHASES = ['live', 'exit', 'cleanup', 'ended'] as const;
+export const EVENT_PHASES = ['setup', 'live', 'exit', 'cleanup', 'ended'] as const;
 export type EventPhase = (typeof EVENT_PHASES)[number];
+
+/** Setup zones (before the festival) work exactly like cleanup zones (after it). */
+export const CLEANUP_KINDS = ['setup', 'cleanup'] as const;
+export type CleanupKind = (typeof CLEANUP_KINDS)[number];
 
 export const CLEANUP_STATUSES = ['todo', 'in_progress', 'done', 'verified'] as const;
 export type CleanupStatus = (typeof CLEANUP_STATUSES)[number];

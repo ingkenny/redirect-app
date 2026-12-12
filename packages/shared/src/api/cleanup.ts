@@ -7,7 +7,7 @@ import type {
   Unsubscribe,
   UploadFile,
 } from '../types/domain';
-import type { CleanupPhotoKind, CleanupStatus } from '../types/enums';
+import type { CleanupKind, CleanupPhotoKind, CleanupStatus } from '../types/enums';
 import { newMockId } from '../mocks/ids';
 import { delay, emit, listen, mockStore, nowIso, type MockStore } from '../mocks/store';
 import { checklistStateSchema } from '../schemas/cleanup';
@@ -28,8 +28,11 @@ import {
 import { ZONE_COLUMNS, toZone } from './map';
 
 export interface CleanupApi {
-  /** The signed-in volunteer's zone, checklist and progress; null if not assigned. */
-  getMyCleanupAssignment(eventId: string): Promise<MyCleanupAssignment | null>;
+  /**
+   * The signed-in volunteer's zone, checklist and progress; null if not assigned.
+   * `kind`: 'setup' during the setup phase, 'cleanup' (default) after the festival. Everything else works the same.
+   */
+  getMyCleanupAssignment(eventId: string, kind?: CleanupKind): Promise<MyCleanupAssignment | null>;
   /** The assigned volunteer. `state` is the full checklist (item id -> checked). */
   updateCleanupChecklist(assignmentId: string, state: Record<string, boolean>): Promise<CleanupAssignment>;
   uploadCleanupPhoto(assignmentId: string, kind: CleanupPhotoKind, file: UploadFile): Promise<CleanupAssignment>;
@@ -37,8 +40,8 @@ export interface CleanupApi {
   markAssignmentDone(assignmentId: string): Promise<CleanupAssignment>;
   /** Leads and organizers. */
   verifyCleanupZone(cleanupZoneId: string): Promise<CleanupZone>;
-  /** All zones with status, assignments and overall percentage (dashboard map, lead view). */
-  listCleanupProgress(eventId: string): Promise<CleanupProgress>;
+  /** Zones of one kind ('cleanup' by default) with status, assignments and overall percentage (dashboard map, lead view). */
+  listCleanupProgress(eventId: string, kind?: CleanupKind): Promise<CleanupProgress>;
   /** Any change to cleanup zones or assignments; refetch what you show. */
   subscribeToCleanup(eventId: string, callback: (change: CleanupChange) => void): Unsubscribe;
 }
@@ -81,13 +84,15 @@ export function realCleanup(client: SupabaseClient): CleanupApi {
   const started = (a: AssignmentRow): CleanupStatus => (a.status === 'todo' ? 'in_progress' : a.status);
 
   return {
-    async getMyCleanupAssignment(eventId) {
+    async getMyCleanupAssignment(eventId, kind = 'cleanup') {
       const userId = await requireUserId(client);
       const { data, error } = await client
         .from('cleanup_assignments')
         .select(`${CLEANUP_ASSIGNMENT_COLUMNS}, cleanup_zone:cleanup_zones!inner(${CLEANUP_ZONE_COLUMNS}, zone:zones!inner(${ZONE_COLUMNS}))`)
         .eq('user_id', userId)
         .eq('event_id', eventId)
+        .eq('cleanup_zone.kind', kind)
+        .order('id')
         .limit(1)
         .maybeSingle();
       if (error) throw toApiError(error, 'Could not load your cleanup zone');
@@ -136,13 +141,14 @@ export function realCleanup(client: SupabaseClient): CleanupApi {
       return requireWritten(data as CleanupZone[] | null, 'Cleanup zone');
     },
     // Volunteers only see their own assignments (RLS); leads and organizers see all of them.
-    async listCleanupProgress(eventId) {
+    async listCleanupProgress(eventId, kind = 'cleanup') {
       if (!(await role(eventId))) throw new RedirectApiError('This is only available to the crew.', 'forbidden');
       const [zones, assignments] = await Promise.all([
         client
           .from('cleanup_zones')
           .select(`${CLEANUP_ZONE_COLUMNS}, zone:zones!inner(${ZONE_COLUMNS})`)
           .eq('event_id', eventId)
+          .eq('kind', kind)
           .order('id'),
         client.from('cleanup_assignments').select(CLEANUP_ASSIGNMENT_COLUMNS).eq('event_id', eventId).order('id'),
       ]);
@@ -221,12 +227,13 @@ export function mockCleanup(store: MockStore = mockStore): CleanupApi {
   const started = (a: CleanupAssignment): CleanupStatus => (a.status === 'todo' ? 'in_progress' : a.status);
 
   return {
-    async getMyCleanupAssignment(eventId) {
+    async getMyCleanupAssignment(eventId, kind = 'cleanup') {
       await delay();
       const me = requireMockMember(store);
-      const assignment = store.cleanupAssignments.find(
-        (a) => a.user_id === me.user_id && zoneEvent(a.cleanup_zone_id) === eventId,
-      );
+      const zoneOf = (id: string) => store.cleanupZones.find((c) => c.id === id);
+      const assignment = store.cleanupAssignments
+        .filter((a) => a.user_id === me.user_id && zoneOf(a.cleanup_zone_id)?.event_id === eventId && zoneOf(a.cleanup_zone_id)?.kind === kind)
+        .sort((a, b) => a.id.localeCompare(b.id))[0];
       if (!assignment) return null;
       const cleanup_zone = findOrThrow(store.cleanupZones, (c) => c.id === assignment.cleanup_zone_id, 'Cleanup zone');
       const zone = findOrThrow(store.zones, (z) => z.id === cleanup_zone.zone_id, 'Zone');
@@ -276,11 +283,11 @@ export function mockCleanup(store: MockStore = mockStore): CleanupApi {
       return updated;
     },
 
-    async listCleanupProgress(eventId) {
+    async listCleanupProgress(eventId, kind = 'cleanup') {
       await delay();
       requireMockMember(store);
       const zones = store.cleanupZones
-        .filter((c) => c.event_id === eventId)
+        .filter((c) => c.event_id === eventId && c.kind === kind)
         .map((cleanup_zone) => ({
           cleanup_zone,
           zone: findOrThrow(store.zones, (z) => z.id === cleanup_zone.zone_id, 'Zone'),

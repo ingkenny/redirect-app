@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { AuthUser, Membership, Unsubscribe } from '../types/domain';
-import { mockAccounts } from '../mocks/crew';
+import { allMockAccounts } from '../mocks/crew';
 import { delay, listen, mockStore, setMockUser, type MockStore } from '../mocks/store';
 import { RedirectApiError, toApiError } from './errors';
 
@@ -113,7 +113,7 @@ export function mockAuth(store: MockStore = mockStore): AuthApi {
     async signIn(email) {
       await delay();
       // Any password works in mock mode; the email must be a demo account.
-      const account = mockAccounts.find((a) => a.email === email.trim().toLowerCase());
+      const account = allMockAccounts.find((a) => a.email === email.trim().toLowerCase());
       if (!account) throw new RedirectApiError('Wrong email or password.', 'not_authenticated');
       const user: AuthUser = { id: account.profile.id, email: account.email, is_anonymous: false };
       setMockUser(user);

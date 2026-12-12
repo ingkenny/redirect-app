@@ -44,9 +44,20 @@ const otherCrew: { profile: Profile; role: Role; team_id: string }[] = [
   { profile: profile(USER_IDS.paul, 'Paul Georgescu', '+40700000012'), role: 'volunteer', team_id: TEAM_IDS.infoWater },
 ];
 
-export const mockProfiles: Profile[] = [...mockAccounts, ...otherCrew].map((m) => m.profile);
+/**
+ * The seller demo account (runs the Fizzwave stand). Kept out of mockAccounts so the
+ * mobile crew picker doesn't offer it; the web dashboard can show it.
+ */
+export const mockSellerAccount: MockAccount = {
+  email: 'seller@redirect.demo', role: 'seller', team_id: null, profile: profile(USER_IDS.seller, 'Daria Enache', '+40700000013'),
+};
 
-export const mockMemberships: Membership[] = [...mockAccounts, ...otherCrew].map((m) => ({
+/** Every demo login (crew + seller). */
+export const allMockAccounts: MockAccount[] = [...mockAccounts, mockSellerAccount];
+
+export const mockProfiles: Profile[] = [...allMockAccounts, ...otherCrew].map((m) => m.profile);
+
+export const mockMemberships: Membership[] = [...allMockAccounts, ...otherCrew].map((m) => ({
   event_id,
   user_id: m.profile.id,
   role: m.role,
@@ -57,6 +68,7 @@ export const mockInviteCodes: InviteCode[] = [
   { code: 'ECHO-LEAD', event_id, role: 'lead', team_id: TEAM_IDS.entrance, max_uses: null, used_count: 0 },
   { code: 'ECHO-STAFF', event_id, role: 'staff', team_id: TEAM_IDS.entrance, max_uses: null, used_count: 0 },
   { code: 'ECHO-VOL', event_id, role: 'volunteer', team_id: TEAM_IDS.entrance, max_uses: null, used_count: 0 },
+  { code: 'ECHO-SELLER', event_id, role: 'seller', team_id: null, max_uses: null, used_count: 0 },
 ];
 
 const at = (now: number, offset: number) => new Date(now + offset).toISOString();
