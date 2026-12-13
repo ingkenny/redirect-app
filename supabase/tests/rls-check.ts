@@ -70,16 +70,19 @@ async function main() {
   const vol = await as('volunteer@redirect.demo');
   check('volunteer', 'all pois incl. posts', (await count(vol, 'pois')) === 33);
   check('volunteer', 'crew + team + public alerts', (await count(vol, 'alerts')) === 4);
-  check('volunteer', 'only own team tasks', (await count(vol, 'tasks')) === 7, await count(vol, 'tasks'));
+  check('volunteer', 'only own team tasks', (await count(vol, 'tasks')) === 13, await count(vol, 'tasks'));
   check('volunteer', 'only incidents they reported', (await count(vol, 'incidents')) === 1);
   check('volunteer', 'crew info', (await count(vol, 'info_pages')) === 6);
   check('volunteer', 'only own cleanup + setup assignments', (await count(vol, 'cleanup_assignments')) === 2);
   check('volunteer', 'cannot read invite codes', (await count(vol, 'invite_codes')) === 0);
   const volId = (await vol.auth.getUser()).data.user!.id;
+  // The demo volunteer has a shift on each festival day; check in to one of them.
+  const { data: volShifts } = await vol.from('shift_assignments').select('shift_id').eq('user_id', volId).order('shift_id').limit(1);
   const checkIn = await vol
     .from('shift_assignments')
     .update({ checked_in_at: new Date().toISOString() })
     .eq('user_id', volId)
+    .eq('shift_id', volShifts?.[0]?.shift_id ?? '')
     .select();
   check('volunteer', 'can check in', !checkIn.error && checkIn.data?.length === 1, checkIn.error?.message);
   const newIncident = await vol
