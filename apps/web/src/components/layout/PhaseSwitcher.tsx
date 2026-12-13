@@ -58,7 +58,7 @@ export function PhaseSwitcher({ event }: { event: Event }) {
                 role="radio"
                 aria-checked={active}
                 onClick={() => p !== event.phase && setPending(p)}
-                className={`font-display rounded-full px-3.5 py-1 text-lg transition-colors ${active ? 'text-night' : 'text-dim hover:text-ink'}`}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${active ? 'text-night' : 'text-dim hover:text-ink'}`}
                 style={active ? { background: meta.color, boxShadow: `0 0 18px -4px ${meta.color}` } : undefined}
               >
                 {meta.label}
@@ -98,7 +98,7 @@ export function PhaseBadge({ phase }: { phase: EventPhase }) {
   const meta = PHASE_META[phase];
   return (
     <span
-      className="font-display rounded-full px-3.5 py-1 text-lg text-night"
+      className="rounded-full px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-night uppercase"
       style={{ background: meta.color, boxShadow: `0 0 18px -4px ${meta.color}` }}
       title="Current event phase (set by the organizers)"
     >

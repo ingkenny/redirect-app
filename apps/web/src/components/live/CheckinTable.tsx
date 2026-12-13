@@ -1,6 +1,8 @@
 'use client';
 import { isNow } from '@redirect/shared';
-import { UserCheck } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, UserCheck } from 'lucide-react';
+import { useEvent } from '@/lib/event-context';
 import { isOnSite } from '@/lib/coverage';
 import { clock, timeAgo } from '@/lib/format';
 import { byId, useAssignments, useMembers, usePois, useShifts, useTeams } from '@/lib/queries';
@@ -22,6 +24,7 @@ const ORDER = { missing: 0, in: 1, out: 2 } as const;
 
 /** Everyone on a shift right now and whether they checked in at their post (live). */
 export function CheckinTable() {
+  const { event } = useEvent();
   const shiftsQ = useShifts();
   const assignmentsQ = useAssignments();
   const membersQ = useMembers();
@@ -64,6 +67,11 @@ export function CheckinTable() {
         title="Check-ins"
         subtitle={`${checkedIn} of ${rows.length} people on shift are at their post`}
         icon={<UserCheck className="size-4" />}
+        action={
+          <Link href={`/events/${event.slug}/checkins`} className="inline-flex items-center gap-1 text-xs font-bold tracking-wider text-neon uppercase hover:underline">
+            Delays <ArrowRight className="size-3.5" />
+          </Link>
+        }
       />
       <div className="px-3 pb-3">
         {error ? (

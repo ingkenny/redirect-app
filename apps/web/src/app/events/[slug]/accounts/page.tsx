@@ -76,7 +76,7 @@ export default function AccountsPage() {
             key={r}
             type="button"
             onClick={() => setRole(r)}
-            className={`poster-panel rounded-2xl px-4 py-3 text-left transition ${role === r ? 'ring-2 ring-neon' : 'opacity-80 hover:opacity-100'}`}
+            className={`poster-panel card-zoom rounded-2xl px-4 py-3 text-left ${role === r ? 'ring-2 ring-neon' : 'opacity-80 hover:opacity-100'}`}
           >
             <p className="font-display text-3xl text-ink tabular-nums">{countByRole(r)}</p>
             <Badge tone={ROLE_TONE[r]}>{ROLE_NAME[r]}</Badge>

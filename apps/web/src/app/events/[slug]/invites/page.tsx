@@ -147,7 +147,7 @@ function InviteCard({
   const full = c.max_uses !== null && c.used_count >= c.max_uses;
   const pct = c.max_uses ? Math.min(100, (c.used_count / c.max_uses) * 100) : 0;
   return (
-    <section className={`poster-panel overflow-hidden rounded-3xl ${full ? 'opacity-60' : ''}`}>
+    <section className={`poster-panel overflow-hidden rounded-2xl ${full ? 'opacity-60' : ''}`}>
       <div aria-hidden className="h-1.5" style={{ background: team?.color ?? '#FF2BD6' }} />
       <div className="flex gap-4 p-5">
         <button type="button" onClick={onPresent} className="shrink-0 rounded-2xl bg-white p-2 transition hover:scale-105" aria-label={`Show ${c.code} full screen`}>

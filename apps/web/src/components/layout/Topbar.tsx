@@ -23,7 +23,7 @@ export function Topbar({ event, role }: { event: Event; role: Role }) {
   const { user, signOut } = useSession();
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b-[1.5px] border-line/50 bg-night/70 px-6 backdrop-blur-md lg:px-8">
+    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b-[1.5px] border-line/50 bg-night/85 px-6 backdrop-blur-sm lg:px-10">
       <div className="flex min-w-0 items-center gap-3">
         <span className="relative flex size-3">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-neon opacity-60" />
@@ -31,7 +31,7 @@ export function Topbar({ event, role }: { event: Event; role: Role }) {
         </span>
         <h1 className="font-display truncate text-3xl text-ink">{event.name}</h1>
         {USE_MOCKS && (
-          <span className="rounded-full bg-warn/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-warn uppercase ring-1 ring-warn/50" title="NEXT_PUBLIC_USE_MOCKS=true">
+          <span className="rounded-full bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn ring-1 ring-inset ring-warn/40" title="NEXT_PUBLIC_USE_MOCKS=true">
             Mock data
           </span>
         )}
@@ -51,7 +51,7 @@ export function Topbar({ event, role }: { event: Event; role: Role }) {
               await signOut();
               router.replace('/login');
             }}
-            className="rounded-md p-1.5 text-dim hover:bg-raised hover:text-ink"
+            className="rounded-md p-1.5 text-dim transition-colors hover:bg-white/[0.06] hover:text-ink"
             aria-label="Sign out"
             title="Sign out"
           >

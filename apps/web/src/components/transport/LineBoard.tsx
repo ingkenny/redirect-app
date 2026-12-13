@@ -23,7 +23,7 @@ export function LineBoard({
 }) {
   const to = from === line.stops[0] ? line.stops[line.stops.length - 1] : line.stops[0];
   return (
-    <section className="poster-panel overflow-hidden rounded-3xl">
+    <section className="poster-panel overflow-hidden rounded-2xl">
       <div aria-hidden className="h-1.5" style={{ background: line.color, boxShadow: `0 0 16px ${line.color}` }} />
       <header className="px-5 pt-4 pb-3">
         <h3 className="font-display flex items-center gap-2 text-2xl" style={{ color: line.color }}>

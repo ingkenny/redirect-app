@@ -1,5 +1,6 @@
 import type { InviteCode, Membership, Profile, Shift, ShiftAssignment, Task, Team } from '../types/domain';
 import type { Role } from '../types/enums';
+import { buildRosterAssignments, buildRosterShifts, buildRosterTasks, rosterAccounts, rosterTeams } from './crew-roster';
 import { EVENT_ID, POI_IDS, SHIFT_IDS, TEAM_IDS, USER_IDS, taskId } from './ids';
 
 const event_id = EVENT_ID;
@@ -11,6 +12,7 @@ export const mockTeams: Team[] = [
   { id: TEAM_IDS.stageCrew, event_id, name: 'Stage Crew', color: '#8B5CF6', lead_id: USER_IDS.elena },
   { id: TEAM_IDS.infoWater, event_id, name: 'Info & Water', color: '#06B6D4', lead_id: USER_IDS.sara },
   { id: TEAM_IDS.medical, event_id, name: 'Medical', color: '#EF4444', lead_id: USER_IDS.irina },
+  ...rosterTeams,
 ];
 
 /** Demo accounts. Same emails exist in seed.sql with DEMO_PASSWORD. */
@@ -52,8 +54,8 @@ export const mockSellerAccount: MockAccount = {
   email: 'seller@redirect.demo', role: 'seller', team_id: null, profile: profile(USER_IDS.seller, 'Daria Enache', '+40700000013'),
 };
 
-/** Every demo login (crew + seller). */
-export const allMockAccounts: MockAccount[] = [...mockAccounts, mockSellerAccount];
+/** Every demo login (crew + seller + the bigger roster in crew-roster.ts). */
+export const allMockAccounts: MockAccount[] = [...mockAccounts, mockSellerAccount, ...rosterAccounts];
 
 export const mockProfiles: Profile[] = [...allMockAccounts, ...otherCrew].map((m) => m.profile);
 
@@ -85,6 +87,7 @@ export function buildMockShifts(now: number): Shift[] {
     s(SHIFT_IDS.infoWater, TEAM_IDS.infoWater, POI_IDS.postInfo, 'Info & water point', -2 * HOUR, 2 * HOUR),
     s(SHIFT_IDS.lifeguard, TEAM_IDS.medical, POI_IDS.postLifeguard, 'Lifeguard & first aid', -4 * HOUR, 4 * HOUR),
     s(SHIFT_IDS.northGateLate, TEAM_IDS.entrance, POI_IDS.postNorthGate, 'North Entrance – late', 3.5 * HOUR, 7 * HOUR),
+    ...buildRosterShifts(now),
   ];
 }
 
@@ -108,6 +111,7 @@ export function buildMockAssignments(now: number): ShiftAssignment[] {
     a(SHIFT_IDS.lifeguard, USER_IDS.irina, 4 * HOUR),
     a(SHIFT_IDS.lifeguard, USER_IDS.tudor, 230 * MIN),
     a(SHIFT_IDS.northGateLate, USER_IDS.bianca, null),
+    ...buildRosterAssignments(now),
   ];
 }
 
@@ -129,5 +133,6 @@ export function buildMockTasks(now: number): Task[] {
     t(6, 'Collect lost & found from the Info Point', TEAM_IDS.entrance, USER_IDS.lead, SHIFT_IDS.northGate, 'done', 'low', POI_IDS.info),
     t(7, 'Restock water at the barrier', TEAM_IDS.stageCrew, USER_IDS.vlad, SHIFT_IDS.barrier, 'todo', 'high', POI_IDS.postBarrier),
     t(8, 'Replace the torn banner at North Entrance', TEAM_IDS.entrance, null, null, 'todo', 'low', POI_IDS.entranceNorth),
+    ...buildRosterTasks(now),
   ];
 }

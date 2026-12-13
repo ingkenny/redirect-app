@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/States';
 import { MAP_H, MAP_W, VenueCanvas } from './VenueCanvas';
 import { PoiForm } from './PoiForm';
 import { ZoneDrawer } from './ZoneDrawer';
+import { ZoneResizer } from './ZoneResizer';
 
 type Mode = 'select' | 'poi' | 'zone';
 /** What the side panel edits. `id` null = something new, not saved yet. */
@@ -249,6 +250,12 @@ export function MapEditor({ pois, zones }: { pois: Poi[]; zones: Zone[] }) {
           {mode === 'select' && (
             <>
               Click a pin or a zone to edit it. <b className="text-ink">Drag a pin</b> to move it.
+              {editing?.type === 'zone' && (
+                <>
+                  {' '}
+                  <b className="text-ink">Drag the handles</b> to resize the zone (corners keep the shape, Shift stretches), then Save.
+                </>
+              )}
             </>
           )}
           {mode === 'poi' && (
@@ -301,6 +308,9 @@ export function MapEditor({ pois, zones }: { pois: Poi[]; zones: Zone[] }) {
           onZoneClick={mode === 'select' ? selectZone : undefined}
           onPoiMove={mode === 'select' ? onPoiMove : undefined}
         >
+          {mode === 'select' && editing?.type === 'zone' && (
+            <ZoneResizer polygon={editing.polygon} onChange={(polygon) => setEditing((e) => (e?.type === 'zone' ? { ...e, polygon } : e))} />
+          )}
           {newPoiAt && (
             <g transform={`translate(${newPoiAt.x * MAP_W} ${newPoiAt.y * MAP_H})`} pointerEvents="none">
               <circle r={30} fill="#FF2BD6" className="pulse-ring" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />

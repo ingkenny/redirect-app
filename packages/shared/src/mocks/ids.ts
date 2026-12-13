@@ -33,6 +33,8 @@ export const TEAM_IDS = {
   stageCrew: id('003', 2),
   infoWater: id('003', 3),
   medical: id('003', 4),
+  security: id('003', 5),
+  cleanup: id('003', 6),
 } as const;
 
 export const ZONE_IDS = {
@@ -89,6 +91,11 @@ export const SHIFT_IDS = {
   lifeguard: id('006', 5),
   northGateLate: id('006', 6),
 } as const;
+
+/** Extra crew (crew-roster.ts), numbered from 14 so they never collide with USER_IDS. */
+export const crewId = (n: number) => id('002', n);
+/** Extra shifts (crew-roster.ts), numbered from 7. */
+export const shiftId = (n: number) => id('006', n);
 
 export const taskId = (n: number) => id('007', n);
 export const alertId = (n: number) => id('008', n);

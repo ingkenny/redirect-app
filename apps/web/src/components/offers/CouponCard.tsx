@@ -44,7 +44,7 @@ export function CouponCard({
   const meta = state ? OFFER_STATE[state] : null;
   const dim = state === 'ended' || state === 'paused';
   return (
-    <div className={`flex overflow-hidden rounded-2xl bg-night/70 ring-1 ring-line/60 ${dim ? 'opacity-60' : ''}`}>
+    <div className={`flex overflow-hidden rounded-2xl bg-night/70 ring-1 ring-line/60 transition duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:ring-white/25 hover:shadow-[0_24px_48px_-20px_rgb(5_2_16/0.95)] motion-reduce:hover:transform-none ${dim ? 'opacity-60' : ''}`}>
       <div
         className={`relative flex shrink-0 flex-col items-center justify-center px-3 text-center ${compact ? 'w-28' : 'w-36'}`}
         style={{ background: 'linear-gradient(160deg, #FF2BD6, #6A2BD9)' }}

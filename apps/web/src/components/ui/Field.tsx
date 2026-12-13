@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 const control =
-  'w-full rounded-xl border-[1.5px] border-line bg-night/70 px-3.5 text-sm text-ink placeholder:text-dim/70 focus:border-neon focus:outline-none focus:ring-2 focus:ring-neon/25 disabled:opacity-50';
+  'w-full rounded-xl border-[1.5px] border-line bg-night/70 px-3.5 text-sm text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-dim/70 hover:border-dim/70 focus:border-neon focus:outline-none focus:ring-2 focus:ring-neon/25 disabled:opacity-50';
 
 /**
  * Label + control + hint/error. Use `group` when the content is several buttons
@@ -25,7 +25,7 @@ export function Field({
   const Tag = group ? 'div' : 'label';
   return (
     <Tag className={`block space-y-1.5 ${className}`} {...(group ? { role: 'group' } : {})}>
-      <span className="block text-xs font-bold tracking-wider text-muted uppercase">{label}</span>
+      <span className="block text-[13px] font-medium text-muted">{label}</span>
       {children}
       {error ? <span className="block text-xs text-bad">{error}</span> : hint ? <span className="block text-xs text-dim">{hint}</span> : null}
     </Tag>
