@@ -57,9 +57,10 @@ export default function ShiftsPage() {
   });
 
   const shifts = useMemo(() => shiftsQ.data ?? [], [shiftsQ.data]);
-  const days = useMemo(() => [...new Set(shifts.map((s) => dayKey(s.starts_at)))].sort(), [shifts]);
   const today = dayKey(new Date(now).toISOString());
-  const shownDay = day ?? (days.includes(today) ? today : days[0]) ?? today;
+  // Today is always offered (and opened first), even before any shift is planned for it.
+  const days = useMemo(() => [...new Set([today, ...shifts.map((s) => dayKey(s.starts_at))])].sort(), [shifts, today]);
+  const shownDay = day ?? today;
   const dayShifts = shifts.filter((s) => dayKey(s.starts_at) === shownDay);
 
   // Axis: the day's shifts, padded to whole hours; around "now" when the day is empty.

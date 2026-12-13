@@ -39,10 +39,10 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="poster-panel mx-auto w-full max-w-sm space-y-5 overflow-hidden rounded-3xl p-8 pt-0">
-      <div aria-hidden className="bg-sunset -mx-8 mb-6 h-2" />
+    <form onSubmit={submit} className="poster-panel static-panel mx-auto w-full max-w-sm space-y-5 overflow-hidden rounded-2xl p-8 pt-0">
+      <div aria-hidden className="bg-sunset -mx-8 mb-6 h-1" />
       <div>
-        <h2 className="tri font-display text-4xl">Sign in</h2>
+        <h2 className="font-display text-5xl">Sign in</h2>
         <p className="mt-1 text-sm text-dim">For organizers, team leads, staff and sellers. Volunteers and fans use the mobile app.</p>
       </div>
       <Field label="Email">

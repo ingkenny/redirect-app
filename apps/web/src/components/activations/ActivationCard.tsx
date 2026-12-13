@@ -54,7 +54,7 @@ export function ActivationCard({
   return (
     <article
       onClick={onSelect}
-      className={`poster-panel cursor-pointer overflow-hidden rounded-3xl transition ${selected ? 'ring-2 ring-ink' : 'hover:ring-1 hover:ring-dim'} ${phase === 'closed' ? 'opacity-60' : ''}`}
+      className={`poster-panel card-zoom cursor-pointer overflow-hidden rounded-2xl ${selected ? 'ring-2 ring-ink' : 'hover:ring-1 hover:ring-dim'} ${phase === 'closed' ? 'opacity-60' : ''}`}
     >
       <div aria-hidden className="h-1.5" style={{ background: phase === 'closed' ? '#3a2f63' : q.color, boxShadow: phase === 'closed' ? undefined : `0 0 16px ${q.color}` }} />
       <div className="space-y-3 px-5 pt-4 pb-5">

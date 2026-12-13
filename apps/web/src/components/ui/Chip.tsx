@@ -19,7 +19,7 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-[1.5px] transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-[1.5px] ring-inset transition-[background-color,color,box-shadow,transform] duration-200 active:scale-95 ${
         selected ? 'bg-ink text-night ring-ink' : 'bg-night/60 text-muted ring-line hover:text-ink hover:ring-dim'
       }`}
     >

@@ -32,7 +32,7 @@ export function NowOnStage({
           .filter((p) => p.id !== live?.id && (p.status === 'scheduled' || p.status === 'delayed') && new Date(withDelay(p).ends_at).getTime() > now)
           .sort((a, b) => withDelay(a).starts_at.localeCompare(withDelay(b).starts_at))[0];
         return (
-          <section key={stage.id} className="poster-panel overflow-hidden rounded-3xl">
+          <section key={stage.id} className="poster-panel overflow-hidden rounded-2xl">
             <div aria-hidden className="h-1.5" style={{ background: color, boxShadow: `0 0 18px ${color}` }} />
             <div className="space-y-4 px-5 pt-4 pb-5">
               <h3 className="tri font-display text-2xl" style={{ color }}>

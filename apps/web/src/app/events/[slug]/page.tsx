@@ -19,6 +19,7 @@ import { LiveMap } from '@/components/live/LiveMap';
 // venue map with coverage and crowd, open incidents, check-ins. All live.
 export default function LiveOpsPage() {
   const { event } = useEvent();
+  const base = `/events/${event.slug}`;
   const overviewQ = useQuery({
     queryKey: keys.overview(event.id),
     queryFn: () => api.admin.getLiveOverview(event.id),
@@ -32,7 +33,7 @@ export default function LiveOpsPage() {
     <div className="space-y-6">
       <PageHeader eyebrow="Tonight" title="Live ops" subtitle="Coverage, check-ins, incidents and alerts, updating live." actions={<AutopilotToggle />} />
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-        <CoverageCard overview={o} />
+        <CoverageCard overview={o} href={`${base}/map`} />
         <StatTile
           label="Crew checked in"
           icon={<Users className="size-4" />}
@@ -44,6 +45,7 @@ export default function LiveOpsPage() {
           }
           sub="of the people on shift right now"
           color="#1EC8FF"
+          href={`${base}/checkins`}
         />
         <StatTile
           label="Open incidents"
@@ -51,8 +53,16 @@ export default function LiveOpsPage() {
           value={o?.open_incidents ?? 0}
           sub={o?.critical_incidents ? `${o.critical_incidents} critical` : 'None critical'}
           color={o?.critical_incidents ? '#FF5A6E' : o?.open_incidents ? '#FFC53D' : '#2EF59A'}
+          href={`${base}/incidents`}
         />
-        <StatTile label="Alerts last hour" icon={<BellRing className="size-4" />} value={o?.alerts_last_hour ?? 0} sub="sent to crew and fans" color="#FF2BD6" />
+        <StatTile
+          label="Alerts last hour"
+          icon={<BellRing className="size-4" />}
+          value={o?.alerts_last_hour ?? 0}
+          sub="sent to crew and fans"
+          color="#FF2BD6"
+          href={`${base}/alerts`}
+        />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

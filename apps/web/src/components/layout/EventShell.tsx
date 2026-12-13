@@ -103,7 +103,7 @@ export function EventShell({ slug, children }: { slug: string; children: ReactNo
         <Sidebar slug={slug} phase={event.phase} role={membership.role} openIncidents={overviewQ.data?.open_incidents} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar event={event} role={membership.role} />
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6 lg:px-8">{children}</main>
+          <main className="page-enter mx-auto w-full max-w-[1480px] flex-1 px-6 py-8 lg:px-10 lg:py-10">{children}</main>
         </div>
       </div>
     </EventProvider>

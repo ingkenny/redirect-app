@@ -121,7 +121,7 @@ function TeamCard({
     (a, b) => Number(b.profile.id === team?.lead_id) - Number(a.profile.id === team?.lead_id) || a.profile.display_name.localeCompare(b.profile.display_name),
   );
   return (
-    <section className="poster-panel overflow-hidden rounded-3xl">
+    <section className="poster-panel overflow-hidden rounded-2xl">
       <div aria-hidden className="h-1.5" style={{ background: color, boxShadow: `0 0 16px ${color}` }} />
       <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0">

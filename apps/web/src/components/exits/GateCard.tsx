@@ -47,7 +47,7 @@ export function GateCard({
   return (
     <article
       onClick={onSelect}
-      className={`cursor-pointer rounded-3xl border-2 bg-night/60 p-5 transition ${
+      className={`cursor-pointer rounded-2xl border bg-night/60 p-5 transition duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-[0_24px_48px_-20px_rgb(5_2_16/0.95)] motion-reduce:hover:transform-none ${
         selected ? 'border-ink shadow-[0_0_30px_-10px] shadow-ink' : open ? 'border-line/60 hover:border-dim' : 'border-line/30'
       }`}
     >

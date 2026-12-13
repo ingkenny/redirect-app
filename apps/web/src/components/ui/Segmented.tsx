@@ -30,7 +30,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             disabled={disabled}
             onClick={() => !active && onChange(o.value)}
-            className={`rounded-md font-medium whitespace-nowrap transition-colors disabled:opacity-50 ${
+            className={`rounded-md font-medium whitespace-nowrap transition-colors duration-200 disabled:opacity-50 ${
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
             } ${active ? 'text-night' : 'text-muted hover:text-ink'}`}
             style={active ? { background: o.color ?? '#39FF14' } : undefined}
