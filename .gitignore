@@ -11,3 +11,6 @@ build/
 supabase/.temp/
 supabase/.branches/
 CLAUDE.local.md
+
+# Vercel CLI project link
+.vercel
