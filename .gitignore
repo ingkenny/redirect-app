@@ -9,4 +9,5 @@ build/
 *.log
 .DS_Store
 supabase/.temp/
-supabase/.branches/CLAUDE.local.md
+supabase/.branches/
+CLAUDE.local.md
