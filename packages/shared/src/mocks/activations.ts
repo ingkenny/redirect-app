@@ -1,5 +1,6 @@
 import type { Activation } from '../types/domain';
-import { EVENT_ID, POI_IDS, USER_IDS, activationId } from './ids';
+import { SELLER_BY_BRAND } from './crew-roster';
+import { EVENT_ID, POI_IDS, activationId } from './ids';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -20,7 +21,7 @@ export function buildMockActivations(now: number): Activation[] {
     queue_level,
     image_url: `https://picsum.photos/seed/echo-activation-${n}/800/500`,
     // The seller demo account runs both Fizzwave stands.
-    seller_id: brand === 'Fizzwave' ? USER_IDS.seller : null,
+    seller_id: SELLER_BY_BRAND[brand] ?? null,
   });
   return [
     a(1, 'Glowza', 'Neon Lab', 'UV face paint and glow-in-the-dark tattoos.', POI_IDS.actGlowza, -4 * HOUR, 6 * HOUR, 'medium'),
